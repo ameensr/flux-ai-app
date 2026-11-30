@@ -69,6 +69,9 @@ export const ROUTES = {
   ticketBowl: '/ticket-bowl',
   storyPot: '/ticket-bowl', // Backward compatibility redirect alias
 
+  // Timesheet Module
+  timesheet: '/timesheet',
+
   // QA Weekly Report Config
   qaReportConfig: '/qa-report/configuration', // Project Configurations (name/code/description/status)
 
@@ -111,6 +114,7 @@ export const ROUTE_MODULE_KEY: Partial<Record<AppRoute, string>> = {
   [ROUTES.supportTracker]: 'support-tracker',
   [ROUTES.releaseTracker]: 'release-tracker',
   [ROUTES.ticketBowl]: 'ticket-bowl',
+  [ROUTES.timesheet]: 'timesheet',
   // project dropdown config is nested under project-hub
 }
 

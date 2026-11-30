@@ -8,7 +8,7 @@ import {
   LayoutDashboard, Bug, FileText, PenTool, Settings,
   ChevronLeft, Shield, LogOut, ClipboardList,
   ClipboardCheck, FolderKanban, UserRound, AlertCircle,
-  LifeBuoy, Layers, Rocket, ChevronDown, Ticket,
+  LifeBuoy, Layers, Rocket, ChevronDown, Ticket, Clock,
 } from 'lucide-react'
 import { Logo } from '../ui/Logo'
 import { SignOutConfirmModal } from './SignOutConfirmModal'
@@ -57,6 +57,7 @@ const ALL_NAV_CONFIG: NavEntry[] = [
   { type: 'item', path: ROUTES.testGenerator, label: 'Test Cases', icon: FileText, moduleKey: 'test-generator' },
   { type: 'item', path: ROUTES.writingAssistant, label: 'Writing Assistant', icon: PenTool, moduleKey: 'writing-assistant' },
   { type: 'item', path: ROUTES.qaReport, label: 'QA Weekly Report', icon: ClipboardList, moduleKey: 'qa-report' },
+  { type: 'item', path: ROUTES.timesheet, label: 'Timesheet', icon: Clock, moduleKey: 'timesheet' },
   { type: 'item', path: ROUTES.settings, label: 'Settings', icon: Settings, moduleKey: 'settings' },
   { type: 'item', path: ROUTES.projectHub, label: 'Project Hub', icon: FolderKanban, moduleKey: 'project-hub' },
   { type: 'item', path: ROUTES.admin, label: 'Admin Panel', icon: Shield, moduleKey: 'admin' },
