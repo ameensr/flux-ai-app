@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { Edit2, AlertTriangle, CheckCircle, Info, Clock, MinusCircle, PlusCircle, ArrowUpDown } from 'lucide-react'
+import { Edit2, AlertTriangle, CheckCircle, Info, Clock, MinusCircle, PlusCircle, ArrowUpDown, AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTimesheetStore } from '../store'
 import type { TimesheetEntry, DailyHoursValidation } from '../types'
@@ -8,12 +8,19 @@ import { formatDecimalHours, EXPECTED_DAILY_HOURS } from '../types'
 function DailyStatusIcon({ validation }: { validation: DailyHoursValidation | undefined }) {
   if (!validation || validation.isExempt) return null
   
-  const { status, actualHours, difference } = validation
+  const { status, actualHours, difference, normalizationWarnings, toleranceApplied, toleranceAmount, dailyNormalizationAdjustment } = validation
+  const hasNormalizationWarning = normalizationWarnings && normalizationWarnings.length > 0
   
   const [showTooltip, setShowTooltip] = useState(false)
   
   const icon = status === 'valid' ? (
-    <CheckCircle className="w-4 h-4 text-emerald-400" />
+    hasNormalizationWarning ? (
+      <AlertCircle className="w-4 h-4 text-amber-400" />
+    ) : toleranceApplied ? (
+      <CheckCircle className="w-4 h-4 text-cyan-400" />
+    ) : (
+      <CheckCircle className="w-4 h-4 text-emerald-400" />
+    )
   ) : status === 'insufficient' ? (
     <MinusCircle className="w-4 h-4 text-amber-400" />
   ) : (
@@ -31,11 +38,13 @@ function DailyStatusIcon({ validation }: { validation: DailyHoursValidation | un
       </button>
       {showTooltip && (
         <div
-          className="absolute z-50 left-6 top-0 w-64 p-3 rounded-xl shadow-xl text-xs"
+          className="absolute z-50 left-6 top-0 w-72 p-3 rounded-xl shadow-xl text-xs"
           style={{ background: 'var(--surface-elevated)', border: '1px solid var(--border)' }}
         >
-          <div className="font-semibold mb-2" style={{ color: status === 'valid' ? '#10b981' : status === 'insufficient' ? '#f59e0b' : '#ef4444' }}>
-            {status === 'valid' ? '✓ Valid Working Hours' : status === 'insufficient' ? '⚠ Insufficient Hours' : '⚠ Excess Hours'}
+          <div className="font-semibold mb-2" style={{ color: status === 'valid' && !hasNormalizationWarning ? (toleranceApplied ? '#22d3ee' : '#10b981') : status === 'insufficient' ? '#f59e0b' : hasNormalizationWarning ? '#f59e0b' : '#ef4444' }}>
+            {status === 'valid' && !hasNormalizationWarning ? (toleranceApplied ? '✓ Normalized (Tolerance Applied)' : '✓ Valid Working Hours') : 
+             status === 'valid' && hasNormalizationWarning ? '⚠ Partial Normalization' :
+             status === 'insufficient' ? '⚠ Insufficient Hours' : '⚠ Excess Hours'}
           </div>
           <div className="space-y-1" style={{ color: 'var(--text-secondary)' }}>
             <div className="flex justify-between">
@@ -44,19 +53,49 @@ function DailyStatusIcon({ validation }: { validation: DailyHoursValidation | un
             </div>
             <div className="flex justify-between">
               <span>Expected:</span>
-              <span className="font-mono">{EXPECTED_DAILY_HOURS.toFixed(2)} hours</span>
+              <span className="font-mono">{validation.expectedHours.toFixed(2)} hours</span>
             </div>
             <div className="flex justify-between">
-              <span>Actual:</span>
+              <span>Original:</span>
+              <span className="font-mono">{validation.originalHours.toFixed(2)} hours</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Normalized:</span>
               <span className="font-mono font-bold" style={{ color: 'var(--text-primary)' }}>{actualHours.toFixed(2)} hours</span>
             </div>
-            <div className="flex justify-between">
-              <span>{difference < 0 ? 'Missing:' : 'Excess:'}</span>
-              <span className="font-mono" style={{ color: status === 'insufficient' ? '#f59e0b' : '#ef4444' }}>
-                {Math.abs(difference).toFixed(2)} hours ({formatDecimalHours(Math.abs(difference))})
-              </span>
-            </div>
+            {toleranceApplied && (
+              <div className="flex justify-between">
+                <span>Tolerance Adjustment:</span>
+                <span className="font-mono text-cyan-400">
+                  {toleranceAmount > 0 ? '+' : ''}{toleranceAmount.toFixed(2)}h
+                </span>
+              </div>
+            )}
+            {Math.abs(dailyNormalizationAdjustment) > 0.001 && (
+              <div className="flex justify-between">
+                <span>Daily Adjustment:</span>
+                <span className="font-mono" style={{ color: dailyNormalizationAdjustment > 0 ? '#10b981' : '#f59e0b' }}>
+                  {dailyNormalizationAdjustment > 0 ? '+' : ''}{dailyNormalizationAdjustment.toFixed(2)}h
+                </span>
+              </div>
+            )}
+            {Math.abs(difference) > 0.01 && (
+              <div className="flex justify-between">
+                <span>{difference < 0 ? 'Missing:' : 'Excess:'}</span>
+                <span className="font-mono" style={{ color: status === 'insufficient' ? '#f59e0b' : '#ef4444' }}>
+                  {Math.abs(difference).toFixed(2)} hours ({formatDecimalHours(Math.abs(difference))})
+                </span>
+              </div>
+            )}
           </div>
+          {hasNormalizationWarning && (
+            <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--divider)' }}>
+              <div className="font-medium mb-1 text-amber-400">Normalization Warning:</div>
+              {normalizationWarnings.map((w, i) => (
+                <div key={i} className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{w}</div>
+              ))}
+            </div>
+          )}
           {validation.sourceActivities.length > 0 && (
             <div className="mt-2 pt-2" style={{ borderTop: '1px solid var(--divider)' }}>
               <div className="font-medium mb-1" style={{ color: 'var(--text-muted)' }}>Source Activities:</div>
@@ -275,6 +314,7 @@ function HoursCell({ entry }: { entry: TimesheetEntry }) {
   
   const hasNormalization = entry.isNormalized && Math.abs(entry.normalizationAdjustment) > 0.001
   const hasMerged = entry.supplementaryHoursMerged > 0
+  const hasWarning = entry.hasNormalizationWarning
   
   return (
     <div className="relative flex items-center justify-end gap-1">
@@ -282,37 +322,53 @@ function HoursCell({ entry }: { entry: TimesheetEntry }) {
         {entry.hours.toFixed(2)}
       </span>
       {hasMerged && (
-        <span title={`Includes ${entry.supplementaryHoursMerged.toFixed(2)}h merged`}>
+        <span title={`Includes ${entry.supplementaryHoursMerged.toFixed(2)}h merged from supplementary activities`}>
           <Clock className="w-3 h-3 text-violet-400" />
         </span>
       )}
-      {hasNormalization && (
+      {(hasNormalization || hasWarning) && (
         <div className="relative">
           <button
             onMouseEnter={() => setShowTooltip(true)}
             onMouseLeave={() => setShowTooltip(false)}
             className="p-0.5 rounded hover:bg-[var(--hover)]"
           >
-            <ArrowUpDown className="w-3 h-3 text-cyan-400" />
+            {hasWarning ? (
+              <AlertCircle className="w-3 h-3 text-amber-400" />
+            ) : (
+              <ArrowUpDown className="w-3 h-3 text-cyan-400" />
+            )}
           </button>
           {showTooltip && (
             <div
-              className="absolute z-50 right-0 top-5 w-48 p-2 rounded-lg shadow-xl text-[10px]"
+              className="absolute z-50 right-0 top-5 w-52 p-2 rounded-lg shadow-xl text-[10px]"
               style={{ background: 'var(--surface-elevated)', border: '1px solid var(--border)' }}
             >
-              <div className="font-semibold mb-1 text-cyan-400">Hours Normalized</div>
+              <div className="font-semibold mb-1" style={{ color: hasWarning ? '#f59e0b' : '#22d3ee' }}>
+                {hasWarning ? '⚠ Partial Normalization' : '✓ Hours Normalized'}
+              </div>
               <div className="space-y-0.5" style={{ color: 'var(--text-secondary)' }}>
                 <div className="flex justify-between">
-                  <span>Original:</span>
+                  <span>Original Hours:</span>
+                  <span className="font-mono">{entry.originalHours.toFixed(2)}</span>
+                </div>
+                {entry.supplementaryAllocatedHours > 0 && (
+                  <div className="flex justify-between">
+                    <span>+ Supplementary:</span>
+                    <span className="font-mono text-violet-400">+{entry.supplementaryAllocatedHours.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span>Before Normalization:</span>
                   <span className="font-mono">{entry.hoursBeforeNormalization.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>Normalized:</span>
+                  <span>Normalized Hours:</span>
                   <span className="font-mono font-bold" style={{ color: 'var(--text-primary)' }}>{entry.hours.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Adjustment:</span>
-                  <span className="font-mono" style={{ color: entry.normalizationAdjustment > 0 ? '#10b981' : '#f59e0b' }}>
+                  <span className="font-mono" style={{ color: entry.normalizationAdjustment > 0 ? '#10b981' : entry.normalizationAdjustment < 0 ? '#f59e0b' : 'var(--text-muted)' }}>
                     {entry.normalizationAdjustment > 0 ? '+' : ''}{entry.normalizationAdjustment.toFixed(2)}
                   </span>
                 </div>

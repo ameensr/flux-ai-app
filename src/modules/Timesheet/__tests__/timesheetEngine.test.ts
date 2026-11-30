@@ -1,6 +1,6 @@
 // src/modules/Timesheet/__tests__/timesheetEngine.test.ts
 import { describe, it, expect } from 'vitest'
-import { processTimesheet, parseSourceWorkLog, normalizeHours } from '../timesheetEngine'
+import { processTimesheet, parseSourceWorkLog, normalizeHours, generateTimesheetFilename, sanitizeFilename } from '../timesheetEngine'
 import { decimalHoursToMinutes, parseLoggedFor, generateMappingKey } from '../types'
 import type { SourceWorkLogEntry, ParsedSourceReference } from '../types'
 
@@ -37,6 +37,58 @@ describe('Decimal Hours Interpretation', () => {
 
   it('8.00 = 480 minutes', () => {
     expect(decimalHoursToMinutes(8.00)).toBe(480)
+  })
+})
+
+describe('Timesheet Filename Generation', () => {
+  it('generates correct filename format: EmployeeID_Timesheet_Month_Year.xlsx', () => {
+    expect(generateTimesheetFilename('EMP1024', 10, 2026)).toBe('EMP1024_Timesheet_November_2026.xlsx')
+  })
+
+  it('generates filename for December', () => {
+    expect(generateTimesheetFilename('EMP1024', 11, 2026)).toBe('EMP1024_Timesheet_December_2026.xlsx')
+  })
+
+  it('generates filename for January', () => {
+    expect(generateTimesheetFilename('EMP2056', 0, 2027)).toBe('EMP2056_Timesheet_January_2027.xlsx')
+  })
+
+  it('sanitizes employee ID with spaces', () => {
+    expect(generateTimesheetFilename('EMP 1024', 10, 2026)).toBe('EMP_1024_Timesheet_November_2026.xlsx')
+  })
+
+  it('sanitizes employee ID with special characters', () => {
+    expect(generateTimesheetFilename('EMP/1024', 10, 2026)).toBe('EMP1024_Timesheet_November_2026.xlsx')
+  })
+
+  it('throws error for empty employee ID', () => {
+    expect(() => generateTimesheetFilename('', 10, 2026)).toThrow('Employee ID is required')
+  })
+
+  it('throws error for whitespace-only employee ID', () => {
+    expect(() => generateTimesheetFilename('   ', 10, 2026)).toThrow('Employee ID is required')
+  })
+})
+
+describe('Filename Sanitization', () => {
+  it('removes invalid filename characters', () => {
+    expect(sanitizeFilename('EMP<>:"/\\|?*1024')).toBe('EMP1024')
+  })
+
+  it('replaces spaces with underscores', () => {
+    expect(sanitizeFilename('EMP 1024')).toBe('EMP_1024')
+  })
+
+  it('collapses multiple underscores', () => {
+    expect(sanitizeFilename('EMP__1024')).toBe('EMP_1024')
+  })
+
+  it('removes leading and trailing underscores', () => {
+    expect(sanitizeFilename('_EMP1024_')).toBe('EMP1024')
+  })
+
+  it('handles complex input', () => {
+    expect(sanitizeFilename('  EMP / 1024 : Test  ')).toBe('EMP_1024_Test')
   })
 })
 
@@ -297,11 +349,19 @@ describe('Task ID Handling - Source Reference Based', () => {
 })
 
 describe('Working Hours Normalization', () => {
+  it('normalizes 1.07 + 1.07 + 4.80 + 1.07 = 8.01 to 1.00 + 1.00 + 5.00 + 1.00 = 8.00 with tolerance', () => {
+    const { normalized, success, toleranceApplied, normalizedTotal } = normalizeHours([1.07, 1.07, 4.80, 1.07])
+    expect(success).toBe(true)
+    expect(toleranceApplied).toBe(true)
+    expect(normalizedTotal).toBe(8.00)
+    expect(normalized.every(h => h * 2 === Math.round(h * 2))).toBe(true)
+  })
+
   it('normalizes 3.73 + 4.27 to 3.50 + 4.50 = 8.00', () => {
     const { normalized, success } = normalizeHours([3.73, 4.27])
     expect(success).toBe(true)
     expect(normalized[0] + normalized[1]).toBe(8.00)
-    expect(normalized.every(h => h * 2 === Math.round(h * 2))).toBe(true) // All 0.5 increments
+    expect(normalized.every(h => h * 2 === Math.round(h * 2))).toBe(true)
   })
 
   it('normalizes 2.33 + 5.67 to 2.50 + 5.50 = 8.00', () => {
@@ -314,6 +374,41 @@ describe('Working Hours Normalization', () => {
     const { normalized, success } = normalizeHours([1.67, 6.33])
     expect(success).toBe(true)
     expect(normalized[0] + normalized[1]).toBe(8.00)
+  })
+
+  it('normalizes 3.25 + 4.75 to 3.50 + 4.50 = 8.00', () => {
+    const { normalized, success } = normalizeHours([3.25, 4.75])
+    expect(success).toBe(true)
+    expect(normalized[0] + normalized[1]).toBe(8.00)
+    expect(normalized.every(h => h * 2 === Math.round(h * 2))).toBe(true)
+  })
+
+  it('normalizes 2.80 + 5.20 to 3.00 + 5.00 = 8.00', () => {
+    const { normalized, success } = normalizeHours([2.80, 5.20])
+    expect(success).toBe(true)
+    expect(normalized[0] + normalized[1]).toBe(8.00)
+    expect(normalized.every(h => h * 2 === Math.round(h * 2))).toBe(true)
+  })
+
+  it('normalizes 2.66 + 2.67 + 2.67 = 8.00', () => {
+    const { normalized, success, normalizedTotal } = normalizeHours([2.66, 2.67, 2.67])
+    expect(success).toBe(true)
+    expect(normalizedTotal).toBe(8.00)
+    expect(normalized.every(h => h * 2 === Math.round(h * 2))).toBe(true)
+  })
+
+  it('normalizes 1.33 + 1.33 + 1.34 + 4.00 = 8.00', () => {
+    const { normalized, success, normalizedTotal } = normalizeHours([1.33, 1.33, 1.34, 4.00])
+    expect(success).toBe(true)
+    expect(normalizedTotal).toBe(8.00)
+    expect(normalized.every(h => h * 2 === Math.round(h * 2))).toBe(true)
+  })
+
+  it('normalizes 3.99 + 4.00 to 4.00 + 4.00 = 8.00 with tolerance', () => {
+    const { normalized, success, toleranceApplied, normalizedTotal } = normalizeHours([3.99, 4.00])
+    expect(success).toBe(true)
+    expect(toleranceApplied).toBe(true)
+    expect(normalizedTotal).toBe(8.00)
   })
 
   it('normalizes three tasks: 1.20 + 2.30 + 4.50 = 8.00', () => {
@@ -333,7 +428,21 @@ describe('Working Hours Normalization', () => {
     const { normalized, success } = normalizeHours([7.73, 0.27])
     expect(success).toBe(true)
     expect(normalized[0] + normalized[1]).toBe(8.00)
-    expect(normalized[1]).toBeGreaterThanOrEqual(0.5) // Don't reduce small entries below 0.5
+    expect(normalized[1]).toBeGreaterThanOrEqual(0.5)
+  })
+
+  it('preserves 7.49 as 7.50 with tolerance', () => {
+    const { normalized, success, toleranceApplied, normalizedTotal } = normalizeHours([7.49])
+    expect(success).toBe(true)
+    expect(toleranceApplied).toBe(true)
+    expect(normalizedTotal).toBe(7.50)
+  })
+
+  it('preserves 7.00 exactly without tolerance', () => {
+    const { normalized, success, toleranceApplied, normalizedTotal } = normalizeHours([7.00])
+    expect(success).toBe(true)
+    expect(toleranceApplied).toBe(false)
+    expect(normalizedTotal).toBe(7.00)
   })
 
   it('preserves already normalized hours', () => {
@@ -355,18 +464,85 @@ describe('Working Hours Normalization', () => {
     expect(normalized.reduce((a, b) => a + b, 0)).toBe(8.50)
   })
 
-  it('returns success=false for totals not divisible by 0.5', () => {
-    const { success } = normalizeHours([3.73, 4.02]) // Total = 7.75, not divisible by 0.5
-    expect(success).toBe(false)
+  it('applies tolerance for 7.98 -> 8.00', () => {
+    const { success, toleranceApplied, normalizedTotal } = normalizeHours([3.99, 3.99])
+    expect(success).toBe(true)
+    expect(toleranceApplied).toBe(true)
+    expect(normalizedTotal).toBe(8.00)
   })
 
-  it('preserves original total exactly', () => {
+  it('applies tolerance for 8.02 -> 8.00', () => {
+    const { success, toleranceApplied, normalizedTotal } = normalizeHours([4.01, 4.01])
+    expect(success).toBe(true)
+    expect(toleranceApplied).toBe(true)
+    expect(normalizedTotal).toBe(8.00)
+  })
+
+  it('does NOT apply tolerance for 8.10 (too far from 8.00)', () => {
+    const { success, toleranceApplied, normalizedTotal } = normalizeHours([4.05, 4.05])
+    expect(success).toBe(false) // 8.10 is not divisible by 0.5
+    expect(toleranceApplied).toBe(false)
+  })
+
+  it('preserves original total exactly when within tolerance', () => {
     const original = [2.80, 5.20]
     const { normalized, success } = normalizeHours(original)
     expect(success).toBe(true)
-    const originalTotal = original.reduce((a, b) => a + b, 0)
     const normalizedTotal = normalized.reduce((a, b) => a + b, 0)
-    expect(Math.abs(originalTotal - normalizedTotal)).toBeLessThan(0.01)
+    expect(normalizedTotal).toBe(8.00)
+  })
+
+  it('handles multiple tasks with balanced rounding', () => {
+    const { normalized, success } = normalizeHours([1.33, 2.33, 2.34, 2.00])
+    expect(success).toBe(true)
+    expect(normalized.reduce((a, b) => a + b, 0)).toBe(8.00)
+    expect(normalized.every(h => h * 2 === Math.round(h * 2))).toBe(true)
+  })
+
+  it('handles very small positive entries without reducing to zero', () => {
+    const { normalized, success } = normalizeHours([7.50, 0.50])
+    expect(success).toBe(true)
+    expect(normalized[1]).toBeGreaterThanOrEqual(0.5)
+  })
+
+  it('produces deterministic results with equal remainders', () => {
+    const result1 = normalizeHours([2.25, 2.25, 3.50])
+    const result2 = normalizeHours([2.25, 2.25, 3.50])
+    expect(result1.normalized).toEqual(result2.normalized)
+  })
+
+  it('total normalization adjustments sum correctly', () => {
+    const { adjustments, success, toleranceAmount } = normalizeHours([3.73, 4.27])
+    expect(success).toBe(true)
+    const totalAdjustment = adjustments.reduce((a, b) => a + b, 0)
+    expect(Math.abs(totalAdjustment - toleranceAmount)).toBeLessThan(0.01)
+  })
+
+  it('handles empty array', () => {
+    const { normalized, success } = normalizeHours([])
+    expect(success).toBe(true)
+    expect(normalized).toEqual([])
+  })
+
+  it('handles single entry', () => {
+    const { normalized, success } = normalizeHours([8.00])
+    expect(success).toBe(true)
+    expect(normalized).toEqual([8.00])
+  })
+
+  it('respects disabled normalization config', () => {
+    const { normalized, success, normalizedTotal } = normalizeHours([3.73, 4.27], { enabled: false })
+    expect(success).toBe(true)
+    expect(normalizedTotal).toBe(8.00)
+    expect(normalized[0]).toBe(3.73)
+    expect(normalized[1]).toBe(4.27)
+  })
+
+  it('tracks originalTotal and normalizedTotal separately', () => {
+    const { originalTotal, normalizedTotal, toleranceApplied } = normalizeHours([1.07, 1.07, 4.80, 1.07])
+    expect(originalTotal).toBe(8.01)
+    expect(normalizedTotal).toBe(8.00)
+    expect(toleranceApplied).toBe(true)
   })
 })
 
@@ -461,5 +637,135 @@ describe('Normalization in Timesheet Processing', () => {
     const hours2 = result2.entries.filter(e => e.taskType === 'Testing').map(e => e.hours)
     
     expect(hours1).toEqual(hours2)
+  })
+
+  it('supplementary hours are merged before normalization', () => {
+    const entries = [
+      createEntry({ date: testDate, activity: 'Testing', units: 7.33, loggedFor: 'Task #100: Main Task', project: 'KTU' }),
+      createEntry({ date: testDate, activity: 'Meeting/Discussion', units: 0.67, loggedFor: 'Task #200: Meeting', project: 'KTU' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    const testingEntry = result.entries.find(e => e.taskType === 'Testing' && !e.hasUnresolvedAllocation)
+    expect(testingEntry).toBeDefined()
+    expect(testingEntry!.supplementaryHoursMerged).toBe(0.67)
+    expect(testingEntry!.hoursBeforeNormalization).toBe(8.00)
+    expect(testingEntry!.hours).toBe(8.00) // Already normalized
+  })
+
+  it('tracks supplementaryAllocatedHours separately from originalHours', () => {
+    const entries = [
+      createEntry({ date: testDate, activity: 'Testing', units: 7.00, loggedFor: 'Task #100: Main Task', project: 'KTU' }),
+      createEntry({ date: testDate, activity: 'Meeting/Discussion', units: 1.00, loggedFor: 'Task #200: Meeting', project: 'KTU' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    const testingEntry = result.entries.find(e => e.taskType === 'Testing' && !e.hasUnresolvedAllocation)
+    expect(testingEntry!.originalHours).toBe(7.00)
+    expect(testingEntry!.supplementaryAllocatedHours).toBe(1.00)
+    expect(testingEntry!.hoursBeforeNormalization).toBe(8.00)
+  })
+
+  it('daily and monthly hours reconciliation', () => {
+    const entries = [
+      createEntry({ date: new Date(2026, 10, 3), activity: 'Testing', units: 3.73, loggedFor: 'Task #100: Task A', project: 'KTU' }),
+      createEntry({ date: new Date(2026, 10, 3), activity: 'Testing', units: 4.27, loggedFor: 'Task #200: Task B', project: 'KTU' }),
+      createEntry({ date: new Date(2026, 10, 4), activity: 'Testing', units: 2.33, loggedFor: 'Task #100: Task A', project: 'KTU' }),
+      createEntry({ date: new Date(2026, 10, 4), activity: 'Testing', units: 5.67, loggedFor: 'Task #200: Task B', project: 'KTU' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    // Check daily totals
+    const day3Entries = result.entries.filter(e => e.dateFormatted.includes('3-Nov') && e.taskType === 'Testing')
+    const day4Entries = result.entries.filter(e => e.dateFormatted.includes('4-Nov') && e.taskType === 'Testing')
+    
+    const day3Total = day3Entries.reduce((sum, e) => sum + e.hours, 0)
+    const day4Total = day4Entries.reduce((sum, e) => sum + e.hours, 0)
+    
+    expect(day3Total).toBe(8.00)
+    expect(day4Total).toBe(8.00)
+    
+    // Check monthly total
+    const monthlyTotal = result.summary.actualWorkingHours
+    expect(monthlyTotal).toBe(16.00)
+  })
+
+  it('handles daily total not divisible by 0.5 with warning', () => {
+    const entries = [
+      createEntry({ date: testDate, activity: 'Testing', units: 3.73, loggedFor: 'Task #100: Task A', project: 'KTU' }),
+      createEntry({ date: testDate, activity: 'Testing', units: 4.02, loggedFor: 'Task #200: Task B', project: 'KTU' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    const validation = result.dailyValidations.find(v => v.dateFormatted.includes('10-Nov'))
+    expect(validation?.normalizationWarnings?.length).toBeGreaterThan(0)
+  })
+
+  it('preserves original source hours for auditing', () => {
+    const entries = [
+      createEntry({ date: testDate, activity: 'Testing', units: 3.73, loggedFor: 'Task #100: Task A', project: 'KTU' }),
+      createEntry({ date: testDate, activity: 'Testing', units: 4.27, loggedFor: 'Task #200: Task B', project: 'KTU' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    const dayEntries = result.entries.filter(e => e.dateFormatted.includes('10-Nov') && e.taskType === 'Testing')
+    
+    // Original source hours preserved
+    const originalTotal = dayEntries.reduce((sum, e) => sum + e.originalHours, 0)
+    expect(originalTotal).toBe(8.00)
+    
+    // Normalized hours also total 8
+    const normalizedTotal = dayEntries.reduce((sum, e) => sum + e.hours, 0)
+    expect(normalizedTotal).toBe(8.00)
+  })
+
+  it('never generates negative working hours', () => {
+    const entries = [
+      createEntry({ date: testDate, activity: 'Testing', units: 7.90, loggedFor: 'Task #100: Task A', project: 'KTU' }),
+      createEntry({ date: testDate, activity: 'Testing', units: 0.10, loggedFor: 'Task #200: Task B', project: 'KTU' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    const dayEntries = result.entries.filter(e => e.dateFormatted.includes('10-Nov') && e.taskType === 'Testing')
+    expect(dayEntries.every(e => e.hours >= 0)).toBe(true)
+  })
+
+  it('does not transfer hours between different dates', () => {
+    const entries = [
+      createEntry({ date: new Date(2026, 10, 3), activity: 'Testing', units: 7.50, loggedFor: 'Task #100: Task A', project: 'KTU' }),
+      createEntry({ date: new Date(2026, 10, 4), activity: 'Testing', units: 8.50, loggedFor: 'Task #100: Task A', project: 'KTU' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    const day3Entry = result.entries.find(e => e.dateFormatted.includes('3-Nov') && e.taskType === 'Testing')
+    const day4Entry = result.entries.find(e => e.dateFormatted.includes('4-Nov') && e.taskType === 'Testing')
+    
+    expect(day3Entry!.hours).toBe(7.50) // Preserved, not transferred
+    expect(day4Entry!.hours).toBe(8.50) // Preserved, not transferred
+  })
+
+  it('does not modify task descriptions during normalization', () => {
+    const entries = [
+      createEntry({ date: testDate, activity: 'Testing', units: 3.73, loggedFor: 'Task #100: Important Task Description', project: 'KTU', comment: 'Detailed comment' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    const entry = result.entries.find(e => e.taskType === 'Testing')
+    expect(entry!.subject).toBe('Important Task Description')
+    expect(entry!.taskDetails).toBe('Detailed comment')
+  })
+
+  it('does not modify task type classifications during normalization', () => {
+    const entries = [
+      createEntry({ date: testDate, activity: 'Testing', units: 4.00, loggedFor: 'Task #100: Task A', project: 'KTU' }),
+      createEntry({ date: testDate, activity: 'Test Design', units: 4.00, loggedFor: 'Task #200: Task B', project: 'KTU' }),
+    ]
+    const result = processTimesheet(entries, 10, 2026)
+    
+    const testingEntry = result.entries.find(e => e.subject === 'Task A')
+    const docEntry = result.entries.find(e => e.subject === 'Task B')
+    
+    expect(testingEntry!.taskType).toBe('Testing')
+    expect(docEntry!.taskType).toBe('Documentation')
   })
 })

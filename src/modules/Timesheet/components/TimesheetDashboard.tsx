@@ -1,6 +1,6 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Clock, FileSpreadsheet, Calendar, Coffee, CheckCircle, AlertCircle, Plus, History, Download, Settings } from 'lucide-react'
+import { Clock, FileSpreadsheet, Calendar, Coffee, CheckCircle, AlertCircle, Plus, History, Download, Settings, Lock } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useTimesheetStore } from '../store'
 
@@ -24,9 +24,11 @@ const KPICard = ({ icon: Icon, label, value, color }: { icon: any; label: string
 interface Props {
   onGenerate: () => void
   onViewHistory: () => void
+  canCreate?: boolean
+  canViewHistory?: boolean
 }
 
-export function TimesheetDashboard({ onGenerate, onViewHistory }: Props) {
+export function TimesheetDashboard({ onGenerate, onViewHistory, canCreate = true, canViewHistory = true }: Props) {
   const { processingResult, drafts } = useTimesheetStore()
   const summary = processingResult?.summary
 
@@ -43,12 +45,22 @@ export function TimesheetDashboard({ onGenerate, onViewHistory }: Props) {
         <GlassCard className="p-5">
           <h3 className="font-semibold text-sm mb-4" style={{ color: 'var(--text-primary)' }}>Quick Actions</h3>
           <div className="space-y-2">
-            <button onClick={onGenerate} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors" style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}>
-              <Plus className="w-4 h-4" />
+            <button
+              onClick={onGenerate}
+              disabled={!canCreate}
+              className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ background: canCreate ? 'var(--accent)' : 'var(--hover)', color: canCreate ? 'var(--accent-fg)' : 'var(--text-muted)' }}
+            >
+              {canCreate ? <Plus className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
               <span className="font-medium text-sm">Generate New Timesheet</span>
             </button>
-            <button onClick={onViewHistory} className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors" style={{ background: 'var(--hover)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
-              <History className="w-4 h-4" />
+            <button
+              onClick={onViewHistory}
+              disabled={!canViewHistory}
+              className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ background: 'var(--hover)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
+            >
+              {canViewHistory ? <History className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
               <span className="font-medium text-sm">View History</span>
             </button>
           </div>

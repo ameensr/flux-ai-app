@@ -1,10 +1,11 @@
 // src/modules/Timesheet/store.ts
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { supabase } from '@/lib/supabase'
 import type {
   TimesheetEntry, TimesheetDraft, TimesheetTemplate, TimesheetReference,
   ProcessingResult, SourceWorkLogEntry, GenerationStep, TaskMapping,
-  DailyHoursValidation,
+  DailyHoursValidation, DayAttendance, ManualWorkEntry, AttendanceStatus,
 } from './types'
 
 interface TimesheetState {
@@ -26,6 +27,8 @@ interface TimesheetState {
   entries: TimesheetEntry[]
   taskMappings: TaskMapping[]
   dailyValidations: DailyHoursValidation[]
+  dayAttendance: DayAttendance[]
+  manualEntries: ManualWorkEntry[]
   currentDraft: TimesheetDraft | null
   drafts: TimesheetDraft[]
   templates: TimesheetTemplate[]
@@ -51,8 +54,18 @@ interface TimesheetState {
   setTaskMappings: (mappings: TaskMapping[]) => void
   updateTaskMapping: (mappingKey: string, userTaskId: string) => void
   setCurrentDraft: (draft: TimesheetDraft | null) => void
-  saveDraft: () => void
+  
+  // Attendance management
+  setDayAttendance: (attendance: DayAttendance[]) => void
+  confirmAttendance: (dateKey: string, status: AttendanceStatus, note?: string) => void
+  addManualEntry: (entry: ManualWorkEntry) => void
+  updateManualEntry: (entryId: string, updates: Partial<ManualWorkEntry>) => void
+  removeManualEntry: (entryId: string) => void
+  getConfirmedAttendanceMap: () => Map<string, DayAttendance>
+  
+  saveDraft: () => Promise<void>
   loadDraft: (draftId: string) => void
+  loadDraftsFromDb: () => Promise<void>
   addTemplate: (template: TimesheetTemplate) => void
   removeTemplate: (templateId: string) => void
   setDefaultTemplate: (templateId: string) => void
@@ -72,6 +85,7 @@ const initialSteps: GenerationStep[] = [
   { id: 'period', label: 'Reporting Period', status: 'pending' },
   { id: 'upload', label: 'Upload Source Work Log', status: 'pending' },
   { id: 'process', label: 'Process Activities', status: 'pending' },
+  { id: 'attendance', label: 'Attendance & Missing Dates', status: 'pending' },
   { id: 'taskMapping', label: 'Task ID Mapping', status: 'pending' },
   { id: 'preview', label: 'Preview & Review', status: 'pending' },
   { id: 'export', label: 'Approve & Export', status: 'pending' },
@@ -102,6 +116,8 @@ export const useTimesheetStore = create<TimesheetState>()(
   entries: [],
   taskMappings: [],
   dailyValidations: [],
+  dayAttendance: [],
+  manualEntries: [],
   currentDraft: null,
   drafts: [],
   templates: [],
@@ -156,6 +172,7 @@ export const useTimesheetStore = create<TimesheetState>()(
     entries: result?.entries || [],
     taskMappings: result?.taskMappings || [],
     dailyValidations: result?.dailyValidations || [],
+    dayAttendance: result?.dayAttendance || [],
   }),
 
   setEntries: (entries) => set({ entries }),
@@ -206,20 +223,143 @@ export const useTimesheetStore = create<TimesheetState>()(
 
   setCurrentDraft: (draft) => set({ currentDraft: draft }),
 
-  saveDraft: () => {
-    const { entries, taskMappings, selectedMonth, selectedYear, sourceFileName, selectedTemplate, currentDraft, drafts } = get()
+  // Attendance management
+  setDayAttendance: (attendance) => set({ dayAttendance: attendance }),
+  
+  confirmAttendance: (dateKey, status, note) => {
+    const { dayAttendance } = get()
+    const newAttendance = dayAttendance.map(d => {
+      if (d.date.toISOString().split('T')[0] === dateKey) {
+        const expectedHours = status === 'Working Day' ? 8 : status === 'Half Day Leave' ? 4 : 0
+        return {
+          ...d,
+          confirmedStatus: status,
+          expectedHours,
+          hoursDifference: d.actualHours - expectedHours,
+          requiresConfirmation: false,
+          isConfirmed: true,
+          confirmedAt: new Date(),
+          confirmationNote: note,
+        }
+      }
+      return d
+    })
+    set({ dayAttendance: newAttendance })
+  },
+  
+  addManualEntry: (entry) => {
+    const { manualEntries, dayAttendance } = get()
+    const newManualEntries = [...manualEntries, entry]
+    
+    // Update dayAttendance to include manual entry hours
+    const newAttendance = dayAttendance.map(d => {
+      if (d.dateFormatted === entry.dateFormatted) {
+        const dayManualHours = newManualEntries
+          .filter(e => e.dateFormatted === entry.dateFormatted)
+          .reduce((sum, e) => sum + e.hours, 0)
+        return {
+          ...d,
+          actualHours: d.sourceHours + dayManualHours,
+          hoursDifference: (d.sourceHours + dayManualHours) - d.expectedHours,
+          manualEntries: newManualEntries.filter(e => e.dateFormatted === entry.dateFormatted),
+        }
+      }
+      return d
+    })
+    
+    set({ manualEntries: newManualEntries, dayAttendance: newAttendance })
+  },
+  
+  updateManualEntry: (entryId, updates) => {
+    const { manualEntries } = get()
+    const newManualEntries = manualEntries.map(e =>
+      e.id === entryId ? { ...e, ...updates } : e
+    )
+    set({ manualEntries: newManualEntries })
+  },
+  
+  removeManualEntry: (entryId) => {
+    const { manualEntries, dayAttendance } = get()
+    const entryToRemove = manualEntries.find(e => e.id === entryId)
+    const newManualEntries = manualEntries.filter(e => e.id !== entryId)
+    
+    // Update dayAttendance
+    if (entryToRemove) {
+      const newAttendance = dayAttendance.map(d => {
+        if (d.dateFormatted === entryToRemove.dateFormatted) {
+          const dayManualHours = newManualEntries
+            .filter(e => e.dateFormatted === entryToRemove.dateFormatted)
+            .reduce((sum, e) => sum + e.hours, 0)
+          return {
+            ...d,
+            actualHours: d.sourceHours + dayManualHours,
+            hoursDifference: (d.sourceHours + dayManualHours) - d.expectedHours,
+            manualEntries: newManualEntries.filter(e => e.dateFormatted === entryToRemove.dateFormatted),
+          }
+        }
+        return d
+      })
+      set({ manualEntries: newManualEntries, dayAttendance: newAttendance })
+    } else {
+      set({ manualEntries: newManualEntries })
+    }
+  },
+  
+  getConfirmedAttendanceMap: () => {
+    const { dayAttendance } = get()
+    const map = new Map<string, DayAttendance>()
+    for (const d of dayAttendance) {
+      if (d.isConfirmed) {
+        map.set(d.date.toISOString().split('T')[0], d)
+      }
+    }
+    return map
+  },
+
+  saveDraft: async () => {
+    const { entries, taskMappings, selectedMonth, selectedYear, sourceFileName, selectedTemplate, currentDraft, drafts, employeeId, dayAttendance, manualEntries } = get()
+    
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('User not authenticated')
+    
+    const draftId = currentDraft?.id || crypto.randomUUID()
+    const now = new Date()
+    
+    // Upsert to Supabase
+    const { error } = await supabase
+      .from('timesheet_drafts')
+      .upsert({
+        id: draftId,
+        user_id: user.id,
+        month: selectedMonth,
+        year: selectedYear,
+        status: 'draft',
+        entries: JSON.stringify({ entries, taskMappings, dayAttendance, manualEntries }),
+        source_file_name: sourceFileName || null,
+        template_id: selectedTemplate?.id || null,
+        processing_summary: {},
+        validation_report: {},
+        updated_at: now.toISOString(),
+      }, { onConflict: 'id' })
+    
+    if (error) throw error
+    
     const draft: TimesheetDraft = {
-      id: currentDraft?.id || crypto.randomUUID(),
-      userId: '',
+      id: draftId,
+      userId: user.id,
+      employeeId: employeeId || currentDraft?.employeeId || '',
       month: selectedMonth,
       year: selectedYear,
       status: 'draft',
       entries,
       taskMappings,
+      dayAttendance,
+      manualEntries,
       sourceFileName,
       templateId: selectedTemplate?.id,
-      createdAt: currentDraft?.createdAt || new Date(),
-      updatedAt: new Date(),
+      createdAt: currentDraft?.createdAt || now,
+      updatedAt: now,
     }
     const existingIdx = drafts.findIndex(d => d.id === draft.id)
     const newDrafts = existingIdx >= 0 ? drafts.map((d, i) => i === existingIdx ? draft : d) : [...drafts, draft]
@@ -234,11 +374,48 @@ export const useTimesheetStore = create<TimesheetState>()(
         currentDraft: draft,
         entries: draft.entries,
         taskMappings: draft.taskMappings,
+        dayAttendance: draft.dayAttendance || [],
+        manualEntries: draft.manualEntries || [],
         selectedMonth: draft.month,
         selectedYear: draft.year,
         sourceFileName: draft.sourceFileName,
+        employeeId: draft.employeeId || '',
       })
     }
+  },
+
+  loadDraftsFromDb: async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    
+    const { data, error } = await supabase
+      .from('timesheet_drafts')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('updated_at', { ascending: false })
+    
+    if (error || !data) return
+    
+    const drafts: TimesheetDraft[] = data.map(row => {
+      const parsed = typeof row.entries === 'string' ? JSON.parse(row.entries) : row.entries
+      return {
+        id: row.id,
+        userId: row.user_id,
+        employeeId: '',
+        month: row.month,
+        year: row.year,
+        status: row.status,
+        entries: parsed.entries || [],
+        taskMappings: parsed.taskMappings || [],
+        dayAttendance: parsed.dayAttendance || [],
+        manualEntries: parsed.manualEntries || [],
+        sourceFileName: row.source_file_name || '',
+        templateId: row.template_id,
+        createdAt: new Date(row.created_at),
+        updatedAt: new Date(row.updated_at),
+      }
+    })
+    set({ drafts })
   },
 
   addTemplate: (template) => set(s => ({ templates: [...s.templates, template] })),
@@ -270,6 +447,8 @@ export const useTimesheetStore = create<TimesheetState>()(
     entries: [],
     taskMappings: [],
     dailyValidations: [],
+    dayAttendance: [],
+    manualEntries: [],
     currentDraft: null,
   }),
 

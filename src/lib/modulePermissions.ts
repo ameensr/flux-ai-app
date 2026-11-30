@@ -374,6 +374,24 @@ export const MODULE_PERMISSIONS: Record<string, ModulePermissionDefinition> = {
     ],
     description: 'Track QA handoffs, forwarding counts, actor identification, and Testing Status analytics'
   },
+
+  // ── Timesheet Module ────────────────────────────────────────────────────────
+
+  'timesheet': {
+    moduleKey: 'timesheet',
+    moduleName: 'Timesheet',
+    supportedPermissions: [
+      'can_view',              // Access the Timesheet module and dashboard
+      'can_create',            // Generate new timesheets from source work logs
+      'can_edit',              // Edit draft timesheets and Task ID mappings
+      'can_delete',            // Delete drafts and saved data
+      'can_export',            // Download generated Excel files
+      'can_view_history',      // Access Timesheet History tab
+      'can_configure',         // Manage Timesheet processing settings
+      'can_manage_templates',  // Manage templates and references
+    ],
+    description: 'Automated timesheet generation from work logs with Task ID mapping and Excel export'
+  },
 }
 
 /**

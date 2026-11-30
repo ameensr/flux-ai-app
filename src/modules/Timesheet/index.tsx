@@ -1,56 +1,114 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Clock, LayoutDashboard, Plus, History, FileSpreadsheet, Settings } from 'lucide-react'
+import { Clock, LayoutDashboard, Plus, History, FileSpreadsheet, Settings, Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useTimesheetStore } from './store'
-import { TimesheetDashboard, GenerationWorkflow } from './components'
+import { usePermissions } from '@/hooks/usePermissions'
+import { TimesheetDashboard, GenerationWorkflow, TimesheetHistory, TimesheetSettings, TimesheetTemplates } from './components'
 
 type TabId = 'overview' | 'generate' | 'history' | 'templates' | 'settings'
 
-const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
+interface TabConfig {
+  id: TabId
+  label: string
+  icon: React.ElementType
+  permissionKey?: string // Permission required to see this tab
+}
+
+const ALL_TABS: TabConfig[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'generate', label: 'Generate Timesheet', icon: Plus },
-  { id: 'history', label: 'History', icon: History },
-  { id: 'templates', label: 'Templates', icon: FileSpreadsheet },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'generate', label: 'Generate Timesheet', icon: Plus, permissionKey: 'can_create' },
+  { id: 'history', label: 'History', icon: History, permissionKey: 'can_view_history' },
+  { id: 'templates', label: 'Templates', icon: FileSpreadsheet, permissionKey: 'can_manage_templates' },
+  { id: 'settings', label: 'Settings', icon: Settings, permissionKey: 'can_configure' },
 ]
 
 export function Timesheet() {
   const [activeTab, setActiveTab] = useState<TabId>('overview')
-  const { reset } = useTimesheetStore()
+  const { reset, loadDraftsFromDb } = useTimesheetStore()
+  const { can } = usePermissions()
+
+  // Load drafts from database on mount
+  useEffect(() => {
+    loadDraftsFromDb()
+  }, [loadDraftsFromDb])
+
+  // Filter tabs based on permissions
+  const visibleTabs = useMemo(() => {
+    return ALL_TABS.filter(tab => {
+      if (!tab.permissionKey) return true // No permission required
+      return can('timesheet', tab.permissionKey)
+    })
+  }, [can])
+
+  // Permission helpers for components
+  const permissions = useMemo(() => ({
+    canCreate: can('timesheet', 'can_create'),
+    canEdit: can('timesheet', 'can_edit'),
+    canDelete: can('timesheet', 'can_delete'),
+    canExport: can('timesheet', 'can_export'),
+    canViewHistory: can('timesheet', 'can_view_history'),
+    canConfigure: can('timesheet', 'can_configure'),
+    canManageTemplates: can('timesheet', 'can_manage_templates'),
+  }), [can])
 
   const handleGenerate = () => {
+    if (!permissions.canCreate) return
     reset()
     setActiveTab('generate')
   }
 
+  const handleViewHistory = () => {
+    if (!permissions.canViewHistory) return
+    setActiveTab('history')
+  }
+
+  // Ensure active tab is valid (user might lose permission)
+  const effectiveTab = visibleTabs.find(t => t.id === activeTab) ? activeTab : 'overview'
+
   const renderContent = () => {
-    switch (activeTab) {
+    switch (effectiveTab) {
       case 'overview':
-        return <TimesheetDashboard onGenerate={handleGenerate} onViewHistory={() => setActiveTab('history')} />
-      case 'generate':
-        return <GenerationWorkflow />
-      case 'history':
         return (
-          <GlassCard className="p-6">
-            <h3 className="font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Timesheet History</h3>
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Your previously generated timesheets will appear here.</p>
-          </GlassCard>
+          <TimesheetDashboard
+            onGenerate={handleGenerate}
+            onViewHistory={handleViewHistory}
+            canCreate={permissions.canCreate}
+            canViewHistory={permissions.canViewHistory}
+          />
+        )
+      case 'generate':
+        return permissions.canCreate ? (
+          <GenerationWorkflow
+            canEdit={permissions.canEdit}
+            canExport={permissions.canExport}
+            canDelete={permissions.canDelete}
+          />
+        ) : (
+          <PermissionDenied message="You don't have permission to generate timesheets." />
+        )
+      case 'history':
+        return permissions.canViewHistory ? (
+          <TimesheetHistory
+            onLoadDraft={() => setActiveTab('generate')}
+            canEdit={permissions.canEdit}
+            canDelete={permissions.canDelete}
+          />
+        ) : (
+          <PermissionDenied message="You don't have permission to view timesheet history." />
         )
       case 'templates':
-        return (
-          <GlassCard className="p-6">
-            <h3 className="font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Templates & References</h3>
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Manage your timesheet templates and approved references.</p>
-          </GlassCard>
+        return permissions.canManageTemplates ? (
+          <TimesheetTemplates />
+        ) : (
+          <PermissionDenied message="You don't have permission to manage templates." />
         )
       case 'settings':
-        return (
-          <GlassCard className="p-6">
-            <h3 className="font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Processing Rules & Settings</h3>
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Configure column mappings, meeting merge rules, and other processing options.</p>
-          </GlassCard>
+        return permissions.canConfigure ? (
+          <TimesheetSettings canDelete={permissions.canDelete} />
+        ) : (
+          <PermissionDenied message="You don't have permission to configure settings." />
         )
       default:
         return null
@@ -82,9 +140,9 @@ export function Timesheet() {
 
         {/* Tabs */}
         <div className="flex items-center gap-1 mb-6 overflow-x-auto pb-2 scrollbar-none">
-          {TABS.map(tab => {
+          {visibleTabs.map(tab => {
             const Icon = tab.icon
-            const isActive = activeTab === tab.id
+            const isActive = effectiveTab === tab.id
             return (
               <button
                 key={tab.id}
@@ -103,7 +161,7 @@ export function Timesheet() {
 
         {/* Content */}
         <motion.div
-          key={activeTab}
+          key={effectiveTab}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
@@ -112,6 +170,23 @@ export function Timesheet() {
         </motion.div>
       </div>
     </div>
+  )
+}
+
+function PermissionDenied({ message }: { message: string }) {
+  return (
+    <GlassCard className="p-8">
+      <div className="flex flex-col items-center justify-center text-center py-8">
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: 'rgba(239,68,68,0.1)' }}>
+          <Lock className="w-7 h-7 text-red-400" />
+        </div>
+        <h3 className="font-semibold text-lg mb-2" style={{ color: 'var(--text-primary)' }}>Access Restricted</h3>
+        <p className="text-sm max-w-md" style={{ color: 'var(--text-muted)' }}>{message}</p>
+        <p className="text-xs mt-4" style={{ color: 'var(--text-muted)' }}>
+          Contact your administrator to request access.
+        </p>
+      </div>
+    </GlassCard>
   )
 }
 

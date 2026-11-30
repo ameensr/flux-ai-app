@@ -1,17 +1,24 @@
 import React, { useCallback, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Download, Save, RefreshCw, CheckCircle, AlertTriangle, User } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Download, Save, RefreshCw, CheckCircle, AlertTriangle, User, Lock } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useToast } from '@/hooks/use-toast'
 import { useTimesheetStore } from '../store'
-import { processTimesheet, exportToExcel } from '../timesheetEngine'
+import { processTimesheet, exportToExcel, generateTimesheetFilename } from '../timesheetEngine'
 import { StepIndicator } from './StepIndicator'
 import { PeriodSelector } from './PeriodSelector'
 import { FileUpload } from './FileUpload'
+import { AttendanceReview } from './AttendanceReview'
 import { TaskIdMapping } from './TaskIdMapping'
 import { TimesheetPreview } from './TimesheetPreview'
 
-export function GenerationWorkflow() {
+interface Props {
+  canEdit?: boolean
+  canExport?: boolean
+  canDelete?: boolean
+}
+
+export function GenerationWorkflow({ canEdit = true, canExport = true, canDelete = true }: Props) {
   const { toast } = useToast()
   const {
     currentStep, steps, setStep, nextStep, prevStep,
@@ -24,16 +31,19 @@ export function GenerationWorkflow() {
 
   const [isExporting, setIsExporting] = useState(false)
 
+  const { dayAttendance } = useTimesheetStore()
+
   const canProceed = useCallback(() => {
     switch (currentStep) {
       case 0: return true
       case 1: return sourceStats !== null && sourceEntries.length > 0
       case 2: return sourceEntries.length > 0
-      case 3: return true // Task ID mapping is optional
-      case 4: return entries.length > 0
+      case 3: return dayAttendance.filter(d => d.requiresConfirmation).length === 0 // All attendance confirmed
+      case 4: return true // Task ID mapping is optional
+      case 5: return entries.length > 0
       default: return false
     }
-  }, [currentStep, sourceStats, sourceEntries, entries])
+  }, [currentStep, sourceStats, sourceEntries, entries, dayAttendance])
 
   const handleProcess = useCallback(async () => {
     if (sourceEntries.length === 0) {
@@ -90,6 +100,10 @@ export function GenerationWorkflow() {
   }, [sourceEntries, selectedMonth, selectedYear, setProcessing, setProcessingResult, toast, getTaskIdMap])
 
   const handleExport = useCallback(async () => {
+    if (!canExport) {
+      toast({ variant: 'destructive', title: 'Permission Denied', description: 'You do not have permission to export timesheets.' })
+      return
+    }
     if (entries.length === 0) return
     if (!employeeId.trim()) {
       toast({ variant: 'destructive', title: 'Employee ID Required', description: 'Please enter your Employee ID before exporting.' })
@@ -103,8 +117,8 @@ export function GenerationWorkflow() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-      a.download = `timesheet_${months[selectedMonth]}${selectedYear}.xls`
+      // Use standardized filename: EmployeeID_Timesheet_Month_Year.xlsx
+      a.download = generateTimesheetFilename(employeeId.trim(), selectedMonth, selectedYear)
       a.click()
       URL.revokeObjectURL(url)
       
@@ -114,12 +128,12 @@ export function GenerationWorkflow() {
     } finally {
       setIsExporting(false)
     }
-  }, [entries, processingResult, selectedMonth, selectedYear, employeeId, toast])
+  }, [entries, processingResult, selectedMonth, selectedYear, employeeId, canExport, toast])
 
   const handleNext = () => {
     if (currentStep === 2 && !processingResult) {
       handleProcess()
-    } else if (currentStep === 3) {
+    } else if (currentStep === 4) {
       handleReprocess()
       nextStep()
     } else {
@@ -176,10 +190,12 @@ export function GenerationWorkflow() {
           </div>
         )
       case 3:
-        return <TaskIdMapping />
+        return <AttendanceReview />
       case 4:
-        return <TimesheetPreview />
+        return <TaskIdMapping />
       case 5:
+        return <TimesheetPreview />
+      case 6:
         return (
           <div className="space-y-4">
             <h3 className="font-semibold" style={{ color: 'var(--text-primary)' }}>Approve & Export</h3>
@@ -228,15 +244,25 @@ export function GenerationWorkflow() {
               </div>
             )}
             <div className="flex gap-3">
-              <button onClick={() => {
-                saveDraft()
-                toast({ title: 'Draft Saved', description: 'Your timesheet draft has been saved.' })
+              <button onClick={async () => {
+                try {
+                  await saveDraft()
+                  toast({ title: 'Draft Saved', description: 'Your timesheet draft has been saved.' })
+                } catch (err: any) {
+                  toast({ variant: 'destructive', title: 'Save Failed', description: err.message })
+                }
               }} className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl" style={{ background: 'var(--hover)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}>
                 <Save className="w-4 h-4" />
                 <span className="font-medium text-sm">Save Draft</span>
               </button>
-              <button onClick={handleExport} disabled={isExporting} className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl" style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}>
-                {isExporting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              <button
+                onClick={handleExport}
+                disabled={isExporting || !canExport}
+                title={!canExport ? 'You do not have permission to export' : undefined}
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ background: canExport ? 'var(--accent)' : 'var(--hover)', color: canExport ? 'var(--accent-fg)' : 'var(--text-muted)' }}
+              >
+                {!canExport ? <Lock className="w-4 h-4" /> : isExporting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 <span className="font-medium text-sm">{isExporting ? 'Exporting...' : 'Download Excel'}</span>
               </button>
             </div>
@@ -284,7 +310,7 @@ export function GenerationWorkflow() {
             style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
           >
             <span className="text-sm font-medium">
-              {currentStep === 2 && !processingResult ? 'Process' : currentStep === 3 ? 'Apply & Continue' : 'Next'}
+              {currentStep === 2 && !processingResult ? 'Process' : currentStep === 4 ? 'Apply & Continue' : 'Next'}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>

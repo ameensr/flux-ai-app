@@ -53,6 +53,10 @@ export interface DailyHoursValidation {
   isExempt: boolean // Weekend/Leave exempt from 8-hour rule
   isNormalized: boolean
   normalizationApplied: boolean // True if normalization was possible
+  normalizationWarnings: string[] // Warnings if normalization couldn't be fully applied
+  toleranceApplied: boolean // True if rounding tolerance was used
+  toleranceAmount: number // Amount of tolerance adjustment
+  dailyNormalizationAdjustment: number // Total adjustment for the day
   breakdown: {
     testingHours: number
     documentationHours: number
@@ -70,21 +74,27 @@ export interface TimesheetEntry {
   taskId: string // User-entered only, never auto-extracted
   taskDetails: string
   hours: number // Normalized hours (displayed and exported)
-  originalHours: number // Hours before normalization
+  originalHours: number // Source hours before any processing
   hoursBeforeNormalization: number // After supplementary merge, before normalization
+  supplementaryAllocatedHours: number // Hours allocated from supplementary activities
   normalizationAdjustment: number // Difference: hours - hoursBeforeNormalization
   isNormalized: boolean // True if hours were adjusted
-  taskType: 'Testing' | 'Documentation' | 'Saturday' | 'Sunday' | 'Leave' | 'Public Holiday'
+  hasNormalizationWarning: boolean // True if normalization couldn't be fully applied
+  taskType: 'Testing' | 'Documentation' | 'Saturday' | 'Sunday' | 'Leave' | 'Public Holiday' | 'Half Day Leave' | 'Compensatory Off'
   absenceMarking?: string
   employeeCode?: string
   isWeekend: boolean
   isLeave: boolean
   isHoliday: boolean
+  isHalfDayLeave?: boolean
+  isCompensatoryOff?: boolean
   supplementaryHoursMerged: number // Hours merged from Meeting/Discussion and other activities
   sourceEntries: SourceWorkLogEntry[]
   validationIssues: ValidationIssue[]
   manuallyEdited: boolean
   hasUnresolvedAllocation: boolean // Supplementary hours without Testing task
+  isManualEntry?: boolean // True if this entry was manually added by user
+  attendanceStatus?: AttendanceStatus // User-confirmed attendance status
 }
 
 export interface ValidationIssue {
@@ -103,6 +113,8 @@ export interface ProcessingResult {
   taskMappings: TaskMapping[]
   dailyValidations: DailyHoursValidation[]
   unresolvedAllocations: UnresolvedAllocation[]
+  dayAttendance: DayAttendance[] // New: attendance confirmation data
+  attendanceSummary: AttendanceSummary // New: attendance summary
 }
 
 export interface UnresolvedAllocation {
@@ -152,6 +164,8 @@ export interface ValidationReport {
   canApprove: boolean
   dailyHoursIssues: number
   unmappedTaskIds: number
+  unconfirmedAttendance: number // New: count of dates needing confirmation
+  hasUnconfirmedDates: boolean // New: flag for blocking approval
 }
 
 export interface TimesheetTemplate {
@@ -190,11 +204,14 @@ export interface ColumnMapping {
 export interface TimesheetDraft {
   id: string
   userId: string
+  employeeId: string // Employee ID for filename generation
   month: number
   year: number
   status: 'draft' | 'pending_review' | 'approved' | 'exported'
   entries: TimesheetEntry[]
   taskMappings: TaskMapping[]
+  dayAttendance?: DayAttendance[] // New: save attendance confirmations
+  manualEntries?: ManualWorkEntry[] // New: save manual entries
   sourceFileName: string
   templateId?: string
   createdAt: Date
@@ -285,9 +302,100 @@ function hashString(str: string): string {
 }
 
 export const EXPECTED_DAILY_HOURS = 8.00
+export const HALF_DAY_HOURS = 4.00
 
-export const ABSENCE_TYPES = ['Leave', 'Public Holiday', 'Saturday', 'Sunday'] as const
+// Attendance status types with expected hours
+export const ATTENDANCE_STATUS = {
+  'Working Day': { expectedHours: 8.00, isWorkDay: true, requiresConfirmation: false },
+  'Leave': { expectedHours: 0.00, isWorkDay: false, requiresConfirmation: false },
+  'Half Day Leave': { expectedHours: 4.00, isWorkDay: true, requiresConfirmation: false },
+  'Saturday': { expectedHours: 0.00, isWorkDay: false, requiresConfirmation: false },
+  'Sunday': { expectedHours: 0.00, isWorkDay: false, requiresConfirmation: false },
+  'Public Holiday': { expectedHours: 0.00, isWorkDay: false, requiresConfirmation: false },
+  'Compensatory Off': { expectedHours: 0.00, isWorkDay: false, requiresConfirmation: false },
+} as const
+
+export type AttendanceStatus = keyof typeof ATTENDANCE_STATUS
+
+export const ABSENCE_TYPES = ['Leave', 'Public Holiday', 'Saturday', 'Sunday', 'Half Day Leave', 'Compensatory Off'] as const
 export type AbsenceType = typeof ABSENCE_TYPES[number]
+
+// Day attendance record for confirmation workflow
+export interface DayAttendance {
+  date: Date
+  dateFormatted: string
+  dayOfWeek: string // Monday, Tuesday, etc.
+  dayNumber: number // 0-6 (Sunday-Saturday)
+  
+  // Source data
+  sourceHours: number
+  hasSourceRecords: boolean
+  sourceRecordCount: number
+  
+  // Suggested vs confirmed status
+  suggestedStatus: AttendanceStatus
+  confirmedStatus: AttendanceStatus | null
+  
+  // Validation
+  expectedHours: number
+  actualHours: number
+  hoursDifference: number
+  
+  // Flags
+  requiresConfirmation: boolean
+  isConfirmed: boolean
+  isWeekend: boolean
+  hasWeekendWork: boolean // Weekend with actual work records
+  isIncomplete: boolean // Has records but < expected hours
+  isExcess: boolean // Has records but > expected hours
+  
+  // Manual entries
+  manualEntries: ManualWorkEntry[]
+  
+  // Confirmation metadata
+  confirmedAt?: Date
+  confirmationNote?: string
+}
+
+// Manual work entry for missing dates
+export interface ManualWorkEntry {
+  id: string
+  date: Date
+  dateFormatted: string
+  project: string
+  module: string
+  taskReference: string // e.g., "Sub-Task #12345"
+  taskSubject: string
+  taskDetails: string
+  taskId: string
+  taskType: 'Testing' | 'Documentation'
+  hours: number
+  isManual: true
+  createdAt: Date
+}
+
+// Attendance summary for the month
+export interface AttendanceSummary {
+  totalCalendarDays: number
+  confirmedWorkingDays: number
+  saturdays: number
+  sundays: number
+  fullDayLeave: number
+  halfDayLeave: number
+  publicHolidays: number
+  compensatoryOff: number
+  missingSourceDates: number
+  unconfirmedDates: number
+  incompleteDays: number
+  manualEntryCount: number
+  
+  // Hours
+  expectedMonthlyHours: number
+  originalSourceHours: number
+  manuallyAddedHours: number
+  finalActualHours: number
+  remainingDiscrepancy: number
+}
 
 // Decimal hours helper
 export function decimalHoursToMinutes(decimalHours: number): number {
