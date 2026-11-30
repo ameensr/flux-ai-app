@@ -82,13 +82,10 @@ interface TimesheetState {
 }
 
 const initialSteps: GenerationStep[] = [
-  { id: 'period', label: 'Reporting Period', status: 'pending' },
-  { id: 'upload', label: 'Upload Source Work Log', status: 'pending' },
-  { id: 'process', label: 'Process Activities', status: 'pending' },
-  { id: 'attendance', label: 'Attendance & Missing Dates', status: 'pending' },
-  { id: 'taskMapping', label: 'Task ID Mapping', status: 'pending' },
-  { id: 'preview', label: 'Preview & Review', status: 'pending' },
-  { id: 'export', label: 'Approve & Export', status: 'pending' },
+  { id: 'upload', label: 'Upload', status: 'pending' },
+  { id: 'review', label: 'Review', status: 'pending' },
+  { id: 'taskMapping', label: 'Map Tasks', status: 'pending' },
+  { id: 'export', label: 'Export', status: 'pending' },
 ]
 
 const currentDate = new Date()
@@ -367,10 +364,22 @@ export const useTimesheetStore = create<TimesheetState>()(
   },
 
   loadDraft: (draftId) => {
-    const { drafts } = get()
+    const { drafts, steps } = get()
     const draft = drafts.find(d => d.id === draftId)
     if (draft) {
+      // Mark first step as completed, set to review step
+      const newSteps = [...steps]
+      newSteps[0].status = 'completed'
+      newSteps[1].status = 'active'
+      
+      // Calculate summary from entries
+      const totalHours = draft.entries.reduce((sum, e) => sum + (e.hours || 0), 0)
+      const workingEntries = draft.entries.filter(e => !e.isWeekend && !e.isLeave && !e.isHoliday)
+      const workingDays = new Set(workingEntries.map(e => e.dateFormatted)).size
+      
       set({
+        currentStep: 1, // Go to Review step
+        steps: newSteps,
         currentDraft: draft,
         entries: draft.entries,
         taskMappings: draft.taskMappings,
@@ -378,8 +387,79 @@ export const useTimesheetStore = create<TimesheetState>()(
         manualEntries: draft.manualEntries || [],
         selectedMonth: draft.month,
         selectedYear: draft.year,
-        sourceFileName: draft.sourceFileName,
+        sourceFileName: draft.sourceFileName || 'Loaded from draft',
         employeeId: draft.employeeId || '',
+        // Create a minimal processingResult so UI shows data
+        processingResult: {
+          entries: draft.entries,
+          taskMappings: draft.taskMappings,
+          dayAttendance: draft.dayAttendance || [],
+          dailyValidations: [],
+          unresolvedAllocations: [],
+          sourceStats: {
+            totalRecords: draft.entries.length,
+            totalHours,
+            dateRange: { from: new Date(), to: new Date() },
+            uniqueDates: workingDays,
+            activitiesBreakdown: {},
+            testingRecords: 0,
+            testDesignRecords: 0,
+            supplementaryRecords: 0,
+          },
+          attendanceSummary: {
+            totalCalendarDays: 0,
+            confirmedWorkingDays: workingDays,
+            saturdays: 0,
+            sundays: 0,
+            fullDayLeave: draft.entries.filter(e => e.isLeave).length,
+            halfDayLeave: 0,
+            publicHolidays: 0,
+            compensatoryOff: 0,
+            missingSourceDates: 0,
+            unconfirmedDates: 0,
+            incompleteDays: 0,
+            manualEntryCount: 0,
+            expectedMonthlyHours: totalHours,
+            originalSourceHours: totalHours,
+            manuallyAddedHours: 0,
+            finalActualHours: totalHours,
+            remainingDiscrepancy: 0,
+          },
+          summary: {
+            totalTaskEntries: draft.entries.length,
+            actualWorkingHours: totalHours,
+            expectedWorkingHours: totalHours,
+            workingDays,
+            leaveDays: draft.entries.filter(e => e.isLeave).length,
+            weekendDays: draft.entries.filter(e => e.isWeekend).length,
+            totalTestingHours: draft.entries.filter(e => e.taskType === 'Testing').reduce((s, e) => s + (e.hours || 0), 0),
+            totalDocumentationHours: draft.entries.filter(e => e.taskType === 'Documentation').reduce((s, e) => s + (e.hours || 0), 0),
+            supplementaryHoursMerged: 0,
+            daysAt8Hours: 0,
+            daysBelow8Hours: 0,
+            daysAbove8Hours: 0,
+            missingHours: 0,
+            excessHours: 0,
+            unmappedTasks: 0,
+            unresolvedAllocations: 0,
+          },
+          validationReport: {
+            canApprove: true,
+            isValid: true,
+            errors: [],
+            warnings: [],
+            infos: [],
+            dailyHoursIssues: 0,
+            unmappedTaskIds: 0,
+            unconfirmedAttendance: 0,
+            hasUnconfirmedDates: false,
+          },
+        },
+        sourceStats: {
+          totalRecords: draft.entries.length,
+          totalHours,
+          dateRange: 'Loaded from draft',
+        },
       })
     }
   },
