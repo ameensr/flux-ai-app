@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Calendar, Download, Trash2, FileSpreadsheet, Clock } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useTimesheetStore } from '../store'
@@ -29,7 +29,8 @@ interface Props {
 
 export function TimesheetHistory({ onLoadDraft, canEdit = true, canDelete = true }: Props) {
   const { toast } = useToast()
-  const { drafts, loadDraft } = useTimesheetStore()
+  const { drafts, loadDraft, deleteDraft } = useTimesheetStore()
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const handleLoad = (draftId: string) => {
     loadDraft(draftId)
@@ -37,10 +38,16 @@ export function TimesheetHistory({ onLoadDraft, canEdit = true, canDelete = true
     toast({ title: 'Draft Loaded', description: 'Timesheet draft loaded successfully.' })
   }
 
-  const handleDelete = (draftId: string) => {
-    const { drafts } = useTimesheetStore.getState()
-    useTimesheetStore.setState({ drafts: drafts.filter(d => d.id !== draftId) })
-    toast({ title: 'Draft Deleted', description: 'Timesheet draft has been removed.' })
+  const handleDelete = async (draftId: string) => {
+    setDeletingId(draftId)
+    try {
+      await deleteDraft(draftId)
+      toast({ title: 'Draft Deleted', description: 'Timesheet draft has been removed from the database.' })
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Could not delete draft', description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   if (drafts.length === 0) {
@@ -101,8 +108,8 @@ export function TimesheetHistory({ onLoadDraft, canEdit = true, canDelete = true
                 <Download className="w-4 h-4" />
               </button>
               <button
-                onClick={() => handleDelete(draft.id)}
-                disabled={!canDelete}
+                onClick={() => void handleDelete(draft.id)}
+                disabled={!canDelete || deletingId !== null}
                 className="p-2 rounded-lg transition-colors hover:bg-red-500/20 hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ color: 'var(--text-muted)' }}
                 title={canDelete ? 'Delete Draft' : 'You do not have permission to delete'}

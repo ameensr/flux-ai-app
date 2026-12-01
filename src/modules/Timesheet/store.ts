@@ -65,6 +65,9 @@ interface TimesheetState {
   getConfirmedAttendanceMap: () => Map<string, DayAttendance>
   
   saveDraft: () => Promise<void>
+  deleteDraft: (draftId: string) => Promise<void>
+  clearDrafts: () => Promise<void>
+  resetAllData: () => Promise<void>
   loadDraft: (draftId: string) => void
   loadDraftsFromDb: () => Promise<void>
   addTemplate: (template: TimesheetTemplate) => void
@@ -92,6 +95,18 @@ const initialSteps: GenerationStep[] = [
 const currentDate = new Date()
 
 const STORAGE_KEY = 'timesheet-store'
+let lastDraftSave: Promise<void> = Promise.resolve()
+let draftListRevision = 0
+
+async function deleteDraftRows(draftId?: string): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('User not authenticated')
+
+  let query = supabase.from('timesheet_drafts').delete().eq('user_id', user.id)
+  if (draftId) query = query.eq('id', draftId)
+  const { error } = await query
+  if (error) throw error
+}
 
 export const useTimesheetStore = create<TimesheetState>()(
   persist(
@@ -314,7 +329,8 @@ export const useTimesheetStore = create<TimesheetState>()(
     return map
   },
 
-  saveDraft: async () => {
+  saveDraft: () => {
+    const operation = (async () => {
     const { entries, sourceEntries, taskMappings, selectedMonth, selectedYear, sourceFileName, selectedTemplate, currentDraft, drafts, employeeId, dayAttendance, manualEntries } = get()
     
     // Get current user
@@ -380,6 +396,37 @@ export const useTimesheetStore = create<TimesheetState>()(
     const existingIdx = latestDrafts.findIndex(d => d.id === draft.id)
     const newDrafts = existingIdx >= 0 ? latestDrafts.map((d, i) => i === existingIdx ? draft : d) : [...latestDrafts, draft]
     set({ currentDraft: draft, drafts: newDrafts })
+    })()
+    lastDraftSave = operation
+    return operation
+  },
+
+  deleteDraft: async (draftId) => {
+    await lastDraftSave.catch(() => {})
+    await deleteDraftRows(draftId)
+    draftListRevision++
+    if (get().currentDraft?.id === draftId) get().reset()
+    set({ drafts: get().drafts.filter(draft => draft.id !== draftId) })
+  },
+
+  clearDrafts: async () => {
+    await lastDraftSave.catch(() => {})
+    await deleteDraftRows()
+    draftListRevision++
+    get().reset()
+    set({ drafts: [] })
+  },
+
+  resetAllData: async () => {
+    await lastDraftSave.catch(() => {})
+    await deleteDraftRows()
+    draftListRevision++
+    get().reset()
+    set({
+      employeeId: '', drafts: [], savedTaskIdMappings: new Map(),
+      templates: [], references: [], history: [], selectedTemplate: null, activeReference: null,
+      selectedMonth: new Date().getMonth(), selectedYear: new Date().getFullYear(),
+    })
   },
 
   loadDraft: (draftId) => {
@@ -488,6 +535,7 @@ export const useTimesheetStore = create<TimesheetState>()(
   },
 
   loadDraftsFromDb: async () => {
+    const revision = draftListRevision
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
     
@@ -519,7 +567,7 @@ export const useTimesheetStore = create<TimesheetState>()(
         updatedAt: new Date(row.updated_at),
       }
     })
-    set({ drafts })
+    if (revision === draftListRevision) set({ drafts })
   },
 
   addTemplate: (template) => set(s => ({ templates: [...s.templates, template] })),

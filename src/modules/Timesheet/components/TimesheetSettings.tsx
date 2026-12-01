@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { User, Trash2, Database, RefreshCw } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useTimesheetStore } from '../store'
@@ -6,23 +6,36 @@ import { useToast } from '@/hooks/use-toast'
 
 export function TimesheetSettings({ canDelete = true }: { canDelete?: boolean }) {
   const { toast } = useToast()
-  const { employeeId, setEmployeeId, savedTaskIdMappings } = useTimesheetStore()
+  const { employeeId, setEmployeeId, savedTaskIdMappings, drafts, clearDrafts, resetAllData } = useTimesheetStore()
+  const [busyAction, setBusyAction] = useState<'drafts' | 'all' | null>(null)
 
   const handleClearMappings = () => {
     useTimesheetStore.setState({ savedTaskIdMappings: new Map() })
     toast({ title: 'Mappings Cleared', description: 'All saved Task ID mappings have been removed.' })
   }
 
-  const handleClearDrafts = () => {
-    useTimesheetStore.setState({ drafts: [] })
-    toast({ title: 'Drafts Cleared', description: 'All saved drafts have been removed.' })
+  const handleClearDrafts = async () => {
+    setBusyAction('drafts')
+    try {
+      await clearDrafts()
+      toast({ title: 'Drafts Deleted', description: 'All saved drafts have been removed from the database.' })
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Could not delete drafts', description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setBusyAction(null)
+    }
   }
 
-  const handleResetAll = () => {
-    localStorage.removeItem('timesheet-store')
-    useTimesheetStore.getState().reset()
-    useTimesheetStore.setState({ employeeId: '', drafts: [], savedTaskIdMappings: new Map() })
-    toast({ title: 'All Data Cleared', description: 'All timesheet data has been reset.' })
+  const handleResetAll = async () => {
+    setBusyAction('all')
+    try {
+      await resetAllData()
+      toast({ title: 'All Data Cleared', description: 'Timesheet drafts were deleted from the database and local data was reset.' })
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Reset failed', description: error instanceof Error ? error.message : 'Please try again.' })
+    } finally {
+      setBusyAction(null)
+    }
   }
 
   const mappingsCount = savedTaskIdMappings instanceof Map ? savedTaskIdMappings.size : 0
@@ -91,12 +104,12 @@ export function TimesheetSettings({ canDelete = true }: { canDelete?: boolean })
             <div>
               <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Saved Drafts</p>
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                {useTimesheetStore.getState().drafts.length} draft{useTimesheetStore.getState().drafts.length !== 1 ? 's' : ''} saved
+                {drafts.length} draft{drafts.length !== 1 ? 's' : ''} saved
               </p>
             </div>
             <button
               onClick={handleClearDrafts}
-              disabled={useTimesheetStore.getState().drafts.length === 0 || !canDelete}
+              disabled={drafts.length === 0 || !canDelete || busyAction !== null}
               className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-colors disabled:opacity-40"
               style={{ background: 'var(--card-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
               title={!canDelete ? 'You do not have permission to delete' : undefined}
@@ -119,12 +132,12 @@ export function TimesheetSettings({ canDelete = true }: { canDelete?: boolean })
         </p>
         <button
           onClick={handleResetAll}
-          disabled={!canDelete}
+          disabled={!canDelete || busyAction !== null}
           className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-red-500/20 text-red-400 hover:bg-red-500/30 disabled:opacity-40 disabled:cursor-not-allowed"
           title={!canDelete ? 'You do not have permission to delete' : undefined}
         >
           <Trash2 className="w-4 h-4" />
-          Reset All Data
+          {busyAction === 'all' ? 'Resetting…' : 'Reset All Data'}
         </button>
       </GlassCard>
     </div>
