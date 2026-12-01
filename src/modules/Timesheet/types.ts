@@ -13,6 +13,8 @@ export interface SourceWorkLogEntry {
   dateSerial: number
   user: string
   activity: string // Testing, Test Design, Meeting/Discussion, etc.
+  rawActivity?: string // Original Activity cell, including any Task ID text
+  activityTaskIds?: string[] // Candidate IDs extracted from Activity
   loggedFor: string // Contains task reference like "Sub-Task #16670: Description"
   comment: string
   project: string
@@ -38,6 +40,7 @@ export interface TaskMapping {
   testingHours: number
   documentationHours: number
   userTaskId: string // User-entered Task ID
+  suggestedTaskIds?: string[] // Candidate IDs from Activity; not applied until confirmed
   requiresTaskId: boolean
   sourceRecords: { date: string; activity: string; hours: number; comment: string }[]
 }

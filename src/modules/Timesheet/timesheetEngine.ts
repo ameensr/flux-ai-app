@@ -6,6 +6,7 @@ import type {
   AttendanceSummary, ManualWorkEntry,
 } from './types'
 import { PRIMARY_ACTIVITIES, EXPECTED_DAILY_HOURS, HALF_DAY_HOURS, ATTENDANCE_STATUS, activityRequiresTaskId, parseLoggedFor, generateMappingKey } from './types'
+import { parseActivityTaskIds } from './activityTaskId'
 
 const EXCEL_EPOCH = new Date(1899, 11, 30)
 
@@ -330,6 +331,8 @@ export function parseSourceWorkLog(data: Record<string, any>[], sheetName: strin
     
     const loggedForStr = String(loggedFor)
     const projectStr = String(project)
+    const rawActivity = String(activity)
+    const parsedActivity = parseActivityTaskIds(rawActivity)
     const parsedRef = parseLoggedFor(loggedForStr)
     const mappingKey = generateMappingKey(projectStr, parsedRef)
     
@@ -337,7 +340,9 @@ export function parseSourceWorkLog(data: Record<string, any>[], sheetName: strin
       dateSpent: date,
       dateSerial,
       user: String(user),
-      activity: String(activity),
+      activity: parsedActivity.activity,
+      rawActivity,
+      activityTaskIds: parsedActivity.taskIds,
       loggedFor: loggedForStr,
       comment: String(comment),
       project: projectStr,
@@ -367,6 +372,14 @@ export function processTimesheet(
   const monthEntries = sourceEntries.filter(entry => {
     const d = entry.dateSpent
     return d.getMonth() === targetMonth && d.getFullYear() === targetYear
+  }).map(entry => {
+    const parsedActivity = parseActivityTaskIds(entry.rawActivity || entry.activity)
+    return {
+      ...entry,
+      activity: parsedActivity.activity,
+      rawActivity: entry.rawActivity || entry.activity,
+      activityTaskIds: parsedActivity.taskIds,
+    }
   })
   
   if (monthEntries.length === 0) {
@@ -406,6 +419,7 @@ export function processTimesheet(
         testingHours: 0,
         documentationHours: 0,
         userTaskId: taskIdMap.get(key) || '',
+        suggestedTaskIds: [],
         requiresTaskId: true,
         sourceRecords: [],
       })
@@ -430,6 +444,15 @@ export function processTimesheet(
       hours: entry.units,
       comment: entry.comment,
     })
+  }
+
+  // Suggestions may also appear in supplementary Activity rows for the same ticket.
+  for (const entry of monthEntries) {
+    const mapping = taskMappingMap.get(entry.mappingKey)
+    if (!mapping) continue
+    for (const taskId of entry.activityTaskIds || []) {
+      if (!mapping.suggestedTaskIds?.includes(taskId)) mapping.suggestedTaskIds?.push(taskId)
+    }
   }
   
   const timesheetEntries: TimesheetEntry[] = []

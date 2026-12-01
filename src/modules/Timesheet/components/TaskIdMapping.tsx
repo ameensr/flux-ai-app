@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { Search, CheckCircle, AlertTriangle } from 'lucide-react'
 import { useTimesheetStore } from '../store'
 import type { TaskMapping } from '../types'
@@ -21,6 +21,7 @@ export function TaskIdMapping({ canEdit = true }: { canEdit?: boolean }) {
       m.sourceReferenceId?.includes(q) ||
       m.sourceReferenceId?.padStart(5, '0').includes(q.replace(/^#/, '')) ||
       m.sourceProject.toLowerCase().includes(q) ||
+      m.suggestedTaskIds?.some(id => id.toLowerCase().includes(q)) ||
       m.userTaskId?.toLowerCase().includes(q)
     )
   }, [eligibleMappings, search, showMapped])
@@ -88,8 +89,13 @@ function MappingRow({ mapping, onUpdate, canEdit }: {
   onUpdate: (key: string, value: string) => void 
   canEdit: boolean
 }) {
-  const [value, setValue] = useState(mapping.userTaskId || '')
+  const suggestions = mapping.suggestedTaskIds || []
+  const [value, setValue] = useState(mapping.userTaskId || (suggestions.length === 1 ? suggestions[0] : ''))
   const ticketId = mapping.sourceReferenceId?.padStart(5, '0')
+
+  useEffect(() => {
+    setValue(mapping.userTaskId || (suggestions.length === 1 ? suggestions[0] : ''))
+  }, [mapping.userTaskId, suggestions.join('|')])
   const useTicketId = () => {
     if (!mapping.sourceReferenceId) return
     setValue(mapping.sourceReferenceId)
@@ -97,9 +103,13 @@ function MappingRow({ mapping, onUpdate, canEdit }: {
   }
 
   const handleBlur = () => {
-    if (value !== mapping.userTaskId) {
-      onUpdate(mapping.mappingKey, value)
+    if ((suggestions.length === 0 || mapping.userTaskId) && value.trim() !== mapping.userTaskId) {
+      onUpdate(mapping.mappingKey, value.trim())
     }
+  }
+
+  const confirmSuggestion = () => {
+    if (value.trim()) onUpdate(mapping.mappingKey, value.trim())
   }
 
   return (
@@ -122,6 +132,24 @@ function MappingRow({ mapping, onUpdate, canEdit }: {
         <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
           {mapping.totalHours.toFixed(1)}h logged <span aria-hidden="true">·</span> {mapping.entryCount} {mapping.entryCount === 1 ? 'entry' : 'entries'}
         </p>
+        {!mapping.userTaskId && suggestions.length > 0 && (
+          <div className="mt-2 space-y-1.5">
+            <p className="text-xs text-amber-400">
+              {suggestions.length === 1 ? `Found in Activity: ${suggestions[0]}. Confirm or edit this Task ID.` : 'Multiple Task IDs found in Activity. Choose one or type another.'}
+            </p>
+            {suggestions.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {suggestions.map(id => (
+                  <button key={id} type="button" disabled={!canEdit} onClick={() => setValue(id)}
+                    className="rounded-md px-2 py-1 text-xs font-mono disabled:opacity-50"
+                    style={{ background: value === id ? 'var(--accent)' : 'var(--hover)', color: value === id ? 'var(--accent-fg)' : 'var(--text-secondary)' }}>
+                    {id}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {canEdit && !mapping.userTaskId && ticketId && (
           <button type="button" onClick={useTicketId} className="mt-2 text-xs font-medium hover:underline" style={{ color: 'var(--accent)' }}>
             Use ticket ID as Task ID
@@ -146,6 +174,13 @@ function MappingRow({ mapping, onUpdate, canEdit }: {
             }}
           />
         </label>
+        {canEdit && !mapping.userTaskId && suggestions.length > 0 && (
+          <button type="button" onClick={confirmSuggestion} disabled={!value.trim()}
+            className="h-9 rounded-lg px-2.5 text-xs font-medium disabled:opacity-50"
+            style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}>
+            Confirm
+          </button>
+        )}
         <div className="h-9 flex items-center" title={mapping.userTaskId ? 'Mapped' : 'Needs Task ID'}>
           {mapping.userTaskId ? (
             <CheckCircle className="w-4 h-4 text-emerald-400" aria-label="Mapped" />
