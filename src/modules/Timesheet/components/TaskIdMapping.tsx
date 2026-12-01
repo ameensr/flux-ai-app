@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react'
 import { Search, CheckCircle, AlertTriangle } from 'lucide-react'
 import { useTimesheetStore } from '../store'
+import type { TaskMapping } from '../types'
 
 export function TaskIdMapping() {
   const { taskMappings, updateTaskMapping } = useTimesheetStore()
@@ -16,6 +17,8 @@ export function TaskIdMapping() {
     const q = search.toLowerCase()
     return eligibleMappings.filter(m => 
       m.sourceSubject.toLowerCase().includes(q) ||
+      m.sourceReferenceId?.includes(q) ||
+      m.sourceReferenceId?.padStart(5, '0').includes(q.replace(/^#/, '')) ||
       m.sourceProject.toLowerCase().includes(q) ||
       m.userTaskId?.toLowerCase().includes(q)
     )
@@ -33,19 +36,18 @@ export function TaskIdMapping() {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-          Map Task IDs to your work entries
-        </p>
-        {unmappedCount > 0 && (
-          <span className="text-xs px-2 py-1 rounded-full bg-amber-500/10 text-amber-400">
-            {unmappedCount} unmapped
-          </span>
-        )}
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Map tasks</p>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            Assign Task IDs to {eligibleMappings.length} {eligibleMappings.length === 1 ? 'task' : 'tasks'}
+          </p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${unmappedCount ? 'bg-amber-500/10 text-amber-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
+          {unmappedCount ? `${unmappedCount} to map` : 'All mapped'}
+        </span>
       </div>
 
-      {/* Search */}
       {eligibleMappings.length > 5 && (
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
@@ -53,28 +55,31 @@ export function TaskIdMapping() {
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search tasks..."
-            className="w-full h-9 pl-9 pr-4 rounded-lg text-sm"
+            placeholder="Search by ticket, subject, or project..."
+            aria-label="Search tasks"
+            className="w-full h-10 pl-9 pr-4 rounded-xl text-sm outline-none focus:border-[var(--accent)]"
             style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
           />
         </div>
       )}
 
-      {/* Mapping list */}
-      <div className="space-y-2 max-h-[350px] overflow-y-auto">
-        {filtered.map(mapping => (
+      <div className="space-y-2.5 max-h-[400px] overflow-y-auto pr-1">
+        {filtered.length ? filtered.map(mapping => (
           <MappingRow key={mapping.mappingKey} mapping={mapping} onUpdate={updateTaskMapping} />
-        ))}
+        )) : (
+          <p className="py-8 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No matching tasks.</p>
+        )}
       </div>
     </div>
   )
 }
 
 function MappingRow({ mapping, onUpdate }: { 
-  mapping: any
+  mapping: TaskMapping
   onUpdate: (key: string, value: string) => void 
 }) {
   const [value, setValue] = useState(mapping.userTaskId || '')
+  const ticketId = mapping.sourceReferenceId?.padStart(5, '0')
 
   const handleBlur = () => {
     if (value !== mapping.userTaskId) {
@@ -83,36 +88,51 @@ function MappingRow({ mapping, onUpdate }: {
   }
 
   return (
-    <div 
-      className="flex items-center gap-3 p-3 rounded-lg"
-      style={{ background: 'var(--hover)', border: '1px solid var(--border)' }}
+    <div
+      className="flex flex-col gap-3 rounded-xl p-3.5 sm:flex-row sm:items-center sm:gap-4"
+      style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
     >
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+        <div className="flex items-center gap-2 mb-1.5 min-w-0">
+          {ticketId && (
+            <span className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold font-mono" style={{ background: 'var(--hover)', color: 'var(--accent)' }}>
+              #{ticketId}
+            </span>
+          )}
+          <span className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{mapping.sourceProject}</span>
+        </div>
+        <p className="text-sm font-medium leading-snug break-words" style={{ color: 'var(--text-primary)' }} title={mapping.sourceSubject}>
           {mapping.sourceSubject}
         </p>
-        <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-          {mapping.sourceProject} · {mapping.totalHours.toFixed(1)}h · {mapping.entryCount} entries
+        <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
+          {mapping.totalHours.toFixed(1)}h logged <span aria-hidden="true">·</span> {mapping.entryCount} {mapping.entryCount === 1 ? 'entry' : 'entries'}
         </p>
       </div>
-      <input
-        type="text"
-        value={value}
-        onChange={e => setValue(e.target.value)}
-        onBlur={handleBlur}
-        placeholder="Task ID"
-        className="w-24 h-8 px-2 rounded text-xs font-mono text-center"
-        style={{ 
-          background: 'var(--card-bg)', 
-          border: `1px solid ${mapping.userTaskId ? 'var(--accent)' : 'var(--border)'}`,
-          color: 'var(--text-primary)'
-        }}
-      />
-      {mapping.userTaskId ? (
-        <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-      ) : (
-        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-      )}
+      <div className="flex items-end gap-2 sm:shrink-0">
+        <label className="flex-1 sm:flex-none">
+          <span className="block mb-1 text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Task ID</span>
+          <input
+            type="text"
+            value={value}
+            onChange={e => setValue(e.target.value)}
+            onBlur={handleBlur}
+            placeholder="Enter ID"
+            className="w-full sm:w-28 h-9 px-2.5 rounded-lg text-sm font-mono outline-none focus:border-[var(--accent)]"
+            style={{
+              background: 'var(--input-bg)',
+              border: `1px solid ${mapping.userTaskId ? 'var(--accent)' : 'var(--border)'}`,
+              color: 'var(--text-primary)'
+            }}
+          />
+        </label>
+        <div className="h-9 flex items-center" title={mapping.userTaskId ? 'Mapped' : 'Needs Task ID'}>
+          {mapping.userTaskId ? (
+            <CheckCircle className="w-4 h-4 text-emerald-400" aria-label="Mapped" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 text-amber-400" aria-label="Needs Task ID" />
+          )}
+        </div>
+      </div>
     </div>
   )
 }
