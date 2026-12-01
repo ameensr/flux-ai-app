@@ -4,10 +4,11 @@ import { cn } from '@/lib/utils'
 import { useTimesheetStore } from '../store'
 import type { TimesheetEntry } from '../types'
 
-export function TimesheetPreview() {
+export function TimesheetPreview({ canEdit = true }: { canEdit?: boolean }) {
   const { entries, updateEntry, processingResult } = useTimesheetStore()
   const [editingIdx, setEditingIdx] = useState<number | null>(null)
   const [editValue, setEditValue] = useState<Partial<TimesheetEntry>>({})
+  const [showAll, setShowAll] = useState(false)
 
   const startEdit = (idx: number, entry: TimesheetEntry) => {
     setEditingIdx(idx)
@@ -30,6 +31,11 @@ export function TimesheetPreview() {
   }
 
   const summary = processingResult?.summary
+  const needsAttention = entries.map((entry, idx) => ({ entry, idx })).filter(({ entry }) =>
+    entry.hasUnresolvedAllocation || entry.validationIssues.length > 0 || entry.hasNormalizationWarning ||
+    (entry.isManualEntry && !entry.taskId.trim())
+  )
+  const visibleEntries = showAll ? entries.map((entry, idx) => ({ entry, idx })) : needsAttention
 
   return (
     <div className="space-y-4">
@@ -51,8 +57,17 @@ export function TimesheetPreview() {
         </div>
       )}
 
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          {needsAttention.length ? `${needsAttention.length} entries need attention` : 'No entry issues found. You can review all entries if needed.'}
+        </p>
+        <button type="button" onClick={() => setShowAll(value => !value)} className="shrink-0 text-xs font-medium" style={{ color: 'var(--accent)' }}>
+          {showAll ? 'Show issues only' : `Show all ${entries.length} entries`}
+        </button>
+      </div>
+
       {/* Table */}
-      <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border)' }}>
+      {visibleEntries.length > 0 && <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border)' }}>
         <div className="overflow-auto max-h-[400px]">
           <table className="w-full text-xs">
             <thead className="sticky top-0">
@@ -65,7 +80,7 @@ export function TimesheetPreview() {
               </tr>
             </thead>
             <tbody>
-              {entries.map((entry, idx) => (
+              {visibleEntries.map(({ entry, idx }) => (
                 <tr 
                   key={idx} 
                   className="hover:bg-[var(--hover)]"
@@ -118,7 +133,7 @@ export function TimesheetPreview() {
                       <button onClick={saveEdit} className="p-1 rounded text-emerald-400 hover:bg-emerald-500/20">
                         <CheckCircle className="w-3.5 h-3.5" />
                       </button>
-                    ) : !entry.isWeekend && !entry.isLeave && (
+                    ) : canEdit && !entry.isWeekend && !entry.isLeave && (
                       <button onClick={() => startEdit(idx, entry)} className="p-1 rounded hover:bg-[var(--hover)]" style={{ color: 'var(--text-muted)' }}>
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
@@ -129,7 +144,7 @@ export function TimesheetPreview() {
             </tbody>
           </table>
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

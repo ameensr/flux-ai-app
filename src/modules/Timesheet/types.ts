@@ -209,6 +209,7 @@ export interface TimesheetDraft {
   year: number
   status: 'draft' | 'pending_review' | 'approved' | 'exported'
   entries: TimesheetEntry[]
+  sourceEntries?: SourceWorkLogEntry[]
   taskMappings: TaskMapping[]
   dayAttendance?: DayAttendance[] // New: save attendance confirmations
   manualEntries?: ManualWorkEntry[] // New: save manual entries

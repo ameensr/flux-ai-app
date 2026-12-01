@@ -33,7 +33,7 @@ function getStatusColor(status: AttendanceStatus) {
   return opt?.color || 'text-slate-400'
 }
 
-export function AttendanceReview() {
+export function AttendanceReview({ canEdit = true }: { canEdit?: boolean }) {
   const { toast } = useToast()
   const {
     dayAttendance, confirmAttendance, addManualEntry, removeManualEntry,
@@ -68,7 +68,7 @@ export function AttendanceReview() {
       case 'confirmed':
         return days.filter(d => d.isConfirmed)
       default:
-        return days
+        return days.sort((a, b) => Number(b.requiresConfirmation) - Number(a.requiresConfirmation))
     }
   }, [dayAttendance, filter, search])
 
@@ -78,6 +78,16 @@ export function AttendanceReview() {
     const incomplete = dayAttendance.filter(d => d.isIncomplete).length
     const weekendWork = dayAttendance.filter(d => d.hasWeekendWork).length
     return { unconfirmed, missing, incomplete, weekendWork }
+  }, [dayAttendance])
+
+  const suggestedGroups = useMemo(() => {
+    const groups = new Map<AttendanceStatus, DayAttendance[]>()
+    for (const day of dayAttendance.filter(d => d.requiresConfirmation)) {
+      const group = groups.get(day.suggestedStatus) || []
+      group.push(day)
+      groups.set(day.suggestedStatus, group)
+    }
+    return Array.from(groups.entries())
   }, [dayAttendance])
 
   const handleConfirm = (dateKey: string, status: AttendanceStatus) => {
@@ -97,6 +107,24 @@ export function AttendanceReview() {
           </span>
         )}
       </div>
+
+      {suggestedGroups.length > 0 && (
+        <div className="rounded-xl p-3 space-y-2" style={{ background: 'var(--hover)', border: '1px solid var(--border)' }}>
+          <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>Confirm suggested statuses</p>
+          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Review the dates before applying a suggestion to the whole group.</p>
+          {suggestedGroups.map(([status, days]) => (
+            <div key={status} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span style={{ color: 'var(--text-secondary)' }}>{status}: {days.map(d => d.dateFormatted).join(', ')}</span>
+              <button type="button" disabled={!canEdit} onClick={() => {
+                days.forEach(day => confirmAttendance(new Date(day.date).toISOString().split('T')[0], status))
+                toast({ title: 'Attendance confirmed', description: `${days.length} ${days.length === 1 ? 'date' : 'dates'} set to ${status}` })
+              }} className="shrink-0 rounded-lg px-2.5 py-1.5 font-medium disabled:opacity-50" style={{ background: 'var(--card-bg)', color: 'var(--accent)', border: '1px solid var(--border)' }}>
+                Confirm {days.length}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -175,6 +203,7 @@ export function AttendanceReview() {
               onConfirm={handleConfirm}
               onAddWork={() => setShowAddModal(day.dateFormatted)}
               onRemoveEntry={removeManualEntry}
+              canEdit={canEdit}
             />
           ))
         )}
@@ -185,6 +214,7 @@ export function AttendanceReview() {
         {showAddModal && (
           <AddWorkModal
             dateFormatted={showAddModal}
+            date={new Date(dayAttendance.find(day => day.dateFormatted === showAddModal)!.date)}
             onClose={() => setShowAddModal(null)}
             onAdd={(entry) => {
               addManualEntry(entry)
@@ -214,13 +244,14 @@ function SummaryCard({ label, value, icon: Icon, color, bgColor }: {
   )
 }
 
-function DayRow({ day, isExpanded, onToggle, onConfirm, onAddWork, onRemoveEntry }: {
+function DayRow({ day, isExpanded, onToggle, onConfirm, onAddWork, onRemoveEntry, canEdit }: {
   day: DayAttendance
   isExpanded: boolean
   onToggle: () => void
   onConfirm: (dateKey: string, status: AttendanceStatus) => void
   onAddWork: () => void
   onRemoveEntry: (id: string) => void
+  canEdit: boolean
 }) {
   const effectiveStatus = day.confirmedStatus ?? day.suggestedStatus
   const StatusIcon = getStatusIcon(effectiveStatus)
@@ -291,7 +322,8 @@ function DayRow({ day, isExpanded, onToggle, onConfirm, onAddWork, onRemoveEntry
                   {STATUS_OPTIONS.map(opt => (
                     <button
                       key={opt.value}
-                      onClick={() => onConfirm(day.date.toISOString().split('T')[0], opt.value)}
+                      disabled={!canEdit}
+                      onClick={() => onConfirm(new Date(day.date).toISOString().split('T')[0], opt.value)}
                       className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                         effectiveStatus === opt.value
                           ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
@@ -318,7 +350,7 @@ function DayRow({ day, isExpanded, onToggle, onConfirm, onAddWork, onRemoveEntry
                           <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{entry.taskSubject}</span>
                           <span className="text-xs ml-2" style={{ color: 'var(--text-muted)' }}>{entry.hours}h - {entry.taskType}</span>
                         </div>
-                        <button onClick={() => onRemoveEntry(entry.id)} className="p-1 rounded hover:bg-red-500/20 text-red-400">
+                        <button disabled={!canEdit} onClick={() => onRemoveEntry(entry.id)} className="p-1 rounded hover:bg-red-500/20 text-red-400 disabled:opacity-50">
                           <Trash2 className="w-3 h-3" />
                         </button>
                       </div>
@@ -331,6 +363,7 @@ function DayRow({ day, isExpanded, onToggle, onConfirm, onAddWork, onRemoveEntry
               {(effectiveStatus === 'Working Day' || effectiveStatus === 'Half Day Leave') && (
                 <button
                   onClick={onAddWork}
+                  disabled={!canEdit}
                   className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium"
                   style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
                 >
@@ -346,8 +379,9 @@ function DayRow({ day, isExpanded, onToggle, onConfirm, onAddWork, onRemoveEntry
   )
 }
 
-function AddWorkModal({ dateFormatted, onClose, onAdd }: {
+function AddWorkModal({ dateFormatted, date, onClose, onAdd }: {
   dateFormatted: string
+  date: Date
   onClose: () => void
   onAdd: (entry: ManualWorkEntry) => void
 }) {
@@ -365,7 +399,7 @@ function AddWorkModal({ dateFormatted, onClose, onAdd }: {
     
     const entry: ManualWorkEntry = {
       id: crypto.randomUUID(),
-      date: new Date(),
+      date,
       dateFormatted,
       project,
       module,

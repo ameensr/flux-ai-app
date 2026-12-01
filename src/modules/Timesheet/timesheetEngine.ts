@@ -1051,7 +1051,7 @@ export async function exportToExcel(
     ['Date', 'Module', 'Activity', 'Task ID', 'Task Details', 'Hours', 'Task Type', 'Absence Marking', 'Employee Code'],
   ]
   
-  for (const entry of entries) {
+  for (const [index, entry] of entries.entries()) {
     // Task Type should only be Testing or Documentation, not Saturday/Sunday/Leave
     const taskType = (entry.taskType === 'Testing' || entry.taskType === 'Documentation') ? entry.taskType : ''
     
@@ -1064,7 +1064,7 @@ export async function exportToExcel(
       entry.hours ? Number(entry.hours.toFixed(2)) : (entry.absenceMarking ? 0 : ''),
       taskType,
       entry.absenceMarking || '',
-      entry.employeeCode || employeeCode,
+      index === 0 ? employeeCode : '',
     ])
   }
   

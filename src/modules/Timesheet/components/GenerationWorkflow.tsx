@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect, useMemo } from 'react'
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Download, Save, RefreshCw, CheckCircle, AlertTriangle, User, Lock, Upload, X, Calendar, FileText, Clock, FileSpreadsheet, Coffee, Briefcase } from 'lucide-react'
 import { GlassCard } from '@/components/ui/GlassCard'
@@ -7,6 +7,8 @@ import { useTimesheetStore } from '../store'
 import { processTimesheet, exportToExcel, generateTimesheetFilename, parseSourceWorkLog } from '../timesheetEngine'
 import { TaskIdMapping } from './TaskIdMapping'
 import { TimesheetPreview } from './TimesheetPreview'
+import { AttendanceReview } from './AttendanceReview'
+import { preserveReviewedEntries } from '../preserveReviewedEntries'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -47,19 +49,29 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
     currentStep, steps, setStep, nextStep, prevStep,
     selectedMonth, selectedYear, setSelectedPeriod,
     employeeId, setEmployeeId,
-    sourceEntries, sourceStats, sourceFileName,
+    sourceFile, sourceEntries, sourceStats, sourceFileName,
     setSourceFile, setSourceEntries, setSourceStats,
     isProcessing, setProcessing, setProcessingResult, processingResult,
-    entries, taskMappings, saveDraft, getTaskIdMap, currentDraft, reset,
+    entries, taskMappings, dayAttendance, manualEntries, saveDraft, getTaskIdMap, getConfirmedAttendanceMap, currentDraft, reset,
   } = useTimesheetStore()
 
   const [isExporting, setIsExporting] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [fileProcessing, setFileProcessing] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [showAttendance, setShowAttendance] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null)
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve())
+  const saveVersionRef = useRef(0)
+
+  const queueSave = useCallback(() => {
+    saveQueueRef.current = saveQueueRef.current.catch(() => {}).then(() => saveDraft())
+    return saveQueueRef.current
+  }, [saveDraft])
 
   // Check if we have a loaded draft
-  const isLoadedDraft = currentDraft !== null && entries.length > 0
+  const isLoadedDraft = currentDraft !== null && sourceFile === null && entries.length > 0
 
   // Calculate stats from entries
   const stats = useMemo(() => {
@@ -75,6 +87,52 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
     
     return { totalHours, testingHours, docHours, workingDays, leaveDays, weekendDays, unmappedTasks, totalEntries: entries.length }
   }, [entries, taskMappings])
+
+  const blockers = useMemo(() => {
+    const issues: { label: string; step: number }[] = []
+    const processingErrors = processingResult?.validationReport.errors.filter(error => error.field !== 'allocation') || []
+    const unconfirmed = dayAttendance.filter(d => d.requiresConfirmation).length
+    const unmapped = taskMappings.filter(m => m.requiresTaskId && !m.userTaskId).length
+    const unresolved = entries.filter(e => e.hasUnresolvedAllocation).length
+    const manualWithoutId = entries.filter(e => e.isManualEntry && !e.taskId.trim()).length
+    const workWithoutId = entries.filter(e => !e.isManualEntry && !e.absenceMarking && !e.hasUnresolvedAllocation && !e.taskId.trim()).length
+    const dailyIssues = dayAttendance.filter(day => {
+      if (day.expectedHours === 0) return false
+      const hours = entries.filter(e => e.dateFormatted === day.dateFormatted && !e.absenceMarking)
+        .reduce((sum, e) => sum + e.hours, 0)
+      return Math.abs(hours - day.expectedHours) > 0.02
+    }).length
+    if (unconfirmed) issues.push({ label: `${unconfirmed} attendance ${unconfirmed === 1 ? 'date needs' : 'dates need'} confirmation`, step: 1 })
+    for (const error of processingErrors) issues.push({ label: error.message, step: error.field === 'dateRange' ? 0 : 1 })
+    if (dailyIssues) issues.push({ label: `${dailyIssues} ${dailyIssues === 1 ? 'day has' : 'days have'} incorrect hours`, step: 1 })
+    if (unresolved) issues.push({ label: `${unresolved} unallocated ${unresolved === 1 ? 'entry' : 'entries'}`, step: 1 })
+    if (manualWithoutId) issues.push({ label: `${manualWithoutId} manual ${manualWithoutId === 1 ? 'entry needs' : 'entries need'} a Task ID`, step: 1 })
+    if (workWithoutId && !unmapped) issues.push({ label: `${workWithoutId} work ${workWithoutId === 1 ? 'entry needs' : 'entries need'} a Task ID`, step: 1 })
+    if (unmapped) issues.push({ label: `${unmapped} ${unmapped === 1 ? 'task needs' : 'tasks need'} a Task ID`, step: 2 })
+    if (!employeeId.trim()) issues.push({ label: 'Enter your Employee ID', step: 3 })
+    return issues
+  }, [dayAttendance, entries, taskMappings, employeeId, processingResult])
+
+  useEffect(() => {
+    if (!entries.length || !canEdit) return
+    const version = ++saveVersionRef.current
+    setSaveStatus('saving')
+    const timer = window.setTimeout(() => {
+      queueSave().then(() => {
+        if (version === saveVersionRef.current) {
+          setLastSavedAt(new Date())
+          setSaveStatus('saved')
+        }
+      }).catch(() => {
+        if (version === saveVersionRef.current) setSaveStatus('error')
+      })
+    }, 1500)
+    return () => window.clearTimeout(timer)
+  }, [entries, taskMappings, dayAttendance, manualEntries, employeeId, selectedMonth, selectedYear, sourceFileName, canEdit, queueSave])
+
+  useEffect(() => {
+    if (dayAttendance.some(day => day.requiresConfirmation)) setShowAttendance(true)
+  }, [processingResult])
 
   // Auto-process when file is uploaded
   useEffect(() => {
@@ -92,6 +150,10 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
 
     setFileError(null)
     setFileProcessing(true)
+    setSourceEntries([])
+    setSourceStats(null)
+    setProcessingResult(null)
+    useTimesheetStore.setState({ currentDraft: null, manualEntries: [] })
     setSourceFile(file)
 
     try {
@@ -125,28 +187,40 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
     } finally {
       setFileProcessing(false)
     }
-  }, [setSourceFile, setSourceEntries, setSourceStats, setSelectedPeriod])
+  }, [setSourceFile, setSourceEntries, setSourceStats, setSelectedPeriod, setProcessingResult])
 
-  const handleProcess = useCallback(async () => {
-    if (sourceEntries.length === 0) return
+  const handleProcess = useCallback(async (month = selectedMonth, year = selectedYear, preserveEdits = true) => {
+    if (sourceEntries.length === 0) return false
 
     setProcessing(true, 0, 'Processing...')
     
     try {
       const taskIdMap = getTaskIdMap()
-      const result = processTimesheet(sourceEntries, selectedMonth, selectedYear, taskIdMap)
+      const result = processTimesheet(
+        sourceEntries, month, year, taskIdMap,
+        preserveEdits ? getConfirmedAttendanceMap() : new Map(),
+        preserveEdits ? manualEntries : []
+      )
+      if (preserveEdits) {
+        result.entries = preserveReviewedEntries(entries, result.entries)
+        result.summary.actualWorkingHours = Math.round(result.entries.reduce((sum, entry) => sum + entry.hours, 0) * 100) / 100
+        result.summary.totalTestingHours = Math.round(result.entries.filter(entry => entry.taskType === 'Testing').reduce((sum, entry) => sum + entry.hours, 0) * 100) / 100
+        result.summary.totalDocumentationHours = Math.round(result.entries.filter(entry => entry.taskType === 'Documentation').reduce((sum, entry) => sum + entry.hours, 0) * 100) / 100
+      }
       setProcessingResult(result)
       setProcessing(false)
       
       toast({ title: 'Ready', description: `${result.summary.totalTaskEntries} entries processed` })
+      return true
     } catch (err: any) {
       setProcessing(false)
       toast({ variant: 'destructive', title: 'Error', description: err.message })
+      return false
     }
-  }, [sourceEntries, selectedMonth, selectedYear, setProcessing, setProcessingResult, toast, getTaskIdMap])
+  }, [sourceEntries, selectedMonth, selectedYear, setProcessing, setProcessingResult, toast, getTaskIdMap, getConfirmedAttendanceMap, manualEntries, entries])
 
   const handleExport = useCallback(async () => {
-    if (!canExport || entries.length === 0) return
+    if (!canExport || entries.length === 0 || blockers.length > 0) return
     if (!employeeId.trim()) {
       toast({ variant: 'destructive', title: 'Employee ID Required', description: 'Please enter your Employee ID' })
       return
@@ -169,7 +243,7 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
     } finally {
       setIsExporting(false)
     }
-  }, [entries, processingResult, selectedMonth, selectedYear, employeeId, canExport, toast])
+  }, [entries, processingResult, selectedMonth, selectedYear, employeeId, canExport, blockers, toast])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -193,9 +267,10 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
     }
   }, [currentStep, sourceStats, processingResult, entries, isLoadedDraft])
 
-  const handleNext = () => {
-    if (currentStep === 2 && sourceEntries.length > 0) {
-      handleProcess()
+  const handleNext = async () => {
+    if (currentStep === 1 && sourceEntries.length > 0 &&
+        (dayAttendance !== processingResult?.dayAttendance || manualEntries.length > 0)) {
+      if (!await handleProcess()) return
     }
     nextStep()
   }
@@ -283,7 +358,14 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
           <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>Period:</span>
           <select
             value={selectedMonth}
-            onChange={e => setSelectedPeriod(parseInt(e.target.value), selectedYear)}
+            onChange={e => {
+              const month = parseInt(e.target.value)
+              setSelectedPeriod(month, selectedYear)
+              if (sourceEntries.length) {
+                useTimesheetStore.setState({ manualEntries: [] })
+                handleProcess(month, selectedYear, false)
+              }
+            }}
             className="px-2 py-1 rounded-lg text-sm outline-none"
             style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
           >
@@ -291,7 +373,14 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
           </select>
           <select
             value={selectedYear}
-            onChange={e => setSelectedPeriod(selectedMonth, parseInt(e.target.value))}
+            onChange={e => {
+              const year = parseInt(e.target.value)
+              setSelectedPeriod(selectedMonth, year)
+              if (sourceEntries.length) {
+                useTimesheetStore.setState({ manualEntries: [] })
+                handleProcess(selectedMonth, year, false)
+              }
+            }}
             className="px-2 py-1 rounded-lg text-sm outline-none"
             style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
           >
@@ -366,10 +455,26 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
   }
 
   // Step 1: Review
-  const renderReviewStep = () => <TimesheetPreview />
+  const renderReviewStep = () => (
+    <div className="space-y-4">
+      <button type="button" onClick={() => setShowAttendance(value => !value)}
+        className="w-full flex items-center justify-between rounded-xl p-3 text-left text-sm font-medium"
+        style={{ background: 'var(--hover)', color: 'var(--text-primary)', border: '1px solid var(--border)' }}>
+        <span>Attendance review</span>
+        <span className="text-xs" style={{ color: dayAttendance.some(d => d.requiresConfirmation) ? '#fbbf24' : 'var(--text-muted)' }}>
+          {dayAttendance.filter(d => d.requiresConfirmation).length} dates need confirmation {showAttendance ? '▲' : '▼'}
+        </span>
+      </button>
+      {showAttendance && sourceEntries.length === 0 && (
+        <p className="text-xs text-amber-400">This older draft has no source records. Reupload the work log to change attendance.</p>
+      )}
+      {showAttendance && <AttendanceReview canEdit={sourceEntries.length > 0 && (canEdit || !isLoadedDraft)} />}
+      <TimesheetPreview canEdit={canEdit} />
+    </div>
+  )
 
   // Step 2: Task Mapping
-  const renderTaskMappingStep = () => <TaskIdMapping />
+  const renderTaskMappingStep = () => <TaskIdMapping canEdit={canEdit} />
 
   // Step 3: Export
   const renderExportStep = () => (
@@ -395,40 +500,48 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
         </div>
       )}
 
-      {/* Validation status */}
-      {processingResult?.validationReport && (
-        <div className={`p-3 rounded-xl flex items-center gap-2 ${processingResult.validationReport.canApprove ? 'bg-emerald-500/10' : 'bg-amber-500/10'}`}>
-          {processingResult.validationReport.canApprove ? (
-            <CheckCircle className="w-4 h-4 text-emerald-400" />
-          ) : (
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
-          )}
-          <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            {processingResult.validationReport.canApprove ? 'Ready to export' : `${processingResult.validationReport.warnings.length} warnings`}
-          </span>
-        </div>
-      )}
+      <div className={`rounded-xl p-3 ${blockers.length ? 'bg-amber-500/10' : 'bg-emerald-500/10'}`}>
+        <p className="flex items-center gap-2 text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+          {blockers.length ? <AlertTriangle className="w-4 h-4 text-amber-400" /> : <CheckCircle className="w-4 h-4 text-emerald-400" />}
+          {blockers.length ? `${blockers.length} ${blockers.length === 1 ? 'item' : 'items'} to resolve before export` : 'Ready to export'}
+        </p>
+        {blockers.length > 0 && <div className="mt-2 space-y-1">
+          {blockers.map(blocker => (
+            <button key={blocker.label} type="button" onClick={() => {
+              if (blocker.step === 1) setShowAttendance(true)
+              setStep(blocker.step)
+            }} className="block text-left text-xs hover:underline" style={{ color: 'var(--accent)' }}>
+              {blocker.label} →
+            </button>
+          ))}
+        </div>}
+      </div>
 
       {/* Actions */}
       <div className="flex gap-3">
         <button
           onClick={async () => {
             try {
-              await saveDraft()
+              setSaveStatus('saving')
+              await queueSave()
+              setLastSavedAt(new Date())
+              setSaveStatus('saved')
               toast({ title: 'Saved', description: 'Draft saved' })
             } catch (err: any) {
+              setSaveStatus('error')
               toast({ variant: 'destructive', title: 'Error', description: err.message })
             }
           }}
+          disabled={!canEdit || entries.length === 0}
           className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium"
           style={{ background: 'var(--hover)', color: 'var(--text-secondary)', border: '1px solid var(--border)' }}
         >
           <Save className="w-4 h-4" />
-          Save Draft
+          Save now
         </button>
         <button
           onClick={handleExport}
-          disabled={isExporting || !canExport || !employeeId.trim()}
+          disabled={isExporting || !canExport || !processingResult || blockers.length > 0}
           className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium disabled:opacity-50"
           style={{ background: canExport ? 'var(--accent)' : 'var(--hover)', color: canExport ? 'var(--accent-fg)' : 'var(--text-muted)' }}
         >
@@ -486,6 +599,12 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
           </motion.div>
         </AnimatePresence>
       </GlassCard>
+
+      {entries.length > 0 && canEdit && (
+        <p className="text-xs text-right" style={{ color: saveStatus === 'error' ? '#f87171' : 'var(--text-muted)' }}>
+          {saveStatus === 'saving' ? 'Saving draft automatically…' : saveStatus === 'saved' && lastSavedAt ? `Draft saved at ${lastSavedAt.toLocaleTimeString()}` : saveStatus === 'error' ? 'Auto-save failed. Use Save now on the Export step to retry.' : 'Draft saves automatically as you work.'}
+        </p>
+      )}
 
       {/* Navigation */}
       <div className="flex items-center justify-between">

@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { supabase } from '@/lib/supabase'
+import { recoverDraftSourceEntries } from './recoverDraftSourceEntries'
 import type {
   TimesheetEntry, TimesheetDraft, TimesheetTemplate, TimesheetReference,
   ProcessingResult, SourceWorkLogEntry, GenerationStep, TaskMapping,
@@ -226,7 +227,7 @@ export const useTimesheetStore = create<TimesheetState>()(
   confirmAttendance: (dateKey, status, note) => {
     const { dayAttendance } = get()
     const newAttendance = dayAttendance.map(d => {
-      if (d.date.toISOString().split('T')[0] === dateKey) {
+      if (new Date(d.date).toISOString().split('T')[0] === dateKey) {
         const expectedHours = status === 'Working Day' ? 8 : status === 'Half Day Leave' ? 4 : 0
         return {
           ...d,
@@ -307,21 +308,37 @@ export const useTimesheetStore = create<TimesheetState>()(
     const map = new Map<string, DayAttendance>()
     for (const d of dayAttendance) {
       if (d.isConfirmed) {
-        map.set(d.date.toISOString().split('T')[0], d)
+        map.set(new Date(d.date).toISOString().split('T')[0], d)
       }
     }
     return map
   },
 
   saveDraft: async () => {
-    const { entries, taskMappings, selectedMonth, selectedYear, sourceFileName, selectedTemplate, currentDraft, drafts, employeeId, dayAttendance, manualEntries } = get()
+    const { entries, sourceEntries, taskMappings, selectedMonth, selectedYear, sourceFileName, selectedTemplate, currentDraft, drafts, employeeId, dayAttendance, manualEntries } = get()
     
     // Get current user
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error('User not authenticated')
     
-    const draftId = currentDraft?.id || crypto.randomUUID()
+    const matchingDraft = currentDraft?.month === selectedMonth && currentDraft?.year === selectedYear && currentDraft?.status === 'draft'
+      ? currentDraft
+      : drafts.find(d => d.month === selectedMonth && d.year === selectedYear && d.status === 'draft')
+    let existingDraftRow: { id: string; created_at: string } | null = null
+    if (!matchingDraft) {
+      const { data, error } = await supabase.from('timesheet_drafts')
+        .select('id, created_at')
+        .eq('user_id', user.id)
+        .eq('month', selectedMonth)
+        .eq('year', selectedYear)
+        .eq('status', 'draft')
+        .maybeSingle()
+      if (error) throw error
+      existingDraftRow = data
+    }
+    const draftId = matchingDraft?.id || existingDraftRow?.id || crypto.randomUUID()
     const now = new Date()
+    const draftSourceEntries = sourceEntries.map(entry => ({ ...entry, rawRow: {} }))
     
     // Upsert to Supabase
     const { error } = await supabase
@@ -332,7 +349,7 @@ export const useTimesheetStore = create<TimesheetState>()(
         month: selectedMonth,
         year: selectedYear,
         status: 'draft',
-        entries: JSON.stringify({ entries, taskMappings, dayAttendance, manualEntries }),
+        entries: JSON.stringify({ entries, sourceEntries: draftSourceEntries, taskMappings, dayAttendance, manualEntries, employeeId }),
         source_file_name: sourceFileName || null,
         template_id: selectedTemplate?.id || null,
         processing_summary: {},
@@ -345,21 +362,23 @@ export const useTimesheetStore = create<TimesheetState>()(
     const draft: TimesheetDraft = {
       id: draftId,
       userId: user.id,
-      employeeId: employeeId || currentDraft?.employeeId || '',
+      employeeId: employeeId || matchingDraft?.employeeId || '',
       month: selectedMonth,
       year: selectedYear,
       status: 'draft',
       entries,
+      sourceEntries: draftSourceEntries,
       taskMappings,
       dayAttendance,
       manualEntries,
       sourceFileName,
       templateId: selectedTemplate?.id,
-      createdAt: currentDraft?.createdAt || now,
+      createdAt: matchingDraft?.createdAt || (existingDraftRow ? new Date(existingDraftRow.created_at) : now),
       updatedAt: now,
     }
-    const existingIdx = drafts.findIndex(d => d.id === draft.id)
-    const newDrafts = existingIdx >= 0 ? drafts.map((d, i) => i === existingIdx ? draft : d) : [...drafts, draft]
+    const latestDrafts = get().drafts
+    const existingIdx = latestDrafts.findIndex(d => d.id === draft.id)
+    const newDrafts = existingIdx >= 0 ? latestDrafts.map((d, i) => i === existingIdx ? draft : d) : [...latestDrafts, draft]
     set({ currentDraft: draft, drafts: newDrafts })
   },
 
@@ -381,7 +400,11 @@ export const useTimesheetStore = create<TimesheetState>()(
         currentStep: 1, // Go to Review step
         steps: newSteps,
         currentDraft: draft,
+        sourceFile: null,
         entries: draft.entries,
+        sourceEntries: draft.sourceEntries?.length
+          ? draft.sourceEntries.map(entry => ({ ...entry, dateSpent: new Date(entry.dateSpent) }))
+          : recoverDraftSourceEntries(draft.entries),
         taskMappings: draft.taskMappings,
         dayAttendance: draft.dayAttendance || [],
         manualEntries: draft.manualEntries || [],
@@ -481,11 +504,12 @@ export const useTimesheetStore = create<TimesheetState>()(
       return {
         id: row.id,
         userId: row.user_id,
-        employeeId: '',
+        employeeId: parsed.employeeId || '',
         month: row.month,
         year: row.year,
         status: row.status,
         entries: parsed.entries || [],
+        sourceEntries: parsed.sourceEntries || [],
         taskMappings: parsed.taskMappings || [],
         dayAttendance: parsed.dayAttendance || [],
         manualEntries: parsed.manualEntries || [],

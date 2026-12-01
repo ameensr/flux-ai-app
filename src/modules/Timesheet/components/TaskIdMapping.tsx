@@ -3,9 +3,10 @@ import { Search, CheckCircle, AlertTriangle } from 'lucide-react'
 import { useTimesheetStore } from '../store'
 import type { TaskMapping } from '../types'
 
-export function TaskIdMapping() {
+export function TaskIdMapping({ canEdit = true }: { canEdit?: boolean }) {
   const { taskMappings, updateTaskMapping } = useTimesheetStore()
   const [search, setSearch] = useState('')
+  const [showMapped, setShowMapped] = useState(false)
 
   const eligibleMappings = useMemo(() => 
     taskMappings.filter(m => m.requiresTaskId && m.activities.length > 0),
@@ -13,7 +14,7 @@ export function TaskIdMapping() {
   )
 
   const filtered = useMemo(() => {
-    if (!search) return eligibleMappings
+    if (!search) return eligibleMappings.filter(m => showMapped || !m.userTaskId)
     const q = search.toLowerCase()
     return eligibleMappings.filter(m => 
       m.sourceSubject.toLowerCase().includes(q) ||
@@ -22,7 +23,7 @@ export function TaskIdMapping() {
       m.sourceProject.toLowerCase().includes(q) ||
       m.userTaskId?.toLowerCase().includes(q)
     )
-  }, [eligibleMappings, search])
+  }, [eligibleMappings, search, showMapped])
 
   const unmappedCount = eligibleMappings.filter(m => !m.userTaskId).length
 
@@ -63,23 +64,37 @@ export function TaskIdMapping() {
         </div>
       )}
 
+      {!search && eligibleMappings.length > unmappedCount && (
+        <button type="button" onClick={() => setShowMapped(value => !value)} className="text-xs font-medium" style={{ color: 'var(--accent)' }}>
+          {showMapped ? 'Hide mapped tasks' : `Show ${eligibleMappings.length - unmappedCount} mapped ${eligibleMappings.length - unmappedCount === 1 ? 'task' : 'tasks'}`}
+        </button>
+      )}
+
       <div className="space-y-2.5 max-h-[400px] overflow-y-auto pr-1">
         {filtered.length ? filtered.map(mapping => (
-          <MappingRow key={mapping.mappingKey} mapping={mapping} onUpdate={updateTaskMapping} />
+          <MappingRow key={mapping.mappingKey} mapping={mapping} onUpdate={updateTaskMapping} canEdit={canEdit} />
         )) : (
-          <p className="py-8 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No matching tasks.</p>
+          <p className="py-8 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+            {search ? 'No matching tasks.' : 'All tasks are mapped.'}
+          </p>
         )}
       </div>
     </div>
   )
 }
 
-function MappingRow({ mapping, onUpdate }: { 
+function MappingRow({ mapping, onUpdate, canEdit }: {
   mapping: TaskMapping
   onUpdate: (key: string, value: string) => void 
+  canEdit: boolean
 }) {
   const [value, setValue] = useState(mapping.userTaskId || '')
   const ticketId = mapping.sourceReferenceId?.padStart(5, '0')
+  const useTicketId = () => {
+    if (!mapping.sourceReferenceId) return
+    setValue(mapping.sourceReferenceId)
+    onUpdate(mapping.mappingKey, mapping.sourceReferenceId)
+  }
 
   const handleBlur = () => {
     if (value !== mapping.userTaskId) {
@@ -107,6 +122,11 @@ function MappingRow({ mapping, onUpdate }: {
         <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
           {mapping.totalHours.toFixed(1)}h logged <span aria-hidden="true">·</span> {mapping.entryCount} {mapping.entryCount === 1 ? 'entry' : 'entries'}
         </p>
+        {canEdit && !mapping.userTaskId && ticketId && (
+          <button type="button" onClick={useTicketId} className="mt-2 text-xs font-medium hover:underline" style={{ color: 'var(--accent)' }}>
+            Use ticket ID as Task ID
+          </button>
+        )}
       </div>
       <div className="flex items-end gap-2 sm:shrink-0">
         <label className="flex-1 sm:flex-none">
@@ -116,6 +136,7 @@ function MappingRow({ mapping, onUpdate }: {
             value={value}
             onChange={e => setValue(e.target.value)}
             onBlur={handleBlur}
+            disabled={!canEdit}
             placeholder="Enter ID"
             className="w-full sm:w-28 h-9 px-2.5 rounded-lg text-sm font-mono outline-none focus:border-[var(--accent)]"
             style={{
