@@ -38,6 +38,7 @@ export interface UseBackgroundSyncOptions {
 
 export interface BackgroundSyncState {
   isSyncing: boolean
+  isCancelling: boolean
   syncProgress: TicketBowlSyncProgress | null
   showProgressIndicator: boolean
   showSuccessNotification: boolean
@@ -62,6 +63,7 @@ export function useBackgroundSync({
 
   const [state, setState] = useState<BackgroundSyncState>({
     isSyncing: false,
+    isCancelling: false,
     syncProgress: null,
     showProgressIndicator: false,
     showSuccessNotification: false,
@@ -72,6 +74,8 @@ export function useBackgroundSync({
 
   const currentJobIdRef = useRef<string | null>(null)
   const unsubscribeRef = useRef<(() => void) | null>(null)
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const syncPromiseRef = useRef<Promise<void> | null>(null)
 
   // Load sync status
   const [syncStatus, setSyncStatus] = useState<TicketBowlSyncStatus | null>(null)
@@ -193,6 +197,7 @@ export function useBackgroundSync({
     setState(prev => ({
       ...prev,
       isSyncing: false,
+      isCancelling: false,
       showProgressIndicator: false,
       showSuccessNotification: true,
       syncResult: { totalSynced, eventsFound },
@@ -218,6 +223,7 @@ export function useBackgroundSync({
     setState(prev => ({
       ...prev,
       isSyncing: false,
+      isCancelling: false,
       showProgressIndicator: false,
       showErrorNotification: true,
       syncResult: { totalSynced: 0, eventsFound: 0, errorMessage },
@@ -281,6 +287,7 @@ export function useBackgroundSync({
     setState(prev => ({
       ...prev,
       isSyncing: true,
+      isCancelling: false,
       showProgressIndicator: true,
       currentJob: job,
       syncProgress: {
@@ -295,13 +302,21 @@ export function useBackgroundSync({
     emitSyncEvent('sync:start')
 
     // Start actual synchronization in background
-    performSync(job?.id ?? null, config)
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+    const syncPromise = performSync(job?.id ?? null, config, controller.signal)
+    const trackedPromise = syncPromise.finally(() => {
+      if (abortControllerRef.current === controller) abortControllerRef.current = null
+      if (syncPromiseRef.current === trackedPromise) syncPromiseRef.current = null
+    })
+    syncPromiseRef.current = trackedPromise
   }, [config, projectId, opProjectId, opProjectName, state.isSyncing, toast])
 
   // Perform actual synchronization
   const performSync = async (
     jobId: string | null,
-    syncConfig: OpenProjectConfig
+    syncConfig: OpenProjectConfig,
+    abortSignal: AbortSignal
   ) => {
     let progressWriteQueue = Promise.resolve()
     let syncJobId = jobId
@@ -333,6 +348,12 @@ export function useBackgroundSync({
         }
       }
 
+      // A stop click can arrive while the job-start request is in flight.
+      if (abortSignal.aborted) {
+        if (syncJobId) await cancelSyncJob(syncJobId)
+        return
+      }
+
       // Perform sync with progress updates
       const result = await syncTicketBowlData(
         syncConfig,
@@ -340,6 +361,7 @@ export function useBackgroundSync({
         opProjectId,
         opProjectName,
         async (progress) => {
+          if (abortSignal.aborted) return
           // Update local state immediately for responsive UI
           setState(prev => ({
             ...prev,
@@ -367,11 +389,13 @@ export function useBackgroundSync({
         },
         {
           useIncrementalActivities: true,
-          jobId: syncJobId || undefined // Use direct writes when job tracking is unavailable
+          jobId: syncJobId || undefined, // Use direct writes when job tracking is unavailable
+          abortSignal,
         }
       )
 
       await progressWriteQueue
+      if (abortSignal.aborted) return
       if (result.success) {
         // Mark job as completed
         if (syncJobId) {
@@ -384,6 +408,7 @@ export function useBackgroundSync({
             console.warn('[useBackgroundSync] Data synced, but job completion could not be recorded:', trackingError)
           }
         }
+        if (abortSignal.aborted) return
         handleSyncSuccess(result.totalSynced, result.eventsFound)
       } else {
         // Mark job as failed
@@ -394,11 +419,13 @@ export function useBackgroundSync({
             console.warn('[useBackgroundSync] Could not record failed sync job:', trackingError)
           }
         }
+        if (abortSignal.aborted) return
         handleSyncError(result.message)
       }
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : 'Synchronization failed'
       await progressWriteQueue
+      if (abortSignal.aborted) return
       if (syncJobId) {
         try {
           await failSyncJob(syncJobId, errorMsg)
@@ -435,77 +462,54 @@ export function useBackgroundSync({
 
   // Cancel an active sync job
   const cancelSync = useCallback(async () => {
-    // Get job ID from ref or state
+    if (!state.isSyncing || state.isCancelling) return
     const jobId = currentJobIdRef.current || state.currentJob?.id
-    
-    if (!jobId) {
-      console.warn('[useBackgroundSync] No active job to cancel')
-      // Still reset the UI state
+    setState(prev => ({
+      ...prev,
+      isCancelling: true,
+      syncProgress: prev.syncProgress ? { ...prev.syncProgress, message: 'Stopping Ticket Bowl sync...' } : null,
+    }))
+
+    // Abort the browser requests even when sync-job tracking is unavailable.
+    abortControllerRef.current?.abort()
+    if (jobId) sessionStorage.setItem(`cancelled_sync_job_${projectId}`, jobId)
+
+    try {
+      const cancelJob = jobId ? cancelSyncJob(jobId) : Promise.resolve(true)
+      await Promise.all([cancelJob, syncPromiseRef.current])
+    } catch (error) {
+      console.warn('[useBackgroundSync] Sync stop cleanup failed:', error)
+    } finally {
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current()
+        unsubscribeRef.current = null
+      }
+      currentJobIdRef.current = null
       setState(prev => ({
         ...prev,
         isSyncing: false,
+        isCancelling: false,
         showProgressIndicator: false,
         syncProgress: null,
         currentJob: null,
       }))
-      return
-    }
-
-    // Confirm cancellation
-    const confirmed = window.confirm(
-      'Are you sure you want to cancel the synchronization?\n\nThe sync will stop and any progress will be lost.'
-    )
-
-    if (!confirmed) return
-
-    // Store cancelled job ID in sessionStorage to prevent auto-restore on refresh
-    sessionStorage.setItem(`cancelled_sync_job_${projectId}`, jobId)
-
-    const success = await cancelSyncJob(jobId)
-
-    // Unsubscribe from job updates
-    if (unsubscribeRef.current) {
-      unsubscribeRef.current()
-      unsubscribeRef.current = null
-    }
-
-    // Always reset UI state on cancel attempt
-    setState(prev => ({
-      ...prev,
-      isSyncing: false,
-      showProgressIndicator: false,
-      syncProgress: null,
-      currentJob: null,
-    }))
-
-    currentJobIdRef.current = null
-
-    if (success) {
-      toast({
-        title: 'Sync Cancelled',
-        description: 'The synchronization has been cancelled successfully.',
-      })
-
-      // Emit cancel event
       emitSyncEvent('sync:fail')
-    } else {
-      toast({
-        title: 'Sync Stopped',
-        description: 'The synchronization has been stopped. It may have already completed or failed.',
-      })
+      toast({ title: 'Sync stopped', description: 'Ticket Bowl synchronization has stopped.' })
+      void loadSyncStatus()
     }
-  }, [toast, state.currentJob, projectId])
+  }, [toast, state.currentJob, state.isSyncing, state.isCancelling, projectId, loadSyncStatus])
 
   return {
     // State
     isSyncing: state.isSyncing,
+    isCancelling: state.isCancelling,
     syncProgress: state.syncProgress,
     showProgressIndicator: state.showProgressIndicator,
     showSuccessNotification: state.showSuccessNotification,
     showErrorNotification: state.showErrorNotification,
     syncResult: state.syncResult,
     currentJob: state.currentJob,
-    canCancelSync: Boolean(state.currentJob),
+    canCancelSync: state.isSyncing && !state.isCancelling && !['committing', 'complete'].includes(state.syncProgress?.phase || ''),
     syncStatus,
 
     // Actions

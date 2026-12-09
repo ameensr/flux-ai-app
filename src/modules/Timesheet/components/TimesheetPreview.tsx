@@ -3,6 +3,7 @@ import { Edit2, CheckCircle, AlertTriangle, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTimesheetStore } from '../store'
 import type { TimesheetEntry } from '../types'
+import { TASK_ID_ERROR, TASK_ID_PLACEHOLDER, isValidTaskId } from '../taskIdValidation'
 
 export function TimesheetPreview({ canEdit = true }: { canEdit?: boolean }) {
   const { entries, updateEntry, processingResult } = useTimesheetStore()
@@ -33,7 +34,8 @@ export function TimesheetPreview({ canEdit = true }: { canEdit?: boolean }) {
   const summary = processingResult?.summary
   const needsAttention = entries.map((entry, idx) => ({ entry, idx })).filter(({ entry }) =>
     entry.hasUnresolvedAllocation || entry.validationIssues.length > 0 || entry.hasNormalizationWarning ||
-    (entry.isManualEntry && !entry.taskId.trim())
+    (entry.isManualEntry && !entry.taskId.trim()) ||
+    (Boolean(entry.taskId?.trim()) && !isValidTaskId(entry.taskId))
   )
   const visibleEntries = showAll ? entries.map((entry, idx) => ({ entry, idx })) : needsAttention
 
@@ -94,15 +96,21 @@ export function TimesheetPreview({ canEdit = true }: { canEdit?: boolean }) {
                   </td>
                   <td className="py-2 px-3">
                     {editingIdx === idx ? (
-                      <input 
+                      <div>
+                        <input
                         value={editValue.taskId || ''} 
                         onChange={e => setEditValue({ ...editValue, taskId: e.target.value })}
-                        className="w-20 px-2 py-1 rounded text-xs"
-                        style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}
+                        placeholder={TASK_ID_PLACEHOLDER}
+                        aria-invalid={Boolean(editValue.taskId?.trim()) && !isValidTaskId(editValue.taskId || '')}
+                        className="w-48 px-2 py-1 rounded text-xs"
+                        style={{ background: 'var(--input-bg)', border: `1px solid ${editValue.taskId?.trim() && !isValidTaskId(editValue.taskId) ? '#ef4444' : 'var(--border)'}` }}
                         autoFocus
                       />
+                        {editValue.taskId?.trim() && !isValidTaskId(editValue.taskId) && <span className="block text-red-400 mt-1">{TASK_ID_ERROR}</span>}
+                      </div>
                     ) : (
-                      <span className="font-mono" style={{ color: entry.taskId ? 'var(--accent)' : 'var(--text-muted)' }}>
+                      <span className="font-mono" style={{ color: entry.taskId && !isValidTaskId(entry.taskId) ? '#ef4444' : entry.taskId ? 'var(--accent)' : 'var(--text-muted)' }}>
+                        {entry.taskId?.trim() && !isValidTaskId(entry.taskId) && <span className="block text-red-400 mt-1">{TASK_ID_ERROR}</span>}
                         {entry.taskId || (entry.isWeekend || entry.isLeave ? '-' : '—')}
                       </span>
                     )}

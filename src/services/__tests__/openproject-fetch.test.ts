@@ -4,7 +4,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: 'test-token' } } })) } },
 }))
 
-import { fetchAllWorkPackages, fetchWorkPackages } from '../openproject'
+import { fetchAllWorkPackages, fetchWorkPackages, fetchWorkPackageActivities } from '../openproject'
 
 const config = { openproject_url: 'https://tms.ktu.edu.in', openproject_api_key: 'test-key' }
 
@@ -56,5 +56,22 @@ describe('OpenProject work package fetching', () => {
 
     await expect(fetchAllWorkPackages(config, { pageSize: 2, includeAllStatuses: true }))
       .rejects.toThrow('page 2 failed')
+  })
+
+  it('passes the stop signal to work package and activity requests', async () => {
+    const controller = new AbortController()
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) =>
+      decodeURIComponent(String(input)).includes('/activities')
+        ? new Response(JSON.stringify({ _embedded: { elements: [] }, total: 0 }), { status: 200 })
+        : page([1], 1, 50)
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await fetchAllWorkPackages(config, { signal: controller.signal })
+    await fetchWorkPackageActivities(config, 123, controller.signal)
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock.mock.calls[0][1]?.signal).toBe(controller.signal)
+    expect(fetchMock.mock.calls[1][1]?.signal).toBe(controller.signal)
   })
 })

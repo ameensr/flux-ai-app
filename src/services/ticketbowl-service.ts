@@ -18,6 +18,7 @@ import {
   fetchActivitiesIncremental,
   shouldReinspectActivities,
   updateActivitySyncCursor,
+  type ActivitySyncCursor,
 } from './openproject-incremental-sync'
 import {
   isSyncJobActive,
@@ -303,6 +304,7 @@ export async function syncTicketBowlData(
     useIncrementalActivities?: boolean
     forceFullActivityResync?: boolean
     jobId?: string // Enable atomic commits and cancellation support
+    abortSignal?: AbortSignal
   }
 ): Promise<{ success: boolean; message: string; totalSynced: number; eventsFound: number }> {
   const startTime = Date.now()
@@ -310,9 +312,14 @@ export async function syncTicketBowlData(
   const errors: string[] = []
   const useIncremental = options?.useIncrementalActivities ?? true
   const forceFullResync = options?.forceFullActivityResync ?? false
+  const abortSignal = options?.abortSignal
+  const throwIfCancelled = (phase: string) => {
+    if (abortSignal?.aborted) throw new Error(`SYNC_CANCELLED: Sync was cancelled during ${phase}`)
+  }
 
   // Cancellation check helper - throws if job was cancelled
   const checkCancellation = async (phase: string): Promise<void> => {
+    throwIfCancelled(phase)
     if (!options?.jobId) return // No job tracking, skip check
 
     const isActive = await isSyncJobActive(options.jobId)
@@ -320,11 +327,13 @@ export async function syncTicketBowlData(
       console.log(`[Ticket Bowl] Sync cancelled during phase: ${phase}`)
       throw new Error(`SYNC_CANCELLED: Sync was cancelled during ${phase}`)
     }
+    throwIfCancelled(phase)
   }
 
   emitSyncEvent('sync:start')
 
   try {
+    throwIfCancelled('starting')
     // ------------------------------------------------------------------------
     // PHASE 0: Resolve Custom Field IDs Dynamically
     // ------------------------------------------------------------------------
@@ -336,6 +345,7 @@ export async function syncTicketBowlData(
     })
 
     const customFieldIds = await resolveAllCustomFieldIds(config)
+    throwIfCancelled('resolving-fields')
     console.log('[Ticket Bowl] Resolved custom field IDs:', customFieldIds)
 
     // ------------------------------------------------------------------------
@@ -358,6 +368,7 @@ export async function syncTicketBowlData(
       concurrency: 4,
       sortBy: '[["updatedAt","desc"]]',
       includeAllStatuses: true, // Include closed/done/rejected tickets
+      signal: abortSignal,
       onProgress: (current, total) => {
         onProgress?.({
           phase: 'fetching-tickets',
@@ -369,6 +380,7 @@ export async function syncTicketBowlData(
     })
 
     const rawWorkPackages: OpenProjectWorkPackage[] = wpResult.items
+    throwIfCancelled('fetching-tickets')
     const reportedTotal = wpResult.total
 
     // DATA COMPLETENESS CHECK: Validate fetched count vs OpenProject's reported total
@@ -519,6 +531,7 @@ export async function syncTicketBowlData(
     const conflictKeys = options?.jobId ? 'job_id,project_id,work_package_id' : 'project_id,work_package_id'
 
     for (let i = 0; i < initialSnapshots.length; i += UPSERT_CHUNK) {
+      throwIfCancelled('saving-snapshots')
       const chunk = initialSnapshots.slice(i, i + UPSERT_CHUNK)
       // Add job_id to each row if using staging tables
       const chunkWithJobId = options?.jobId
@@ -564,6 +577,27 @@ export async function syncTicketBowlData(
     const ticketsToInspect: typeof formattedWPs = []
     const forceFullHistoryIds = new Set<number>()
 
+    // Keep the existing per-ticket cursor lookup, but avoid serial network waits.
+    // A bounded batch also prevents a large project from flooding Supabase.
+    const activityCursors = new Map<number, ActivitySyncCursor | null>()
+    if (useIncremental && !forceFullResync) {
+      const cursorCandidates = formattedWPs.filter(wp => {
+        const existing = existingWpMap.get(wp.id)
+        return existing &&
+          existing.history_verification_status !== 'unavailable' &&
+          existing.history_verification_status !== 'unverified' &&
+          !(wp.testingStatus === EXACT_FORWARDED_TARGET_VALUE && existing.forwarding_count === 0)
+      })
+      const CURSOR_BATCH_SIZE = 24
+      for (let i = 0; i < cursorCandidates.length; i += CURSOR_BATCH_SIZE) {
+        throwIfCancelled('fetching-activities')
+        const batch = cursorCandidates.slice(i, i + CURSOR_BATCH_SIZE)
+        const cursors = await Promise.all(batch.map(wp => getActivitySyncCursor(projectId, wp.id)))
+        batch.forEach((wp, index) => activityCursors.set(wp.id, cursors[index]))
+        throwIfCancelled('fetching-activities')
+      }
+    }
+
     for (const wp of formattedWPs) {
       const existing = existingWpMap.get(wp.id)
 
@@ -599,7 +633,7 @@ export async function syncTicketBowlData(
 
       // Use smart inspection logic with cursor awareness
       if (useIncremental) {
-        const cursor = await getActivitySyncCursor(projectId, wp.id)
+        const cursor = activityCursors.get(wp.id) ?? null
         if (cursor && (!existing.history_checked_at || new Date(cursor.lastSyncAt).getTime() > new Date(existing.history_checked_at).getTime())) {
           ticketsToInspect.push(wp)
           forceFullHistoryIds.add(wp.id)
@@ -642,11 +676,12 @@ export async function syncTicketBowlData(
     const inspectionResultsMap = new Map<number, ActivityInspectionResult>()
     const pendingCursorUpdates: Array<{ workPackageId: number; lastActivityId: number; lastActivitySyncedAt: string; totalActivitiesFetched: number }> = []
 
-    const ACTIVITY_BATCH_SIZE = 8
+    const ACTIVITY_BATCH_SIZE = 12
     let incrementalHits = 0
     let incrementalSkips = 0
 
     for (let i = 0; i < ticketsToInspect.length; i += ACTIVITY_BATCH_SIZE) {
+      throwIfCancelled('fetching-activities')
       const slice = ticketsToInspect.slice(i, i + ACTIVITY_BATCH_SIZE)
       const batchPromises = slice.map(async wp => {
         try {
@@ -659,7 +694,9 @@ export async function syncTicketBowlData(
             const incrementalResult = await fetchActivitiesIncremental(
               configWithProject,
               projectId,
-              wp.id
+              wp.id,
+              activityCursors.get(wp.id),
+              abortSignal
             )
             activities = incrementalResult.activities
             newActivitiesCount = incrementalResult.newActivitiesCount
@@ -683,7 +720,7 @@ export async function syncTicketBowlData(
               incrementalHits++
             }
           } else {
-            activities = await fetchWorkPackageActivities(configWithProject, wp.id)
+            activities = await fetchWorkPackageActivities(configWithProject, wp.id, abortSignal)
             const latest = [...activities].sort((a, b) => b.id - a.id)[0]
             if (latest?.id && latest.createdAt) {
               cursorUpdate = { workPackageId: wp.id, lastActivityId: latest.id, lastActivitySyncedAt: latest.createdAt, totalActivitiesFetched: activities.length }
@@ -693,6 +730,7 @@ export async function syncTicketBowlData(
           const result = inspectWorkPackageActivities(wp.id, activities, null, customFieldIds.testingStatus)
           return { wpId: wp.id, result, skipped: false, cursorUpdate }
         } catch (e) {
+          if (abortSignal?.aborted) throw e
           const errMsg = e instanceof Error ? e.message : 'Network failure fetching activities'
           const result = inspectWorkPackageActivities(wp.id, null, errMsg)
           return { wpId: wp.id, result, skipped: false, cursorUpdate: undefined }
@@ -700,6 +738,7 @@ export async function syncTicketBowlData(
       })
 
       const results = await Promise.all(batchPromises)
+      throwIfCancelled('fetching-activities')
       for (const res of results) {
         if (res.cursorUpdate) pendingCursorUpdates.push(res.cursorUpdate)
         if (!res.skipped) {
@@ -768,6 +807,7 @@ export async function syncTicketBowlData(
 
     if (historyRows.length > 0) {
       for (let i = 0; i < historyRows.length; i += UPSERT_CHUNK) {
+        throwIfCancelled('saving-history')
         const chunk = historyRows.slice(i, i + UPSERT_CHUNK)
         const chunkWithJobId = options?.jobId
           ? chunk.map(row => ({ ...row, job_id: options.jobId }))
@@ -811,6 +851,7 @@ export async function syncTicketBowlData(
 
     if (statusHistoryRows.length > 0) {
       for (let i = 0; i < statusHistoryRows.length; i += UPSERT_CHUNK) {
+        throwIfCancelled('saving-history')
         const chunk = statusHistoryRows.slice(i, i + UPSERT_CHUNK)
         const chunkWithJobId = options?.jobId
           ? chunk.map(row => ({ ...row, job_id: options.jobId }))
@@ -932,6 +973,7 @@ export async function syncTicketBowlData(
     const updateConflictKeys = options?.jobId ? 'job_id,project_id,work_package_id' : 'project_id,work_package_id'
 
     for (let i = 0; i < updateUpdates.length; i += UPSERT_CHUNK) {
+      throwIfCancelled('recalculating-counts')
       const chunk = updateUpdates.slice(i, i + UPSERT_CHUNK)
       const chunkWithJobId = options?.jobId
         ? chunk.map(row => ({ ...row, job_id: options.jobId }))
@@ -955,6 +997,7 @@ export async function syncTicketBowlData(
     // ------------------------------------------------------------------------
     // PHASE 6: Update Synchronization Status Record
     // ------------------------------------------------------------------------
+    throwIfCancelled('finalizing')
     const finalSyncStatus = errors.length > 0 ? 'completed_with_errors' : 'completed'
     await updateSyncStatusRecord(projectId, opProjectId || null, opProjectName || null, {
       sync_status: finalSyncStatus,
@@ -976,6 +1019,7 @@ export async function syncTicketBowlData(
     // ATOMIC COMMIT: Move staging data to production tables
     // ------------------------------------------------------------------------
     if (options?.jobId) {
+      throwIfCancelled('committing')
       onProgress?.({ phase: 'committing', current: 0, total: 1, message: 'Publishing synced tickets...' })
       console.log('[Ticket Bowl] Committing staged data to production tables...')
       try {
@@ -991,11 +1035,14 @@ export async function syncTicketBowlData(
     }
 
     if (errors.length === 0) {
+      throwIfCancelled('updating-cursors')
       await Promise.all(pendingCursorUpdates.map(cursor => updateActivitySyncCursor(
         projectId, cursor.workPackageId, cursor.lastActivityId,
         cursor.lastActivitySyncedAt, cursor.totalActivitiesFetched
       )))
     }
+
+    throwIfCancelled('complete')
 
     onProgress?.({
       phase: 'complete',
@@ -1030,7 +1077,7 @@ export async function syncTicketBowlData(
     }
 
     // Check if cancellation was the cause
-    const isCancelled = errorMsg.includes('SYNC_CANCELLED')
+    const isCancelled = Boolean(abortSignal?.aborted) || errorMsg.includes('SYNC_CANCELLED')
     if (isCancelled) {
       console.log('[Ticket Bowl] Sync was cancelled by user')
       emitSyncEvent('sync:fail')

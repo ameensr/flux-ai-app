@@ -1,7 +1,7 @@
 // src/modules/TicketBowl/SyncProgressIndicator.tsx
 // Minimal premium sync progress indicator
 import { motion, AnimatePresence } from 'framer-motion'
-import { RefreshCw, X } from 'lucide-react'
+import { RefreshCw, Square } from 'lucide-react'
 import type { TicketBowlSyncProgress } from './types'
 import { getSyncProgressPercent } from './syncProgress'
 
@@ -9,9 +9,10 @@ interface SyncProgressIndicatorProps {
   progress: TicketBowlSyncProgress | null
   syncing: boolean
   onCancel?: () => void
+  cancelling?: boolean
 }
 
-export function SyncProgressIndicator({ progress, syncing, onCancel }: SyncProgressIndicatorProps) {
+export function SyncProgressIndicator({ progress, syncing, onCancel, cancelling = false }: SyncProgressIndicatorProps) {
   if (!syncing || !progress) return null
 
   const percent = getSyncProgressPercent(progress)
@@ -46,10 +47,12 @@ export function SyncProgressIndicator({ progress, syncing, onCancel }: SyncProgr
           <button
             onClick={onCancel}
             type="button"
-            aria-label="Cancel sync"
-            className="rounded-md p-1 text-text-muted/60 transition-colors hover:bg-border/30 hover:text-text-muted"
+            disabled={cancelling}
+            aria-label="Stop Ticket Bowl sync"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-text-muted transition-colors hover:bg-border/30 hover:text-text-primary disabled:opacity-50"
           >
-            <X className="w-3 h-3" />
+            <Square className="w-3 h-3" />
+            {cancelling ? 'Stopping' : 'Stop Sync'}
           </button>
         )}
       </motion.div>

@@ -53,3 +53,27 @@ describe('Timesheet Reset All Data', () => {
     expect(useTimesheetStore.getState().employeeId).toBe('EMP-1')
   })
 })
+
+describe('saved TASK ID mappings', () => {
+  it('does not reuse an incompatible legacy mapping in a new timesheet', () => {
+    useTimesheetStore.setState({
+      taskMappings: [],
+      savedTaskIdMappings: new Map([['legacy', 'BUG_2255'], ['valid', 'CR_0022']]),
+    })
+    expect(useTimesheetStore.getState().getTaskIdMap()).toEqual(new Map([['valid', 'CR_0022']]))
+    expect(useTimesheetStore.getState().savedTaskIdMappings.get('legacy')).toBe('BUG_2255')
+  })
+
+  it('keeps an invalid edit in the current draft state without saving it for reuse', () => {
+    useTimesheetStore.setState({
+      taskMappings: [{ mappingKey: 'ticket', userTaskId: '' } as any],
+      entries: [{ mappingKey: 'ticket', taskId: '' } as any],
+      savedTaskIdMappings: new Map(),
+    })
+    useTimesheetStore.getState().updateTaskMapping('ticket', 'CR-2255')
+    const state = useTimesheetStore.getState()
+    expect(state.taskMappings[0].userTaskId).toBe('CR-2255')
+    expect(state.entries[0].taskId).toBe('CR-2255')
+    expect(state.savedTaskIdMappings.has('ticket')).toBe(false)
+  })
+})

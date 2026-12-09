@@ -8,7 +8,8 @@ const row = (activity: string, units = 8) => ['2026-12-01', 'Tester', activity, 
 describe('Task ID suggestions from Activity', () => {
   it('recognizes single and slash-separated IDs while retaining the activity type', () => {
     expect(parseActivityTaskIds('Testing - 1111')).toEqual({ activity: 'Testing', taskIds: ['1111'] })
-    expect(parseActivityTaskIds('Test Design (Task ID: 1011 / 1125)')).toEqual({ activity: 'Test Design', taskIds: ['1011/1125'] })
+    expect(parseActivityTaskIds('Test Design (Task ID: 1011/1125)')).toEqual({ activity: 'Test Design', taskIds: ['1011/1125'] })
+    expect(parseActivityTaskIds('Test Design (Task ID: 1011 / 1125)')).toEqual({ activity: 'Test Design', taskIds: [] })
     expect(parseActivityTaskIds('10022')).toEqual({ activity: 'Testing', taskIds: ['10022'] })
     expect(parseActivityTaskIds('Task ID: 10022')).toEqual({ activity: 'Testing', taskIds: ['10022'] })
   })

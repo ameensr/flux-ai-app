@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { supabase } from '@/lib/supabase'
 import { recoverDraftSourceEntries } from './recoverDraftSourceEntries'
+import { isValidTaskId } from './taskIdValidation'
 import type {
   TimesheetEntry, TimesheetDraft, TimesheetTemplate, TimesheetReference,
   ProcessingResult, SourceWorkLogEntry, GenerationStep, TaskMapping,
@@ -214,7 +215,7 @@ export const useTimesheetStore = create<TimesheetState>()(
     
     // Save to persistent mappings
     const newSaved = new Map(savedTaskIdMappings)
-    if (userTaskId) newSaved.set(mappingKey, userTaskId)
+    if (isValidTaskId(userTaskId)) newSaved.set(mappingKey, userTaskId)
     else newSaved.delete(mappingKey)
     
     set({ taskMappings: newMappings, entries: newEntries, savedTaskIdMappings: newSaved })
@@ -606,7 +607,7 @@ export const useTimesheetStore = create<TimesheetState>()(
 
   getTaskIdMap: () => {
     const { taskMappings, savedTaskIdMappings } = get()
-    const map = new Map(savedTaskIdMappings)
+    const map = new Map([...savedTaskIdMappings].filter(([, id]) => isValidTaskId(id)))
     for (const m of taskMappings) {
       if (m.userTaskId) map.set(m.mappingKey, m.userTaskId)
     }

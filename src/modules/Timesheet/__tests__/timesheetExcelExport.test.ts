@@ -17,3 +17,23 @@ it('writes Employee Code only in the first cell below its header', async () => {
   expect(rows[1][8]).toBe('EMP-001')
   expect(rows[2][8]).toBe('')
 })
+
+it('preserves approved Task IDs as literal Excel text, including leading zeros', async () => {
+  const ids = ['1122', '1122/2255', 'CR_2255', '0001', '0001/0022']
+  const entries = ids.map((taskId, index) => ({
+    dateFormatted: `${index + 1}-Dec-2026`, taskId, hours: 1, taskType: 'Testing', subject: 'Task', taskDetails: 'Task',
+  })) as TimesheetEntry[]
+  const blob = await exportToExcel(entries, {} as ProcessingSummary, 'EMP-001', 11, 2026)
+  const workbook = XLSX.read(await blob.arrayBuffer(), { type: 'array', cellNF: true })
+  ids.forEach((id, index) => {
+    const cell = workbook.Sheets.Sheet1[`D${index + 2}`]
+    expect(cell.t).toBe('s')
+    expect(cell.v).toBe(id)
+  })
+})
+
+it('rejects invalid or missing work Task IDs at the export boundary', async () => {
+  for (const taskId of ['CR-2255', 'cr_2255', '1122/2255/3344', '']) {
+    await expect(exportToExcel([{ taskId, hours: 1, taskType: 'Testing' } as TimesheetEntry], {} as ProcessingSummary, 'EMP-001', 11, 2026)).rejects.toThrow()
+  }
+})

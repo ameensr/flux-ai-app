@@ -52,6 +52,7 @@ export interface OpenProjectWorkPackage {
 }
 
 export interface WorkPackageFilters {
+  signal?: AbortSignal
   status?: string[]
   includeAllStatuses?: boolean // When true, overrides default OpenProject status filter to include closed tickets
   type?: string[]
@@ -111,7 +112,8 @@ function buildBaseUrl(url: string): string {
 // Make a proxied request to OpenProject API
 async function proxyFetch(
   config: { openproject_url: string; openproject_api_key: string },
-  apiPath: string
+  apiPath: string,
+  signal?: AbortSignal
 ): Promise<Response> {
   const proxyUrl = `${getProxyUrl()}?path=${encodeURIComponent(apiPath)}`
   const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
@@ -128,6 +130,7 @@ async function proxyFetch(
       openproject_url: config.openproject_url,
       openproject_api_key: config.openproject_api_key,
     }),
+    signal,
   })
 }
 
@@ -265,13 +268,14 @@ export async function fetchWorkPackages(
 
   let res: Response
   if (shouldUseProxy()) {
-    res = await proxyFetch(config, apiPath)
+    res = await proxyFetch(config, apiPath, filters?.signal)
   } else {
     const endpoint = openproject_project_id
       ? `${baseUrl}/api/v3/projects/${openproject_project_id}/work_packages`
       : `${baseUrl}/api/v3/work_packages`
     res = await fetch(`${endpoint}?${params.toString()}`, {
       headers: { Authorization: buildAuthHeader(openproject_api_key) },
+      signal: filters?.signal,
     })
   }
 
@@ -994,7 +998,7 @@ export interface TestingStatusChange {
 // Cache for user names
 const userCache = new Map<string, string>()
 
-async function fetchUserName(config: OpenProjectConfig, userHref: string): Promise<string> {
+async function fetchUserName(config: OpenProjectConfig, userHref: string, signal?: AbortSignal): Promise<string> {
   if (!userHref) return 'Unknown'
 
   // Check cache first
@@ -1009,10 +1013,11 @@ async function fetchUserName(config: OpenProjectConfig, userHref: string): Promi
     // userHref is like "/api/v3/users/145"
     let res: Response
     if (shouldUseProxy()) {
-      res = await proxyFetch(config, userHref)
+      res = await proxyFetch(config, userHref, signal)
     } else {
       res = await fetch(`${buildBaseUrl(openproject_url)}${userHref}`, {
         headers: { Authorization: buildAuthHeader(openproject_api_key) },
+        signal,
       })
     }
     if (!res.ok) return 'Unknown'
@@ -1022,13 +1027,15 @@ async function fetchUserName(config: OpenProjectConfig, userHref: string): Promi
     userCache.set(userHref, name)
     return name
   } catch {
+    signal?.throwIfAborted()
     return 'Unknown'
   }
 }
 
 export async function fetchWorkPackageActivities(
   config: OpenProjectConfig,
-  workPackageId: number | string
+  workPackageId: number | string,
+  signal?: AbortSignal
 ): Promise<WorkPackageActivity[]> {
   const { openproject_url, openproject_api_key } = config
   if (!openproject_url || !openproject_api_key) return []
@@ -1043,6 +1050,7 @@ export async function fetchWorkPackageActivities(
     // Long-lived tickets can have hundreds of journal entries
     // Missing early history = missing critical forwarding transitions
     while (nextPath && pageCount < MAX_ACTIVITY_PAGES) {
+      signal?.throwIfAborted()
       pageCount++
       let cleanPath = nextPath
       if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
@@ -1056,11 +1064,12 @@ export async function fetchWorkPackageActivities(
 
       let res: Response
       if (shouldUseProxy()) {
-        res = await proxyFetch(config, cleanPath)
+        res = await proxyFetch(config, cleanPath, signal)
       } else {
         const fullUrl = `${buildBaseUrl(openproject_url)}${cleanPath}`
         res = await fetch(fullUrl, {
           headers: { Authorization: buildAuthHeader(openproject_api_key) },
+          signal,
         })
       }
 
@@ -1091,6 +1100,7 @@ export async function fetchWorkPackageActivities(
 
     const activities = await Promise.all(
       allRawActivities.map(async (activity: any) => {
+        signal?.throwIfAborted()
         const rawDetails = activity.details || activity._embedded?.details || []
         const parsedDetails = rawDetails.map((d: any) => {
           // Extract property from all possible structured locations
@@ -1157,7 +1167,7 @@ export async function fetchWorkPackageActivities(
 
         let userName = (activity._links?.user?.title || activity.user?.name || '').trim()
         if (!userName && activity._links?.user?.href) {
-          userName = await fetchUserName(config, activity._links.user.href)
+          userName = await fetchUserName(config, activity._links.user.href, signal)
         }
 
         return {
@@ -1173,6 +1183,7 @@ export async function fetchWorkPackageActivities(
       })
     )
 
+    signal?.throwIfAborted()
     return activities
   } catch (e) {
     console.error('Failed to fetch activities:', e)

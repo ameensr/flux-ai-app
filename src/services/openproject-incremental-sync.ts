@@ -84,7 +84,9 @@ export async function updateActivitySyncCursor(
 export async function fetchActivitiesIncremental(
   config: OpenProjectConfig,
   projectId: string,
-  workPackageId: number
+  workPackageId: number,
+  preloadedCursor?: ActivitySyncCursor | null,
+  signal?: AbortSignal
 ): Promise<{
   activities: WorkPackageActivity[]
   newActivitiesCount: number
@@ -93,10 +95,12 @@ export async function fetchActivitiesIncremental(
   totalActivitiesFetched: number
 }> {
   // Get existing cursor
-  const cursor = await getActivitySyncCursor(projectId, workPackageId)
+  const cursor = preloadedCursor === undefined
+    ? await getActivitySyncCursor(projectId, workPackageId)
+    : preloadedCursor
 
   // Fetch all activities
-  const allActivities = await fetchWorkPackageActivities(config, workPackageId)
+  const allActivities = await fetchWorkPackageActivities(config, workPackageId, signal)
 
   if (allActivities.length === 0) {
     return {

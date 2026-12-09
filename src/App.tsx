@@ -24,6 +24,7 @@ import { ConfirmProvider } from '@/components/ui/ConfirmDialog'
 import { PandaIdleNotification } from '@/components/LazyPanda'
 import { FloatingThemeToggle } from '@/components/ui/FloatingThemeToggle'
 import { QubePageLoader, QubeFullPageLoader } from '@/components/ui/QubeLoader'
+import { TicketBowlSyncProvider } from '@/context/TicketBowlSyncContext'
 
 // ── Idle timeout context ──────────────────────────────────────────────────────
 type RegisterOperationFn = (key: string) => () => void
@@ -117,18 +118,20 @@ function DashboardWrapper() {
 
   return (
     <IdleContext.Provider value={registerOperation}>
-      <DashboardLayout>
-        <Suspense fallback={<PageLoader />}>
-          <Outlet />
-        </Suspense>
-        <Suspense fallback={null}><AICopilot /></Suspense>
-      </DashboardLayout>
-      <SessionTimeoutWarning
-        visible={phase === 'warning'}
-        secondsLeft={secondsLeft}
-        onStay={stayLoggedIn}
-        onLogout={logoutNow}
-      />
+      <TicketBowlSyncProvider>
+        <DashboardLayout>
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
+          <Suspense fallback={null}><AICopilot /></Suspense>
+        </DashboardLayout>
+        <SessionTimeoutWarning
+          visible={phase === 'warning'}
+          secondsLeft={secondsLeft}
+          onStay={stayLoggedIn}
+          onLogout={logoutNow}
+        />
+      </TicketBowlSyncProvider>
     </IdleContext.Provider>
   )
 }

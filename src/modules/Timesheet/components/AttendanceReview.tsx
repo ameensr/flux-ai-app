@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useTimesheetStore } from '../store'
 import type { DayAttendance, AttendanceStatus, ManualWorkEntry } from '../types'
 import { ATTENDANCE_STATUS } from '../types'
+import { TASK_ID_ERROR, TASK_ID_PLACEHOLDER, isValidTaskId } from '../taskIdValidation'
 
 type FilterType = 'all' | 'missing' | 'incomplete' | 'unconfirmed' | 'weekends' | 'confirmed'
 
@@ -349,6 +350,8 @@ function DayRow({ day, isExpanded, onToggle, onConfirm, onAddWork, onRemoveEntry
                         <div>
                           <span className="text-xs font-medium" style={{ color: 'var(--text-primary)' }}>{entry.taskSubject}</span>
                           <span className="text-xs ml-2" style={{ color: 'var(--text-muted)' }}>{entry.hours}h - {entry.taskType}</span>
+                          {entry.taskId && <span className="text-xs ml-2 font-mono" style={{ color: isValidTaskId(entry.taskId) ? 'var(--text-secondary)' : '#ef4444' }}>{entry.taskId}</span>}
+                          {entry.taskId?.trim() && !isValidTaskId(entry.taskId) && <p className="mt-1 text-xs text-red-400">{TASK_ID_ERROR}</p>}
                         </div>
                         <button disabled={!canEdit} onClick={() => onRemoveEntry(entry.id)} className="p-1 rounded hover:bg-red-500/20 text-red-400 disabled:opacity-50">
                           <Trash2 className="w-3 h-3" />
@@ -473,7 +476,8 @@ function AddWorkModal({ dateFormatted, date, onClose, onAdd }: {
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-secondary)' }}>Task ID</label>
-              <input value={taskId} onChange={e => setTaskId(e.target.value)} placeholder="ID" className="w-full px-3 py-2 rounded-lg text-sm" style={{ background: 'var(--card-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }} />
+              <input value={taskId} onChange={e => setTaskId(e.target.value)} placeholder={TASK_ID_PLACEHOLDER} aria-invalid={Boolean(taskId.trim()) && !isValidTaskId(taskId)} className="w-full px-3 py-2 rounded-lg text-sm" style={{ background: 'var(--card-bg)', border: `1px solid ${taskId.trim() && !isValidTaskId(taskId) ? '#ef4444' : 'var(--border)'}`, color: 'var(--text-primary)' }} />
+              {taskId.trim() && !isValidTaskId(taskId) && <p className="mt-1 text-xs text-red-400">{TASK_ID_ERROR}</p>}
             </div>
             <div>
               <label className="text-xs font-medium mb-1 block" style={{ color: 'var(--text-secondary)' }}>Task Type</label>

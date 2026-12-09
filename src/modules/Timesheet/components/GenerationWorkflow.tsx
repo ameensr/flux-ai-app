@@ -9,6 +9,7 @@ import { TaskIdMapping } from './TaskIdMapping'
 import { TimesheetPreview } from './TimesheetPreview'
 import { AttendanceReview } from './AttendanceReview'
 import { preserveReviewedEntries } from '../preserveReviewedEntries'
+import { isValidTaskId } from '../taskIdValidation'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const FULL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -93,6 +94,8 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
     const processingErrors = processingResult?.validationReport.errors.filter(error => error.field !== 'allocation') || []
     const unconfirmed = dayAttendance.filter(d => d.requiresConfirmation).length
     const unmapped = taskMappings.filter(m => m.requiresTaskId && !m.userTaskId).length
+    const invalidMappings = taskMappings.filter(m => m.requiresTaskId && m.userTaskId && !isValidTaskId(m.userTaskId)).length
+    const invalidEntries = entries.filter(e => e.taskId?.trim() && !isValidTaskId(e.taskId)).length
     const unresolved = entries.filter(e => e.hasUnresolvedAllocation).length
     const manualWithoutId = entries.filter(e => e.isManualEntry && !e.taskId.trim()).length
     const workWithoutId = entries.filter(e => !e.isManualEntry && !e.absenceMarking && !e.hasUnresolvedAllocation && !e.taskId.trim()).length
@@ -109,6 +112,8 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
     if (manualWithoutId) issues.push({ label: `${manualWithoutId} manual ${manualWithoutId === 1 ? 'entry needs' : 'entries need'} a Task ID`, step: 1 })
     if (workWithoutId && !unmapped) issues.push({ label: `${workWithoutId} work ${workWithoutId === 1 ? 'entry needs' : 'entries need'} a Task ID`, step: 1 })
     if (unmapped) issues.push({ label: `${unmapped} ${unmapped === 1 ? 'task needs' : 'tasks need'} a Task ID`, step: 2 })
+    if (invalidMappings) issues.push({ label: `${invalidMappings} mapped TASK ${invalidMappings === 1 ? 'ID has' : 'IDs have'} an invalid format`, step: 2 })
+    if (invalidEntries) issues.push({ label: `${invalidEntries} entry TASK ${invalidEntries === 1 ? 'ID has' : 'IDs have'} an invalid format`, step: 1 })
     if (!employeeId.trim()) issues.push({ label: 'Enter your Employee ID', step: 3 })
     return issues
   }, [dayAttendance, entries, taskMappings, employeeId, processingResult])

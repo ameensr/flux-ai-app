@@ -16,8 +16,9 @@ import { TicketBowlTable } from './TicketBowlTable'
 import { TicketBowlPagination } from './TicketBowlPagination'
 import { TicketForwardingHistoryModal } from './TicketForwardingHistoryModal'
 import { QuickSearchResultsTable } from './QuickSearchResultsTable'
-import { useBackgroundSync } from '@/hooks/useBackgroundSync'
-import { SyncNotification } from '@/components/LazyPanda'
+import { useTicketBowlSync } from '@/context/TicketBowlSyncContext'
+import { fetchTicketBowlSyncStatus } from '@/services/ticketbowl-service'
+import type { TicketBowlSyncStatus } from './types'
 
 function configuredOpProjectId(project?: { metadata?: Record<string, unknown> }): number | null {
   const config = project?.metadata?.openproject as OpenProjectConfig | undefined
@@ -131,28 +132,32 @@ export default function TicketBowl() {
     return opProjects.find(p => p.id === selectedOpProjectId)?.name || null
   }, [opProjects, selectedOpProjectId])
 
-  // 3. Background Sync Hook (replaces old blocking sync)
+  // The sync runner lives in the dashboard shell and survives route changes.
   const {
     isSyncing,
+    isCancelling,
     canCancelSync,
     syncProgress,
     showSuccessNotification,
-    showErrorNotification,
-    syncResult,
-    syncStatus,
-    startSync,
+    activeProjectId,
+    startSyncFor,
     cancelSync,
-    retrySync,
-    dismissSuccessNotification,
-    dismissErrorNotification,
-    loadSyncStatus,
-  } = useBackgroundSync({
+  } = useTicketBowlSync()
+
+  const [syncStatus, setSyncStatus] = useState<TicketBowlSyncStatus | null>(null)
+  const loadSyncStatus = useCallback(async () => {
+    if (!selectedProjectId) return
+    setSyncStatus(await fetchTicketBowlSyncStatus(selectedProjectId, selectedOpProjectId))
+  }, [selectedProjectId, selectedOpProjectId])
+
+  useEffect(() => { void loadSyncStatus() }, [loadSyncStatus, isSyncing])
+
+  const startSync = useCallback(() => startSyncFor({
     projectId: selectedProjectId,
     opProjectId: selectedOpProjectId,
     opProjectName: currentOpProjectName,
     config: opConfig,
-    autoRestoreJob: false,
-  })
+  }), [startSyncFor, selectedProjectId, selectedOpProjectId, currentOpProjectName, opConfig])
 
   // 4. Ticket Bowl Hook for data fetching and operations (without sync)
   const {
@@ -206,13 +211,13 @@ export default function TicketBowl() {
 
   // Refresh data after successful sync
   useEffect(() => {
-    if (showSuccessNotification) {
+    if (showSuccessNotification && activeProjectId === selectedProjectId) {
       // Reload ticket data and stats after successful sync
       loadSyncStatus()
       loadTickets()
       loadDashboardStats()
     }
-  }, [showSuccessNotification, loadSyncStatus])
+  }, [showSuccessNotification, activeProjectId, selectedProjectId, loadSyncStatus, loadTickets, loadDashboardStats])
 
   // Permission Guard
   if (!canView) {
@@ -244,9 +249,10 @@ export default function TicketBowl() {
         onSelectOpProject={setSelectedOpProjectId}
         syncStatus={syncStatus}
         syncing={isSyncing}
+        cancelling={isCancelling}
         syncProgress={syncProgress}
         onSync={startSync}
-        onCancelSync={canCancelSync ? cancelSync : undefined}
+        onCancelSync={canCancelSync || isCancelling ? cancelSync : undefined}
         selectedCount={selectedTicketIds.size}
         onExportRelease={() => exportToReleaseTracker()}
         onExportSupport={() => exportToSupportTracker()}
@@ -376,23 +382,6 @@ export default function TicketBowl() {
       />
 
       {/* ── Sync Notifications ── */}
-      <SyncNotification
-        type="success"
-        isVisible={showSuccessNotification}
-        onDismiss={dismissSuccessNotification}
-        totalSynced={syncResult?.totalSynced || 0}
-        eventsFound={syncResult?.eventsFound || 0}
-        autoHideDelay={8000}
-      />
-
-      <SyncNotification
-        type="error"
-        isVisible={showErrorNotification}
-        onDismiss={dismissErrorNotification}
-        onRetry={retrySync}
-        errorMessage={syncResult?.errorMessage}
-        autoHideDelay={0}
-      />
     </div>
   )
 }
