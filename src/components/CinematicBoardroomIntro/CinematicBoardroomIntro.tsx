@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Box, Eye, Maximize, Minimize, MonitorPlay } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
+import { Logo } from '@/components/ui/Logo';
 import { getTeamNames, parseMeetingWithNames } from './teamNamesHelper';
 import { createRoom, type Seat } from './seatModel';
 import type { ReportHeroScreenData } from './reportHeroScreen';
@@ -143,7 +144,10 @@ export const CinematicBoardroomIntro: React.FC<CinematicBoardroomIntroProps> = (
           <button type="button" aria-pressed={firstPerson} className={firstPerson ? styles.active : ''} onClick={() => setFirstPerson(true)}><Eye size={15} /> Seat</button>
           <button type="button" aria-pressed={!firstPerson} className={!firstPerson ? styles.active : ''} onClick={() => { setFirstPerson(false); setResetKey(key => key + 1); setHover(undefined); }}><Box size={15} /> Hall</button>
         </div>
-        <span className={styles.projectName}>{projectName || title}</span>
+        <span className={styles.projectName} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+          <Logo size="small" animate={false} collapsed />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{projectName || title}</span>
+        </span>
         <button className={styles.continueButton} type="button" onClick={finish}>Continue to report <ArrowRight size={15} /></button>
       </div>
 

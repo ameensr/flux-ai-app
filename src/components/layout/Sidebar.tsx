@@ -311,10 +311,10 @@ export const Sidebar = () => {
 
         {/* ── Header ── */}
         <div className={cn(
-          'flex items-center h-[60px] shrink-0 px-4 relative z-10',
-          isSidebarOpen ? 'justify-between' : 'justify-center',
+          'flex items-center shrink-0 relative z-10',
+          isSidebarOpen ? 'h-[60px] justify-between px-4' : 'flex-col justify-center gap-1.5 py-3 px-2',
         )}>
-          <Logo size="sm" animate={false} collapsed={!isSidebarOpen} />
+          <Logo size="small" animate={false} collapsed={!isSidebarOpen} />
           <button
             onClick={() => setSidebarOpen(!isSidebarOpen)}
             className="p-1.5 rounded-lg pressable"

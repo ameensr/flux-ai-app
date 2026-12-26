@@ -1,3 +1,5 @@
+import { LOGO_SRC } from '@/components/ui/Logo';
+
 export interface ReportHeroScreenData {
   projectName?: string;
   reportTitle?: string;
@@ -16,6 +18,31 @@ function formatDate(value?: string) {
   if (!value) return '';
   const parsed = new Date(`${value}T00:00:00`);
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+let cachedLogoImg: HTMLImageElement | null = null;
+let cachedLogoFailed = false;
+
+export function ensureBoardroomLogo(onLoad?: () => void): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  if (!cachedLogoImg && !cachedLogoFailed) {
+    const img = new Image();
+    img.onload = () => {
+      onLoad?.();
+    };
+    img.onerror = () => {
+      cachedLogoFailed = true;
+    };
+    img.src = LOGO_SRC;
+    cachedLogoImg = img;
+  } else if (cachedLogoImg && !cachedLogoImg.complete && !cachedLogoFailed && onLoad) {
+    const prev = cachedLogoImg.onload;
+    cachedLogoImg.onload = ev => {
+      if (typeof prev === 'function') prev.call(cachedLogoImg as HTMLImageElement, ev);
+      onLoad();
+    };
+  }
+  return cachedLogoFailed ? null : cachedLogoImg;
 }
 
 export function drawReportHeroScreen(canvas: HTMLCanvasElement, data: ReportHeroScreenData, isDark: boolean) {
@@ -86,6 +113,18 @@ export function drawReportHeroScreen(canvas: HTMLCanvasElement, data: ReportHero
     ctx.font = 'bold 17px "Inter", system-ui, Arial, sans-serif';
     ctx.fillText(statusText, 1242, 64);
     ctx.textAlign = 'left';
+  }
+
+  // Centralized Application Logo (/LOGO/logo.svg) rendered on Boardroom presentation screen
+  const logoImg = ensureBoardroomLogo();
+  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0 && typeof ctx.drawImage === 'function') {
+    const maxW = 156;
+    const maxH = 38;
+    const scale = Math.min(maxW / logoImg.naturalWidth, maxH / logoImg.naturalHeight);
+    const drawW = logoImg.naturalWidth * scale;
+    const drawH = logoImg.naturalHeight * scale;
+    const rightAnchor = data.reportStatus ? 1130 : 1334;
+    ctx.drawImage(logoImg, rightAnchor - drawW, 39 + (maxH - drawH) / 2, drawW, drawH);
   }
 
   // Project Tag + Title + Subtitle

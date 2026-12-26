@@ -17,7 +17,7 @@ export const LandingPage = () => {
       <AmbientGlow size="lg" color="white" className="bottom-[-10%] left-[-10%] opacity-[0.12]" />
 
       <nav className="absolute top-0 left-0 right-0 px-5 sm:px-8 py-5 sm:py-8 flex items-center justify-between max-w-7xl mx-auto w-full z-50">
-        <Logo size="lg" />
+        <Logo size="large" />
 
         <FloatingButton onClick={() => navigate(ROUTES.login)} className="h-9 sm:h-10 px-5 sm:px-6 text-xs">
           Launch App

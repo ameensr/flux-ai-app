@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="28" viewBox="0 0 146 28" fill="none" role="img" aria-label="Qub AI Engine">
+  <defs>
+    <linearGradient id="qGrad" x1="2" y1="3" x2="22" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#224973" />
+      <stop offset="55%" stop-color="#537EAD" />
+      <stop offset="100%" stop-color="#88B0D8" />
+    </linearGradient>
+    <linearGradient id="ubGrad" x1="20" y1="4" x2="46" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3E5C7E" />
+      <stop offset="100%" stop-color="#6B87A6" />
+    </linearGradient>
+    <linearGradient id="sparkleGrad" x1="47" y1="15" x2="54" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#537EAD" />
+      <stop offset="100%" stop-color="#88B0D8" />
+    </linearGradient>
+  </defs>
+
+  <!-- Previous Qub Wordmark: gradient "Q" + bold "ub" + glowing sparkle dot -->
+  <text
+    x="2"
+    y="22"
+    font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
+    font-size="22"
+    font-weight="800"
+    letter-spacing="-0.8"
+    fill="url(#ubGrad)"
+  ><tspan fill="url(#qGrad)">Q</tspan>ub</text>
+
+  <!-- Sparkle dot -->
+  <circle cx="50" cy="18.5" r="2.7" fill="url(#sparkleGrad)" />
+
+  <!-- Secondary "AI ENGINE" descriptor -->
+  <text
+    x="59"
+    y="22"
+    font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
+    font-size="9.5"
+    font-weight="600"
+    letter-spacing="1.4"
+    fill="#7B8492"
+  >AI ENGINE</text>
+</svg>

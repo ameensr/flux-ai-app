@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { ROUTES } from '@/lib/routes'
 import { NAME_GATE_SNOOZE_KEY } from '@/lib/nameGateSnooze'
+import { Logo } from '@/components/ui/Logo'
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
@@ -247,20 +248,23 @@ export function RequireFullNameGate() {
             <div className="relative">
               {/* Triage brand row */}
               <div
-                className="w-full pb-4 mb-5"
+                className="w-full pb-4 mb-5 flex items-center justify-between gap-3"
                 style={{ borderBottom: '1px solid var(--divider)' }}
               >
-                <span id="name-gate-title" className="font-bold tracking-[0.12em]">
-                  <span style={{ color: 'var(--accent)' }}>qaly.ai</span>
-                  <span className="mx-1.5" style={{ color: 'var(--border)' }}>/</span>
-                  <span style={{ color: 'var(--text-muted)' }}>QALY COPILOT</span>
-                </span>
-                <p
-                  className="text-[10px] mt-2 tracking-wide"
-                  style={{ color: 'var(--text-muted)' }}
-                >
-                  IDENTITY TRIAGE · ACCESS GATE
-                </p>
+                <div>
+                  <span id="name-gate-title" className="font-bold tracking-[0.12em]">
+                    <span style={{ color: 'var(--accent)' }}>qaly.ai</span>
+                    <span className="mx-1.5" style={{ color: 'var(--border)' }}>/</span>
+                    <span style={{ color: 'var(--text-muted)' }}>QALY COPILOT</span>
+                  </span>
+                  <p
+                    className="text-[10px] mt-2 tracking-wide"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    IDENTITY TRIAGE · ACCESS GATE
+                  </p>
+                </div>
+                <Logo size="small" animate={false} />
               </div>
 
               {/* Boot / scan lines */}

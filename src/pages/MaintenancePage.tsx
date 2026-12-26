@@ -8,6 +8,7 @@ import { useAppStore } from '@/store/useAppStore'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { RefreshCw, Shield, Database, Rocket, CheckCircle2, Mail, LogOut } from 'lucide-react'
+import { Logo } from '@/components/ui/Logo'
 
 function useCountdown(endTime: string | null) {
   const [timeLeft, setTimeLeft] = useState({ hours: 0, minutes: 0, seconds: 0, expired: false })
@@ -286,9 +287,12 @@ export const MaintenancePage: React.FC = () => {
 
             {/* Branding */}
             {config.show_branding && (
-              <p className="mt-6 text-[10px] uppercase tracking-widest font-bold" style={{ color: 'var(--text-muted)' }}>
-                Qub AI Engine
-              </p>
+              <div className="mt-6 flex flex-col items-center gap-1.5">
+                <Logo size="small" animate={false} />
+                <p className="text-[10px] uppercase tracking-widest font-bold" style={{ color: 'var(--text-muted)' }}>
+                  Qub AI Engine
+                </p>
+              </div>
             )}
           </div>
         </motion.div>

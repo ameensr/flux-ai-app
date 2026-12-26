@@ -307,7 +307,7 @@ export default function App() {
       </div>
 
       <nav className="relative z-20 flex flex-row items-center px-4 sm:px-6 md:px-12 py-4 sm:py-5">
-        <Logo size="md" mono animate={false} />
+        <Logo size="medium" mono animate={false} />
       </nav>
 
       <div className="relative z-30 mt-auto pb-8 sm:pb-16 flex flex-col items-center text-center px-4">

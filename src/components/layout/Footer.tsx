@@ -15,7 +15,7 @@ export const Footer: React.FC = () => {
       }}
     >
       <div className="max-w-7xl mx-auto flex items-center justify-center gap-3">
-        <Logo size="sm" animate={false} />
+        <Logo size="small" animate={false} />
         <span className="text-xs tracking-wide" style={{ color: 'var(--text-muted)' }}>
           &copy; {year} {BRAND.name}
         </span>

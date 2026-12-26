@@ -707,6 +707,9 @@ export const AuthPage = () => {
         >
           <AnimatedBorderCard>
             <div className="p-8 sm:p-10 text-center space-y-6">
+              <div className="flex justify-center">
+                <Logo size="medium" animate={false} />
+              </div>
               <div className="w-16 h-16 bg-accent-gold/10 border border-accent-gold/20 rounded-full flex items-center justify-center mx-auto text-accent-gold">
                 <MailOpen className="w-8 h-8" />
               </div>
@@ -782,7 +785,7 @@ export const AuthPage = () => {
                   {/* Top Bar inside Card: Brand Identity + Close X */}
                   <motion.div variants={staggerItem} className="flex items-center justify-between mb-5">
                     <div className="flex items-center">
-                      <Logo size="md" animate={false} subtitle="Enterprise Platform" />
+                      <Logo size="medium" animate={false} />
                     </div>
 
                     {/* Close 'X' Button returning to landing page */}

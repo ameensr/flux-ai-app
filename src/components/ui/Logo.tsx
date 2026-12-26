@@ -1,112 +1,168 @@
-import React from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React, { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
-interface LogoProps {
+export type LogoSize = 'small' | 'medium' | 'large' | 'sm' | 'md' | 'lg' | 'xl'
+
+export const LOGO_SRC = `${(import.meta.env?.BASE_URL || '/').replace(/\/?$/, '/')}LOGO/logo.svg`
+
+export interface LogoProps {
   className?: string
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: LogoSize
   animate?: boolean
   collapsed?: boolean
-  /** Force monochrome white — for use on solid colored backgrounds */
+  /** Force monochrome styling on fallback text when SVG fails to load */
   mono?: boolean
-  /** Force dark wordmark — for light backgrounds */
+  /** Force dark fallback text — for light backgrounds */
   dark?: boolean
-  /** Wordmark suffix after 'Q' (defaults to 'ub') */
+  /** Fallback wordmark suffix after 'Q' (used only when logo.svg fails to load) */
   suffix?: string
-  /** Subtitle descriptor (defaults to 'AI Engine') */
+  /** Optional small descriptor shown alongside the logo when expanded */
   subtitle?: string
+  /** Override accessible label */
+  alt?: string
 }
 
-// ─── The Qub Wordmark ────────────────────────────────────────────────────────
-// Single source of truth for app branding — this is the exact design used on
-// the Authentication page and Landing page: a gradient "Q" + "ub" wordmark with a small
-// gradient sparkle accent, plus a muted "AI ENGINE" subtext.
-//   • font-inter font-extrabold, tight tracking
-//   • gradient text (.text-gradient-q, driven by --q-gradient in index.css)
-//   • sparkle dot (.logo-sparkle) with a soft glow
-// Reused everywhere via this one component so every surface (sidebar, header,
-// footer, landing page, report headers, etc.) stays perfectly in sync.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ─── Size map — font sizes (px) tuned to match the Auth page at `lg` ─────────
-const SIZE_MAP = {
-  sm: { qaly: 16, engine: 8, gap: 6, sparkle: 4 },
-  md: { qaly: 20, engine: 9, gap: 7, sparkle: 5 },
-  lg: { qaly: 30, engine: 12, gap: 8, sparkle: 6 },
-  xl: { qaly: 38, engine: 14, gap: 10, sparkle: 7 },
+const SIZE_CONFIG: Record<'sm' | 'md' | 'lg' | 'xl', {
+  imgClass: string
+  collapsedClass: string
+  fallbackFont: number
+  subtitleFont: number
+  gap: number
+}> = {
+  sm: {
+    imgClass: 'h-[24px] w-auto max-w-[144px]',
+    collapsedClass: 'h-[18px] w-auto max-w-[52px]',
+    fallbackFont: 16,
+    subtitleFont: 8,
+    gap: 8,
+  },
+  md: {
+    imgClass: 'h-[34px] w-auto max-w-[176px]',
+    collapsedClass: 'h-7 w-8 max-w-[34px]',
+    fallbackFont: 20,
+    subtitleFont: 9,
+    gap: 10,
+  },
+  lg: {
+    imgClass: 'h-[44px] w-auto max-w-[220px]',
+    collapsedClass: 'h-9 w-10 max-w-[40px]',
+    fallbackFont: 28,
+    subtitleFont: 11,
+    gap: 12,
+  },
+  xl: {
+    imgClass: 'h-[54px] w-auto max-w-[260px]',
+    collapsedClass: 'h-11 w-12 max-w-[48px]',
+    fallbackFont: 36,
+    subtitleFont: 13,
+    gap: 14,
+  },
 }
 
-// ─── Logo ─────────────────────────────────────────────────────────────────────
+function normalizeSize(size: LogoSize): 'sm' | 'md' | 'lg' | 'xl' {
+  switch (size) {
+    case 'small':
+    case 'sm':
+      return 'sm'
+    case 'large':
+    case 'lg':
+      return 'lg'
+    case 'xl':
+      return 'xl'
+    case 'medium':
+    case 'md':
+    default:
+      return 'md'
+  }
+}
+
+/**
+ * Centralized application Logo component backed by `public/LOGO/logo.svg`.
+ * Replacing `/public/LOGO/logo.svg` updates branding everywhere without code changes.
+ * Preserves aspect ratio, supports transparent SVGs without distorting colors,
+ * and cleanly falls back to brand text if `logo.svg` is missing or fails to load.
+ */
 export const Logo: React.FC<LogoProps> = ({
   className,
-  size = 'md',
+  size = 'medium',
   animate = true,
   collapsed = false,
   mono = false,
   dark = false,
-  suffix = 'ub',
-  subtitle = 'AI Engine',
+  suffix = 'ub.ai',
+  subtitle,
+  alt,
 }) => {
-  const s = SIZE_MAP[size]
+  const [loadFailed, setLoadFailed] = useState(false)
+  const normalized = normalizeSize(size)
+  const cfg = SIZE_CONFIG[normalized]
 
-  // Wordmark color: always high-contrast solid color (no transparent gradient trick)
-  const qalyColor = mono
+  useEffect(() => {
+    setLoadFailed(false)
+  }, [])
+
+  const fallbackColor = mono
     ? (dark ? '#111827' : '#ffffff')
     : 'var(--text-primary)'
 
-  const engineColor = mono
-    ? (dark ? 'rgba(17,24,39,0.5)' : 'rgba(255,255,255,0.55)')
+  const subtitleColor = mono
+    ? (dark ? 'rgba(17,24,39,0.6)' : 'rgba(255,255,255,0.65)')
     : 'var(--text-muted)'
 
-  const wordmarkText = `Q${suffix}`
-  const ariaLabel = subtitle ? `${wordmarkText} ${subtitle}` : wordmarkText
+  const label = alt || (subtitle ? `${BRAND.name} ${subtitle}` : BRAND.fullName)
+
+  const content = loadFailed ? (
+    <span
+      className="font-inter font-extrabold tracking-tight inline-flex items-center shrink-0 select-none"
+      style={{ fontSize: cfg.fallbackFont, lineHeight: 1, color: fallbackColor }}
+      role="img"
+      aria-label={label}
+    >
+      <span className={mono ? undefined : 'text-gradient-q'}>Q</span>
+      {!collapsed && <span>{suffix}</span>}
+    </span>
+  ) : (
+    <img
+      src={LOGO_SRC}
+      alt={label}
+      draggable={false}
+      decoding="async"
+      fetchPriority="low"
+      onError={() => setLoadFailed(true)}
+      className={cn(
+        'block object-contain object-left select-none shrink-0 bg-transparent',
+        collapsed ? cn(cfg.collapsedClass, 'object-center') : cfg.imgClass,
+      )}
+    />
+  )
 
   return (
-    <div
-      className={cn('inline-flex items-baseline select-none', className)}
-      style={{ gap: s.gap }}
-      role="img"
-      aria-label={ariaLabel}
+    <motion.div
+      className={cn('inline-flex items-center shrink-0 select-none', className)}
+      style={{ gap: cfg.gap }}
+      initial={animate ? { opacity: 0, scale: 0.94 } : false}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
     >
-      {/* "Qub" wordmark — gradient Q + sparkle, always visible */}
-      <motion.div
-        className="font-inter font-extrabold tracking-tighter inline-flex items-center shrink-0"
-        style={{ fontSize: s.qaly, lineHeight: 1, color: qalyColor }}
-        initial={animate ? { opacity: 0, scale: 0.85 } : false}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <span className={mono ? undefined : 'text-gradient-q'}>Q</span>
-        {!collapsed && (
-          <>
-            {suffix}
-            <span className="logo-sparkle" style={{ width: s.sparkle, height: s.sparkle }} />
-          </>
-        )}
-      </motion.div>
+      {content}
 
-      {/* "AI ENGINE" — refined secondary, hidden when collapsed */}
-      <AnimatePresence>
-        {!collapsed && subtitle && (
-          <motion.span
-            initial={{ opacity: 0, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -6 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1], delay: animate ? 0.12 : 0 }}
-            className="font-inter font-medium uppercase whitespace-nowrap"
-            style={{ fontSize: s.engine, letterSpacing: '0.14em', lineHeight: 1, color: engineColor }}
-          >
-            {subtitle}
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </div>
+      {!collapsed && subtitle && (
+        <span
+          className="font-inter font-medium uppercase whitespace-nowrap tracking-[0.14em]"
+          style={{ fontSize: cfg.subtitleFont, lineHeight: 1, color: subtitleColor }}
+        >
+          {subtitle}
+        </span>
+      )}
+    </motion.div>
   )
 }
 
-// ─── Icon-only export (for FAB, avatar, favicon contexts) ─────────────────────
-// Renders just the gradient "Q" glyph — the same character used in the full
-// wordmark above — for spaces too tight for the full logo.
+/**
+ * Icon-sized wrapper referencing the same centralized `/LOGO/logo.svg` asset.
+ */
 export const QalyIcon: React.FC<{
   size?: number
   mono?: boolean
@@ -114,23 +170,36 @@ export const QalyIcon: React.FC<{
   className?: string
   animate?: boolean
 }> = ({ size = 32, mono = false, dark = false, className, animate = false }) => {
-  const color = mono ? (dark ? '#111827' : '#ffffff') : undefined
+  const [loadFailed, setLoadFailed] = useState(false)
+  const fallbackColor = mono ? (dark ? '#111827' : '#ffffff') : undefined
 
   return (
     <motion.span
-      className={cn(
-        'inline-flex items-center justify-center shrink-0 font-inter font-extrabold select-none',
-        !mono && 'text-gradient-q',
-        className,
-      )}
-      style={{ fontSize: size, lineHeight: 1, color }}
-      initial={animate ? { opacity: 0, scale: 0.8 } : false}
+      className={cn('inline-flex items-center justify-center shrink-0 select-none', className)}
+      style={{ width: size, height: size }}
+      initial={animate ? { opacity: 0, scale: 0.85 } : false}
       animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       role="img"
-      aria-label="Qub AI Engine"
+      aria-label={BRAND.fullName}
     >
-      Q
+      {loadFailed ? (
+        <span
+          className={cn('font-inter font-extrabold leading-none', !mono && 'text-gradient-q')}
+          style={{ fontSize: Math.round(size * 0.78), color: fallbackColor }}
+        >
+          Q
+        </span>
+      ) : (
+        <img
+          src={LOGO_SRC}
+          alt={BRAND.fullName}
+          draggable={false}
+          fetchPriority="low"
+          onError={() => setLoadFailed(true)}
+          className="w-full h-full object-contain select-none bg-transparent"
+        />
+      )}
     </motion.span>
   )
 }

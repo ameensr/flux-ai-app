@@ -118,7 +118,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           >
             <Menu className="w-4 h-4" />
           </button>
-          <Logo size="sm" animate={false} />
+          <Logo size="small" animate={false} />
         </div>
         <Link
           to={ROUTES.settings}
@@ -147,22 +147,28 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             boxShadow: 'var(--shadow-sm)',
           }}
         >
-          {/* Left: Clean Breadcrumb & Page Title */}
-          <div className="flex items-center gap-2.5 min-w-0 pl-1">
-            <span
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              <Sparkles className="w-3 h-3" style={{ color: isDark ? '#7898BA' : '#142B4A' }} />
-              {pageMeta.section}
-            </span>
-            <span className="text-xs" style={{ color: 'var(--border)' }}>/</span>
-            <span
-              className="text-sm font-semibold tracking-tight truncate"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              {pageMeta.title}
-            </span>
+          {/* Left: Brand Logo + Breadcrumb & Page Title */}
+          <div className="flex items-center gap-3 min-w-0 pl-1">
+            <Link to={ROUTES.dashboard} className="shrink-0 flex items-center" aria-label="Home">
+              <Logo size="small" animate={false} />
+            </Link>
+            <span className="h-4 w-px shrink-0" style={{ backgroundColor: 'var(--border)' }} />
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <Sparkles className="w-3 h-3" style={{ color: isDark ? '#7898BA' : '#142B4A' }} />
+                {pageMeta.section}
+              </span>
+              <span className="text-xs" style={{ color: 'var(--border)' }}>/</span>
+              <span
+                className="text-sm font-semibold tracking-tight truncate"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {pageMeta.title}
+              </span>
+            </div>
           </div>
 
           {/* Right: Circular Quick Actions & User Pill (NexoraPay top bar style) */}

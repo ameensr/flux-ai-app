@@ -13,6 +13,7 @@ import {
 
 // ── Brand ────────────────────────────────────────────────────────────────────
 import { BRAND } from '@/lib/brand'
+import { Logo } from '@/components/ui/Logo'
 import { AnnouncementsWidget } from '@/modules/Announcements/AnnouncementsWidget'
 import { ProjectPulseWidget } from '@/modules/ProjectPulse/ProjectPulseWidget'
 
@@ -217,8 +218,9 @@ export const Dashboard = () => {
         <motion.div
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex flex-wrap items-center gap-2.5 mb-3"
+          className="flex flex-wrap items-center gap-3 mb-3"
         >
+          <Logo size="small" animate={false} />
           <div
             className="px-3.5 py-1.5 rounded-full flex items-center gap-2 backdrop-blur-md"
             style={{

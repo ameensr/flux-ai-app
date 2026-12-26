@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Room } from './seatModel';
-import { drawReportHeroScreen, type ReportHeroScreenData } from './reportHeroScreen';
+import { drawReportHeroScreen, ensureBoardroomLogo, type ReportHeroScreenData } from './reportHeroScreen';
 import { createIntroCameraPath, createReportLaunchPath, hallTourPose, INTRO_DURATION_MS, REPORT_LAUNCH_DURATION_MS, seatFovAfterWheel, seatLookAfterDrag, seatTourLook, smoothCameraStep, smoothDampVector3 } from './cameraControls';
 import styles from './CinematicBoardroomIntro.module.css';
 
@@ -442,6 +442,11 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     const boardCanvas = document.createElement('canvas');
     drawReportHeroScreen(boardCanvas, currentScreenData.current, isDark);
     const boardTexture = new THREE.CanvasTexture(boardCanvas);
+    ensureBoardroomLogo(() => {
+      drawReportHeroScreen(boardCanvas, currentScreenData.current, isDark);
+      boardTexture.needsUpdate = true;
+      invalidate();
+    });
     updateScreen.current = data => {
       drawReportHeroScreen(boardCanvas, data, isDark);
       boardTexture.needsUpdate = true;
