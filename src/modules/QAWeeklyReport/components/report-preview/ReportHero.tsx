@@ -168,91 +168,158 @@ export const ReportHero: React.FC<ReportHeroProps> = ({
       className="flex flex-col gap-9 pt-2 relative w-full"
       style={{ display: visible ? undefined : 'none' }}
     >
-      {/* Header Section */}
-      <div className="relative z-10 flex flex-col gap-4">
-        {/* Soft Modern Fintech Metadata Rail */}
+      {/* Header Section — Classic Executive Masthead */}
+      <div
+        className={`relative z-10 flex flex-col gap-5 pb-6 border-b ${
+          isDark ? 'border-white/[0.08]' : 'border-black/[0.08]'
+        }`}
+      >
+        {/* Top Masthead Bar: Project Eyebrow (Left) + Status & Timestamp Ledger (Right) */}
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: 'easeOut' }}
-          className={`inline-flex items-stretch flex-wrap w-fit overflow-hidden ${cardSurface}`}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5"
         >
-          <div className="flex items-center gap-2.5 px-4 py-2.5">
-            <CalendarRange className={`w-4 h-4 shrink-0 ${isDark ? 'text-[#DDF53A]' : 'text-[#111111]'}`} />
-            <span className={`text-xs font-medium tracking-wide font-mono ${isDark ? 'text-[#D4D4CE]' : 'text-[#3A3A36]'}`}>
-              {formatWeekDate(weekStart, false)} – {formatWeekDate(weekEnd, true)}
-            </span>
-          </div>
-
-          {reportMeta.status && (
-            <>
-              <div className={`w-px my-2 ${isDark ? 'bg-white/[0.08]' : 'bg-black/[0.06]'}`} />
-              <div className="flex items-center gap-2 px-4 py-2.5">
-                <FileCheck2 className={`w-4 h-4 shrink-0 ${reportMeta.status === 'Final' ? (isDark ? 'text-[#DDF53A]' : 'text-[#7C8B5C]') : 'text-[#8C8C84]'}`} />
-                <span className={`text-xs font-semibold tracking-wide ${
-                  reportMeta.status === 'Final'
-                    ? isDark ? 'text-[#DDF53A]' : 'text-[#111111]'
-                    : 'text-[#8C8C84]'
-                }`}>
-                  {reportMeta.status}
-                </span>
-              </div>
-            </>
-          )}
-
-          {generatedLabel && (
-            <>
-              <div className={`w-px my-2 ${isDark ? 'bg-white/[0.08]' : 'bg-black/[0.06]'}`} />
-              <div className="flex items-center gap-2 px-4 py-2.5">
-                <Clock3 className="w-4 h-4 shrink-0 text-[#8C8C84]" />
-                <span className="text-xs font-normal tracking-wide text-[#8C8C84]">
-                  {generatedLabel}
-                </span>
-              </div>
-            </>
-          )}
-        </motion.div>
-
-        {/* Title */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col gap-2.5"
-        >
-          <div className="inline-flex items-center gap-2 w-fit">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#DDF53A] border border-black/15" />
-            <span className={`font-semibold uppercase text-xs tracking-[0.18em] ${isDark ? 'text-[#B5B5AD]' : 'text-[#5C5C56]'}`}>
+          <div className="inline-flex items-center gap-2.5">
+            <span className="inline-block h-2 w-2 rounded-full bg-[#DDF53A] border border-black/20 shrink-0" />
+            <span
+              className={`font-semibold uppercase text-[11px] tracking-[0.2em] ${
+                isDark ? 'text-[#C2C2BA]' : 'text-[#52524C]'
+              }`}
+            >
               {projectName}
             </span>
           </div>
-          <h1 className={`font-semibold text-3xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.06] ${isDark ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
-            {reportTitle || 'Weekly Status Report'}
-          </h1>
+
+          {(reportMeta.status || generatedLabel) && (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              {reportMeta.status && (
+                <div
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border ${
+                    reportMeta.status === 'Final'
+                      ? isDark
+                        ? 'border-[#DDF53A]/30 bg-[#DDF53A]/10 text-[#DDF53A]'
+                        : 'border-black/[0.10] bg-[#FAF9F7] text-[#111111]'
+                      : isDark
+                        ? 'border-white/[0.10] bg-white/[0.04] text-[#A8A8A0]'
+                        : 'border-black/[0.08] bg-white/70 text-[#6B6B64]'
+                  }`}
+                >
+                  <FileCheck2
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      reportMeta.status === 'Final'
+                        ? isDark
+                          ? 'text-[#DDF53A]'
+                          : 'text-[#6E7F4F]'
+                        : 'text-[#8C8C84]'
+                    }`}
+                  />
+                  <span className="font-semibold tracking-wide">{reportMeta.status}</span>
+                </div>
+              )}
+
+              {reportMeta.status && generatedLabel && (
+                <span
+                  aria-hidden="true"
+                  className={`h-3.5 w-px ${isDark ? 'bg-white/[0.12]' : 'bg-black/[0.12]'}`}
+                />
+              )}
+
+              {generatedLabel && (
+                <div className="inline-flex items-center gap-1.5">
+                  <Clock3 className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#8C8C84]' : 'text-[#73736B]'}`} />
+                  <span
+                    className={`font-normal tracking-wide tabular-nums ${
+                      isDark ? 'text-[#9A9A92]' : 'text-[#6B6B64]'
+                    }`}
+                  >
+                    {generatedLabel}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </motion.div>
 
-        {subtitle && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.4, delay: 0.14 }}
-            className={`text-sm sm:text-base font-normal leading-relaxed max-w-4xl px-5 py-3.5 rounded-[20px] border ${
-              isDark ? 'text-[#C2C2BA] bg-[#161716] border-white/[0.07]' : 'text-[#4A4A45] bg-white border-black/[0.06] shadow-[0_2px_12px_rgba(17,17,17,0.02)]'
+        {/* Primary Title & Classic Reporting Period Ledger */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-8"
+        >
+          <div className="flex flex-col gap-3 min-w-0">
+            <h1
+              className={`font-semibold text-3xl sm:text-4xl lg:text-[46px] tracking-[-0.025em] leading-[1.08] ${
+                isDark ? 'text-[#F5F5F3]' : 'text-[#111111]'
+              }`}
+            >
+              {reportTitle || 'Weekly Status Report'}
+            </h1>
+
+            {subtitle && (
+              <p
+                className={`text-sm sm:text-[15px] font-normal leading-relaxed max-w-3xl pl-3.5 border-l-2 ${
+                  isDark
+                    ? 'border-[#DDF53A]/60 text-[#B8B8B0]'
+                    : 'border-[#7C8B5C]/65 text-[#4E4E48]'
+                }`}
+              >
+                <span
+                  className={`text-[10px] font-semibold uppercase tracking-[0.16em] mr-2 ${
+                    isDark ? 'text-[#DDF53A]' : 'text-[#6E7F4F]'
+                  }`}
+                >
+                  Summary
+                </span>
+                {subtitle}
+              </p>
+            )}
+          </div>
+
+          {/* Right-Aligned Structured Reporting Period Block */}
+          <div
+            className={`inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl border w-fit shrink-0 ${
+              isDark
+                ? 'bg-[#161716] border-white/[0.09]'
+                : 'bg-[#FAF9F7] border-black/[0.08]'
             }`}
           >
-            <span className={`text-[11px] font-semibold uppercase tracking-wider mr-2 ${isDark ? 'text-[#DDF53A]' : 'text-[#7C8B5C]'}`}>
-              Description
+            <span
+              className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${
+                isDark
+                  ? 'border-white/[0.10] bg-white/[0.03] text-[#DDF53A]'
+                  : 'border-black/[0.08] bg-white text-[#111111]'
+              }`}
+            >
+              <CalendarRange className="w-4 h-4" strokeWidth={1.75} />
             </span>
-            {subtitle}
-          </motion.div>
-        )}
+            <div className="flex flex-col leading-tight">
+              <span
+                className={`text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                  isDark ? 'text-[#8C8C84]' : 'text-[#73736B]'
+                }`}
+              >
+                Reporting Period
+              </span>
+              <span
+                className={`text-xs sm:text-[13px] font-medium tracking-wide font-mono tabular-nums mt-0.5 ${
+                  isDark ? 'text-[#ECECE6]' : 'text-[#1E1E1B]'
+                }`}
+              >
+                {formatWeekDate(weekStart, false)} – {formatWeekDate(weekEnd, true)}
+              </span>
+            </div>
+          </div>
+        </motion.div>
       </div>
 
       {/* Main Content: 3 Fintech Reference Hero Cards + Quality Score Card */}
       <div className={`relative z-10 grid gap-5 ${showQualityScore ? 'grid-cols-1 xl:grid-cols-[1fr_300px]' : 'grid-cols-1'}`}>
         {/* Responsive Grid: 1 col mobile, 2 cols tablet, 3 cols desktop */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {/* ── CARD 1: Support Emails (Luxury Obsidian-Champagne Silk & Aurora Mesh) ── */}
+          {/* ── CARD 1: Support Emails (Luxury Obsidian-Champagne Silk & Animated Aurora) ── */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -279,35 +346,74 @@ export const ReportHero: React.FC<ReportHeroProps> = ({
             }}
             className="relative overflow-hidden rounded-[32px] p-6 sm:p-7 min-h-[240px] flex flex-col justify-between cursor-pointer group border transition-all duration-500"
           >
-            {/* Luxury Flowing Silk Caustic & Champagne Specular Layer */}
-            <div
+            {/* Animated Flowing Silk Caustic & Champagne Aurora Orb */}
+            <motion.div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full opacity-55 blur-3xl transition-transform duration-700 ease-out group-hover:scale-110 group-hover:translate-x-2"
+              animate={{
+                rotate: [0, 360],
+                scale: [1, 1.12, 0.96, 1],
+                x: [0, -14, 10, 0],
+                y: [0, 12, -8, 0],
+              }}
+              transition={{
+                rotate: { duration: 22, repeat: Infinity, ease: 'linear' },
+                scale: { duration: 9, repeat: Infinity, ease: 'easeInOut' },
+                x: { duration: 11, repeat: Infinity, ease: 'easeInOut' },
+                y: { duration: 13, repeat: Infinity, ease: 'easeInOut' },
+              }}
+              className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full opacity-60 blur-3xl"
               style={{
                 background:
-                  'conic-gradient(from 210deg at 50% 50%, rgba(236,204,146,0.42) 0deg, rgba(221,245,58,0.16) 95deg, rgba(84,126,128,0.28) 210deg, rgba(236,204,146,0.42) 360deg)',
+                  'conic-gradient(from 210deg at 50% 50%, rgba(236,204,146,0.46) 0deg, rgba(221,245,58,0.20) 95deg, rgba(84,126,128,0.32) 210deg, rgba(236,204,146,0.46) 360deg)',
               }}
             />
 
-            {/* Subtle Satin Diagonal Sheens & Luxury Guilloche Arcs */}
-            <div
+            {/* Secondary Drifting Slate-Emerald Depth Aura (Bottom-Left) */}
+            <motion.div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-40 transition-opacity duration-500 group-hover:opacity-65"
+              animate={{
+                scale: [1, 1.16, 1],
+                opacity: [0.35, 0.58, 0.35],
+              }}
+              transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
+              className="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full blur-3xl"
               style={{
                 background:
-                  'linear-gradient(118deg, transparent 22%, rgba(255,243,216,0.07) 44%, rgba(221,245,58,0.05) 50%, transparent 66%)',
+                  'radial-gradient(circle, rgba(72,118,122,0.42) 0%, rgba(221,245,58,0.10) 55%, transparent 75%)',
               }}
             />
+
+            {/* Sweeping Satin Specular Shimmer */}
+            <motion.div
+              aria-hidden="true"
+              animate={{ x: ['-120%', '135%'] }}
+              transition={{ duration: 4.8, repeat: Infinity, repeatDelay: 2.2, ease: [0.4, 0, 0.2, 1] }}
+              className="pointer-events-none absolute inset-y-0 -left-1/3 w-2/3"
+              style={{
+                background:
+                  'linear-gradient(112deg, transparent 20%, rgba(255,244,218,0.09) 48%, rgba(221,245,58,0.06) 53%, transparent 76%)',
+              }}
+            />
+
+            {/* Slowly Rotating Luxury Guilloche Arcs & Soft Signal Ripples */}
             <svg
               aria-hidden="true"
               viewBox="0 0 320 240"
               fill="none"
-              className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.14] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.17]"
               preserveAspectRatio="xMaxYMin slice"
             >
-              <circle cx="290" cy="24" r="112" stroke="url(#luxury-arc-1)" strokeWidth="0.85" />
-              <circle cx="290" cy="24" r="154" stroke="url(#luxury-arc-1)" strokeWidth="0.7" strokeDasharray="3 5" />
-              <circle cx="290" cy="24" r="198" stroke="url(#luxury-arc-2)" strokeWidth="0.65" />
+              <motion.g
+                style={{ transformOrigin: '290px 24px' }}
+                animate={{ rotate: [0, 360] }}
+                transition={{ duration: 54, repeat: Infinity, ease: 'linear' }}
+              >
+                <circle cx="290" cy="24" r="112" stroke="url(#luxury-arc-1)" strokeWidth="0.9" />
+                <circle cx="290" cy="24" r="154" stroke="url(#luxury-arc-1)" strokeWidth="0.75" strokeDasharray="3 5" />
+                <circle cx="290" cy="24" r="198" stroke="url(#luxury-arc-2)" strokeWidth="0.65" strokeDasharray="6 8" />
+                <circle cx="178" cy="24" r="2.2" fill="#E2F84D" fillOpacity="0.85" />
+                <circle cx="290" cy="178" r="1.8" fill="#F3DCAA" fillOpacity="0.85" />
+              </motion.g>
               <defs>
                 <linearGradient id="luxury-arc-1" x1="140" y1="0" x2="310" y2="210" gradientUnits="userSpaceOnUse">
                   <stop stopColor="#F3DCAA" stopOpacity="0.85" />
@@ -321,19 +427,30 @@ export const ReportHero: React.FC<ReportHeroProps> = ({
               </defs>
             </svg>
 
-            {/* Top Row: Frosted Champagne-Ringed Mail Badge + Ivory Action Pill */}
+            {/* Top Row: Frosted Champagne-Ringed Mail Badge (with ambient pulse) + Ivory Action Pill */}
             <div className="relative z-10 flex items-center justify-between gap-3">
-              <span
-                className="w-11 h-11 rounded-full border flex items-center justify-center shrink-0 backdrop-blur-md transition-all duration-300 group-hover:scale-105"
-                style={{
-                  borderColor: 'rgba(245,224,180,0.34)',
-                  background: 'linear-gradient(145deg, rgba(255,248,232,0.14) 0%, rgba(255,255,255,0.04) 100%)',
-                  boxShadow: 'inset 0 1px 0 rgba(255,246,224,0.22)',
-                  color: '#FAF6ED',
-                }}
-              >
-                <Mail className="w-[18px] h-[18px]" strokeWidth={1.75} />
-              </span>
+              <div className="relative inline-flex items-center justify-center">
+                <motion.span
+                  aria-hidden="true"
+                  animate={{ scale: [1, 1.38], opacity: [0.45, 0] }}
+                  transition={{ duration: 2.8, repeat: Infinity, ease: 'easeOut' }}
+                  className="pointer-events-none absolute inset-0 rounded-full border"
+                  style={{ borderColor: 'rgba(221,245,58,0.45)' }}
+                />
+                <motion.span
+                  animate={{ y: [0, -1.5, 0] }}
+                  transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
+                  className="w-11 h-11 rounded-full border flex items-center justify-center shrink-0 backdrop-blur-md transition-transform duration-300 group-hover:scale-105"
+                  style={{
+                    borderColor: 'rgba(245,224,180,0.34)',
+                    background: 'linear-gradient(145deg, rgba(255,248,232,0.14) 0%, rgba(255,255,255,0.04) 100%)',
+                    boxShadow: 'inset 0 1px 0 rgba(255,246,224,0.22)',
+                    color: '#FAF6ED',
+                  }}
+                >
+                  <Mail className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                </motion.span>
+              </div>
 
               <span
                 className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-105 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -363,7 +480,7 @@ export const ReportHero: React.FC<ReportHeroProps> = ({
               </p>
             </div>
 
-            {/* Bottom Row: Expressive Numeral + Champagne-Lime Featured Seal */}
+            {/* Bottom Row: Expressive Numeral + Animated Pulse Equalizer & Champagne-Lime Featured Seal */}
             <div className="relative z-10 flex items-end justify-between gap-3">
               <div className="flex items-baseline gap-2">
                 <span
@@ -380,17 +497,51 @@ export const ReportHero: React.FC<ReportHeroProps> = ({
                 </span>
               </div>
 
-              <span
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wide"
-                style={{
-                  background: 'linear-gradient(135deg, #E2F84D 0%, #CFE834 100%)',
-                  boxShadow: '0 4px 14px rgba(221,245,58,0.25), inset 0 1px 0 rgba(255,255,255,0.45)',
-                  color: '#111111',
-                }}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#111111]" />
-                Featured
-              </span>
+              <div className="flex flex-col items-end gap-2">
+                {/* Subtle animated inbox signal bars */}
+                <div className="flex items-end gap-1 h-4 pr-1" aria-hidden="true">
+                  {[
+                    { min: 4, max: 11, dur: 1.5, delay: 0 },
+                    { min: 7, max: 15, dur: 1.8, delay: 0.2 },
+                    { min: 5, max: 13, dur: 1.4, delay: 0.45 },
+                    { min: 8, max: 16, dur: 1.9, delay: 0.15 },
+                    { min: 5, max: 10, dur: 1.6, delay: 0.35 },
+                  ].map((bar, idx) => (
+                    <motion.span
+                      key={idx}
+                      animate={{ height: [bar.min, bar.max, bar.min] }}
+                      transition={{
+                        duration: bar.dur,
+                        delay: bar.delay,
+                        repeat: Infinity,
+                        ease: 'easeInOut',
+                      }}
+                      className="w-[2.5px] rounded-full"
+                      style={{
+                        background: idx === 3
+                          ? 'rgba(221,245,58,0.85)'
+                          : 'rgba(243,220,170,0.48)',
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <span
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wide"
+                  style={{
+                    background: 'linear-gradient(135deg, #E2F84D 0%, #CFE834 100%)',
+                    boxShadow: '0 4px 14px rgba(221,245,58,0.25), inset 0 1px 0 rgba(255,255,255,0.45)',
+                    color: '#111111',
+                  }}
+                >
+                  <motion.span
+                    animate={{ scale: [1, 1.35, 1], opacity: [1, 0.5, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                    className="w-1.5 h-1.5 rounded-full bg-[#111111]"
+                  />
+                  Featured
+                </span>
+              </div>
             </div>
           </motion.div>
 
