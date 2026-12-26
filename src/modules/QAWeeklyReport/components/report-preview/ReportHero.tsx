@@ -252,7 +252,7 @@ export const ReportHero: React.FC<ReportHeroProps> = ({
       <div className={`relative z-10 grid gap-5 ${showQualityScore ? 'grid-cols-1 xl:grid-cols-[1fr_300px]' : 'grid-cols-1'}`}>
         {/* Responsive Grid: 1 col mobile, 2 cols tablet, 3 cols desktop */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {/* ── CARD 1: Support Emails (Featured Muted Blue / Olive / Terracotta Blurred Gradient) ── */}
+          {/* ── CARD 1: Support Emails (Luxury Obsidian-Champagne Silk & Aurora Mesh) ── */}
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -270,31 +270,76 @@ export const ReportHero: React.FC<ReportHeroProps> = ({
             aria-label={`Support Emails: ${supportEmails}`}
             style={{
               background: isDark
-                ? 'radial-gradient(circle at 72% 16%, rgba(212,130,98,0.68) 0%, transparent 56%), radial-gradient(circle at 18% 82%, rgba(67,98,125,0.85) 0%, transparent 62%), radial-gradient(circle at 86% 86%, rgba(114,128,88,0.72) 0%, transparent 58%), linear-gradient(135deg, #4B6073 0%, #5F685F 52%, #42596B 100%)'
-                : 'radial-gradient(circle at 70% 14%, rgba(218,144,114,0.82) 0%, transparent 58%), radial-gradient(circle at 18% 84%, rgba(78,108,136,0.88) 0%, transparent 62%), radial-gradient(circle at 88% 84%, rgba(124,139,92,0.78) 0%, transparent 60%), linear-gradient(135deg, #6A8092 0%, #86847A 50%, #597285 100%)',
+                ? 'radial-gradient(ellipse 85% 65% at 88% 8%, rgba(229,197,138,0.26) 0%, transparent 56%), radial-gradient(ellipse 70% 60% at 14% 92%, rgba(56,92,98,0.44) 0%, transparent 60%), radial-gradient(ellipse 55% 50% at 62% 78%, rgba(221,245,58,0.14) 0%, transparent 62%), linear-gradient(140deg, #101316 0%, #171B1E 48%, #0C0E11 100%)'
+                : 'radial-gradient(ellipse 85% 65% at 88% 8%, rgba(235,202,142,0.38) 0%, transparent 55%), radial-gradient(ellipse 75% 65% at 12% 90%, rgba(62,102,108,0.52) 0%, transparent 62%), radial-gradient(ellipse 55% 50% at 64% 80%, rgba(221,245,58,0.16) 0%, transparent 60%), linear-gradient(140deg, #181C20 0%, #23272A 46%, #14181B 100%)',
               boxShadow: isDark
-                ? '0 14px 36px rgba(0,0,0,0.38)'
-                : '0 14px 34px rgba(17,17,17,0.08)',
+                ? '0 18px 42px rgba(0,0,0,0.48), inset 0 1px 0 rgba(246,227,186,0.22), inset 0 -1px 0 rgba(221,245,58,0.10)'
+                : '0 20px 44px rgba(17,17,17,0.16), 0 4px 14px rgba(17,17,17,0.08), inset 0 1px 0 rgba(255,244,218,0.28), inset 0 -1px 0 rgba(221,245,58,0.12)',
+              borderColor: isDark ? 'rgba(235,205,150,0.18)' : 'rgba(246,228,188,0.24)',
             }}
-            className="relative overflow-hidden rounded-[32px] p-6 sm:p-7 min-h-[240px] flex flex-col justify-between cursor-pointer group border border-white/20 transition-shadow duration-300"
+            className="relative overflow-hidden rounded-[32px] p-6 sm:p-7 min-h-[240px] flex flex-col justify-between cursor-pointer group border transition-all duration-500"
           >
-            {/* Top Row: Outlined Circle Icon + White/Dark Circular Action Arrow */}
+            {/* Luxury Flowing Silk Caustic & Champagne Specular Layer */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full opacity-55 blur-3xl transition-transform duration-700 ease-out group-hover:scale-110 group-hover:translate-x-2"
+              style={{
+                background:
+                  'conic-gradient(from 210deg at 50% 50%, rgba(236,204,146,0.42) 0deg, rgba(221,245,58,0.16) 95deg, rgba(84,126,128,0.28) 210deg, rgba(236,204,146,0.42) 360deg)',
+              }}
+            />
+
+            {/* Subtle Satin Diagonal Sheens & Luxury Guilloche Arcs */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-40 transition-opacity duration-500 group-hover:opacity-65"
+              style={{
+                background:
+                  'linear-gradient(118deg, transparent 22%, rgba(255,243,216,0.07) 44%, rgba(221,245,58,0.05) 50%, transparent 66%)',
+              }}
+            />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 320 240"
+              fill="none"
+              className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.14] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              preserveAspectRatio="xMaxYMin slice"
+            >
+              <circle cx="290" cy="24" r="112" stroke="url(#luxury-arc-1)" strokeWidth="0.85" />
+              <circle cx="290" cy="24" r="154" stroke="url(#luxury-arc-1)" strokeWidth="0.7" strokeDasharray="3 5" />
+              <circle cx="290" cy="24" r="198" stroke="url(#luxury-arc-2)" strokeWidth="0.65" />
+              <defs>
+                <linearGradient id="luxury-arc-1" x1="140" y1="0" x2="310" y2="210" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#F3DCAA" stopOpacity="0.85" />
+                  <stop offset="0.55" stopColor="#DDF53A" stopOpacity="0.35" />
+                  <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="luxury-arc-2" x1="100" y1="20" x2="300" y2="230" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#F3DCAA" stopOpacity="0.55" />
+                  <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+            </svg>
+
+            {/* Top Row: Frosted Champagne-Ringed Mail Badge + Ivory Action Pill */}
             <div className="relative z-10 flex items-center justify-between gap-3">
               <span
-                className="w-11 h-11 rounded-full border flex items-center justify-center shrink-0 backdrop-blur-md transition-transform duration-300 group-hover:scale-105"
+                className="w-11 h-11 rounded-full border flex items-center justify-center shrink-0 backdrop-blur-md transition-all duration-300 group-hover:scale-105"
                 style={{
-                  borderColor: 'rgba(255,255,255,0.32)',
-                  backgroundColor: 'rgba(255,255,255,0.12)',
-                  color: '#FFFFFF',
+                  borderColor: 'rgba(245,224,180,0.34)',
+                  background: 'linear-gradient(145deg, rgba(255,248,232,0.14) 0%, rgba(255,255,255,0.04) 100%)',
+                  boxShadow: 'inset 0 1px 0 rgba(255,246,224,0.22)',
+                  color: '#FAF6ED',
                 }}
               >
                 <Mail className="w-[18px] h-[18px]" strokeWidth={1.75} />
               </span>
 
               <span
-                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-105 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 style={{
-                  backgroundColor: '#FFFFFF',
+                  background: 'linear-gradient(145deg, #FFFFFF 0%, #F3EFE4 100%)',
+                  boxShadow: '0 6px 18px rgba(0,0,0,0.28), inset 0 1px 0 #FFFFFF',
                   color: '#111111',
                 }}
               >
@@ -306,39 +351,40 @@ export const ReportHero: React.FC<ReportHeroProps> = ({
             <div className="relative z-10 my-4">
               <h2
                 className="text-xl sm:text-[22px] font-semibold tracking-tight leading-snug"
-                style={{ color: '#FFFFFF' }}
+                style={{ color: '#FAF8F3' }}
               >
                 Support Emails
               </h2>
               <p
                 className="text-xs font-normal mt-1 leading-relaxed"
-                style={{ color: 'rgba(255,255,255,0.82)' }}
+                style={{ color: 'rgba(240,236,226,0.74)' }}
               >
                 {supportSubtitle}
               </p>
             </div>
 
-            {/* Bottom Row: Expressive Numeral + Subtle Lime Highlight Badge */}
+            {/* Bottom Row: Expressive Numeral + Champagne-Lime Featured Seal */}
             <div className="relative z-10 flex items-end justify-between gap-3">
               <div className="flex items-baseline gap-2">
                 <span
                   className="text-5xl font-medium tracking-tight tabular-nums leading-none"
-                  style={{ color: '#FFFFFF' }}
+                  style={{ color: '#FAF8F3' }}
                 >
                   <CountUpNumber end={supportEmails} />
                 </span>
                 <span
                   className="text-xs font-medium"
-                  style={{ color: 'rgba(255,255,255,0.78)' }}
+                  style={{ color: 'rgba(240,236,226,0.70)' }}
                 >
                   emails
                 </span>
               </div>
 
               <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-wide"
                 style={{
-                  backgroundColor: 'rgba(221,245,58,0.92)',
+                  background: 'linear-gradient(135deg, #E2F84D 0%, #CFE834 100%)',
+                  boxShadow: '0 4px 14px rgba(221,245,58,0.25), inset 0 1px 0 rgba(255,255,255,0.45)',
                   color: '#111111',
                 }}
               >
