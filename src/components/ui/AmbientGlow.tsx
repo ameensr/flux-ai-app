@@ -7,8 +7,8 @@ interface AmbientGlowProps {
   size?: 'sm' | 'md' | 'lg' | 'xl'
 }
 
-export const AmbientGlow: React.FC<AmbientGlowProps> = ({ 
-  color = 'accent-gold', 
+export const AmbientGlow: React.FC<AmbientGlowProps> = ({
+  color = 'accent-gold',
   className,
   size = 'md'
 }) => {
@@ -20,13 +20,13 @@ export const AmbientGlow: React.FC<AmbientGlowProps> = ({
   }
 
   return (
-    <div 
+    <div
       className={cn(
-        "absolute rounded-full opacity-10 animate-glow-pulse pointer-events-none z-0",
+        "absolute rounded-full opacity-20 animate-glow-pulse pointer-events-none z-0",
         sizeClasses[size],
-        color === 'accent-gold' ? "bg-accent-gold" : "bg-white",
+        color === 'accent-gold' ? "bg-[#7898BA]" : "bg-[#CBD8E6] dark:bg-white",
         className
-      )} 
+      )}
     />
   )
 }

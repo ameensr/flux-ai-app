@@ -7,7 +7,7 @@ import { useAppStore } from '@/store/useAppStore'
 import { usePermissions } from '@/hooks/usePermissions'
 import { ROUTES } from '@/lib/routes'
 import {
-  Bug, FileText, PenTool, ArrowRight, Zap, Lock,
+  Bug, FileText, PenTool, ArrowUpRight, Zap, Lock,
   Clock, Calendar, Sparkles, Hammer,
 } from 'lucide-react'
 
@@ -15,7 +15,6 @@ import {
 import { BRAND } from '@/lib/brand'
 import { AnnouncementsWidget } from '@/modules/Announcements/AnnouncementsWidget'
 import { ProjectPulseWidget } from '@/modules/ProjectPulse/ProjectPulseWidget'
-
 
 // ── Motivational lines (rotates daily) ────────────────────────────────────────
 const MOTIV_LINES = [
@@ -34,7 +33,7 @@ const DateTimeWidget = () => {
   const [motivIndex] = useState(() => Math.floor(Date.now() / 86400000) % MOTIV_LINES.length)
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30000) // update every 30s
+    const timer = setInterval(() => setNow(new Date()), 30000)
     return () => clearInterval(timer)
   }, [])
 
@@ -45,38 +44,35 @@ const DateTimeWidget = () => {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.2, duration: 0.5 }}
-      className="glass-panel px-5 sm:px-6 py-4 flex flex-col items-end gap-2 min-w-[200px] relative overflow-hidden"
+      transition={{ delay: 0.18, duration: 0.45 }}
+      className="glass-panel rounded-[24px] px-5 sm:px-6 py-4 flex flex-col items-end gap-2 min-w-[220px] relative overflow-hidden"
     >
-      {/* Specular top highlight */}
       <div
         className="absolute inset-x-0 top-0 h-[1px] pointer-events-none"
         style={{ background: 'linear-gradient(90deg, transparent, var(--glass-highlight), transparent)' }}
       />
-      {/* Left accent indicator line */}
       <div
-        className="absolute left-0 top-3 bottom-3 w-[2px] rounded-full"
-        style={{ background: 'linear-gradient(180deg, var(--accent), transparent)' }}
+        className="absolute left-0 top-3.5 bottom-3.5 w-[3px] rounded-full"
+        style={{ background: 'linear-gradient(180deg, #142B4A, #7898BA)' }}
       />
 
-      {/* Time */}
       <div className="flex items-center gap-2">
-        <Clock className="w-3.5 h-3.5 text-accent-gold" />
-        <span className="text-xl sm:text-2xl font-bold text-foreground tabular-nums tracking-tight">
+        <Clock className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+        <span className="text-xl sm:text-2xl font-bold text-text-primary tabular-nums tracking-tight">
           {time}
         </span>
       </div>
-      {/* Date */}
+
       <div className="flex items-center gap-2">
         <Calendar className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
         <span className="text-[11px] sm:text-xs text-text-muted whitespace-nowrap">
           {date}
         </span>
       </div>
-      {/* Motivational line */}
-      <div className="flex items-center gap-1.5 mt-1 pt-2 w-full justify-end" style={{ borderTop: '1px solid var(--divider)' }}>
-        <Sparkles className="w-3 h-3 text-accent-gold shrink-0" />
-        <span className="text-[10px] sm:text-[11px] italic text-text-secondary leading-tight truncate max-w-[200px]">
+
+      <div className="flex items-center gap-1.5 mt-0.5 pt-2 w-full justify-end" style={{ borderTop: '1px solid var(--divider)' }}>
+        <Sparkles className="w-3 h-3 shrink-0" style={{ color: '#7898BA' }} />
+        <span className="text-[10px] sm:text-[11px] italic text-text-secondary leading-tight truncate max-w-[210px]">
           {MOTIV_LINES[motivIndex]}
         </span>
       </div>
@@ -91,115 +87,72 @@ const SomethingBuildingSection = () => {
       hoverEffect={false}
       className="p-8 sm:p-10 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[260px] h-full"
     >
-      {/* Background ambient lighting */}
       <div
-        className="absolute w-72 h-72 rounded-full blur-3xl pointer-events-none opacity-20 -top-16 -left-16"
-        style={{ background: 'radial-gradient(circle, var(--accent, #6366f1) 0%, transparent 70%)' }}
+        className="absolute w-72 h-72 rounded-full blur-3xl pointer-events-none opacity-25 -top-16 -left-16"
+        style={{ background: 'radial-gradient(circle, rgba(120, 152, 186, 0.35) 0%, transparent 70%)' }}
       />
       <div
-        className="absolute w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-15 -bottom-16 -right-16"
-        style={{ background: 'radial-gradient(circle, var(--accent-gold, #f59e0b) 0%, transparent 70%)' }}
+        className="absolute w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-20 -bottom-16 -right-16"
+        style={{ background: 'radial-gradient(circle, rgba(20, 43, 74, 0.25) 0%, transparent 70%)' }}
       />
 
-      {/* Animated icon design */}
       <div className="relative mb-5 flex items-center justify-center">
-        {/* Soft pulsing halo */}
         <motion.div
-          animate={{
-            scale: [1, 1.25, 1],
-            opacity: [0.35, 0.15, 0.35],
-          }}
-          transition={{
-            duration: 3.5,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-          className="absolute w-16 h-16 rounded-2xl bg-accent/20 blur-md pointer-events-none"
+          animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.14, 0.3] }}
+          transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute w-16 h-16 rounded-full bg-[#7898BA]/20 blur-md pointer-events-none"
         />
 
-        {/* Icon container with gentle floating micro-animation */}
         <motion.div
-          animate={{
-            y: [0, -4, 0],
-          }}
-          transition={{
-            duration: 3,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
-          className="relative w-14 h-14 rounded-2xl border border-white/10 dark:border-white/15 shadow-lg flex items-center justify-center"
-          style={{
-            background: 'linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 100%)',
-            backdropFilter: 'blur(12px)',
-          }}
+          animate={{ y: [0, -4, 0] }}
+          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+          className="relative w-14 h-14 rounded-2xl border border-border shadow-sm flex items-center justify-center"
+          style={{ background: 'var(--surface)' }}
         >
           <div className="relative flex items-center justify-center">
-            {/* Gentle tilting hammer */}
             <motion.div
-              animate={{
-                rotate: [-6, 6, -6],
-              }}
-              transition={{
-                duration: 3,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
+              animate={{ rotate: [-6, 6, -6] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
             >
-              <Hammer className="w-6 h-6 text-accent" />
+              <Hammer className="w-6 h-6" style={{ color: 'var(--accent)' }} />
             </motion.div>
 
-            {/* Micro sparkling star with pulse */}
             <motion.div
-              animate={{
-                scale: [0.8, 1.25, 0.8],
-                opacity: [0.6, 1, 0.6],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
-              className="absolute -top-2.5 -right-2.5 text-accent-gold"
+              animate={{ scale: [0.85, 1.2, 0.85], opacity: [0.6, 1, 0.6] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+              className="absolute -top-2.5 -right-2.5"
+              style={{ color: '#7898BA' }}
             >
               <Sparkles className="w-3.5 h-3.5" />
             </motion.div>
           </div>
-
-          {/* Micro pulsing live indicator dot in corner */}
-          <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent" />
-          </span>
         </motion.div>
       </div>
 
-      {/* Badge / Pill */}
       <motion.div
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider mb-3"
         style={{
-          background: 'rgba(99, 102, 241, 0.1)',
-          border: '1px solid rgba(99, 102, 241, 0.25)',
-          color: 'var(--accent, #6366f1)',
+          background: 'rgba(120, 152, 186, 0.12)',
+          border: '1px solid rgba(120, 152, 186, 0.28)',
+          color: 'var(--accent)',
         }}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+        <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: '#7898BA' }} />
         In Development
       </motion.div>
 
-      {/* Main Text */}
       <motion.h2
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="text-lg sm:text-xl font-bold tracking-tight text-foreground mb-1.5"
+        className="text-lg sm:text-xl font-bold tracking-tight text-text-primary mb-1.5"
       >
         Something is building
       </motion.h2>
 
-      {/* Minimal Subtitle */}
       <motion.p
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -212,7 +165,6 @@ const SomethingBuildingSection = () => {
   )
 }
 
-
 // ── Module cards ──────────────────────────────────────────────────────────────
 const modules = [
   {
@@ -220,21 +172,21 @@ const modules = [
     title: 'AI Bug Refiner',
     description: 'Transform messy QA notes into professional, JIRA-ready bug reports in seconds.',
     icon: Bug,
-    color: 'from-amber-500/25 dark:from-amber-500/20 to-transparent',
+    badge: 'Precision QA',
   },
   {
     id: 'test-generator',
     title: 'Test Cases',
     description: 'Generate comprehensive test suites with edge cases, risks, and automation scripts.',
     icon: FileText,
-    color: 'from-blue-500/25 dark:from-blue-500/20 to-transparent',
+    badge: 'Coverage Suite',
   },
   {
     id: 'writing-assistant',
     title: 'Writing Assistant',
     description: 'Elevate your QA communication. Professional rewrites, summaries, and meeting notes.',
     icon: PenTool,
-    color: 'from-purple-500/25 dark:from-purple-500/20 to-transparent',
+    badge: 'Refined Tone',
   },
 ]
 
@@ -254,38 +206,48 @@ export const Dashboard = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      className="py-6 sm:py-10"
+      exit={{ opacity: 0, y: -16 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="py-4 sm:py-6"
     >
       {/* Header */}
       <header className="mb-6 sm:mb-8">
         <motion.div
-          initial={{ opacity: 0, x: -20 }}
+          initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
           className="flex flex-wrap items-center gap-2.5 mb-3"
         >
           <div
             className="px-3.5 py-1.5 rounded-full flex items-center gap-2 backdrop-blur-md"
             style={{
-              background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
-              border: '1px solid color-mix(in srgb, var(--accent) 25%, transparent)',
-              boxShadow: '0 0 16px color-mix(in srgb, var(--accent) 15%, transparent), inset 0 1px 0 rgba(255,255,255,0.1)',
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
+              boxShadow: 'var(--shadow-sm)',
             }}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-accent-gold animate-pulse" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-accent-gold">System Operational</span>
+            <span className="w-2 h-2 rounded-full bg-[#2F7A5D] dark:bg-[#4EAD87] animate-pulse" />
+            <span className="text-[11px] font-semibold tracking-wide text-text-secondary">
+              System Operational
+            </span>
           </div>
-
         </motion.div>
 
         <div className="flex flex-col gap-5 sm:gap-6 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
-            <h1 className="text-[clamp(1.75rem,5vw,3rem)] font-clash font-bold text-foreground mb-2 leading-tight break-words">
-              Welcome back, <span className="text-accent-gold">{displayName}</span>
+            <h1 className="text-[clamp(1.85rem,4.5vw,2.85rem)] font-bold text-text-primary mb-1.5 leading-tight tracking-tight break-words">
+              Welcome back,{' '}
+              <span
+                className="bg-clip-text text-transparent"
+                style={{
+                  backgroundImage: 'linear-gradient(135deg, var(--text-primary) 0%, #7898BA 100%)',
+                }}
+              >
+                {displayName}
+              </span>
             </h1>
-            <p className="text-sm sm:text-base text-text-secondary font-montreal max-w-xl leading-relaxed">
+            <p className="text-sm sm:text-base text-text-secondary max-w-xl leading-relaxed">
               Your {BRAND.name} command center is ready. What would you like to build today?
             </p>
           </div>
@@ -296,18 +258,24 @@ export const Dashboard = () => {
         </div>
       </header>
 
-      {/* Top Showcase: Project Pulse (if permitted) / Something is Building (fallback) + Announcements (Right) */}
+      {/* Top Showcase: Project Pulse / Fallback + Announcements */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 sm:gap-6 mb-8 sm:mb-10 items-stretch">
         {canViewQuickDetails ? <ProjectPulseWidget /> : <SomethingBuildingSection />}
         <AnnouncementsWidget />
       </div>
 
-      {/* Core AI Modules (Compact Launch Section) */}
-      <section className="space-y-3">
+      {/* Core AI Modules (NexoraPay-inspired Action Cards) */}
+      <section className="space-y-3.5">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <div className="p-1 rounded-md bg-accent/10 border border-accent/20">
-              <Zap className="w-3.5 h-3.5 text-accent-gold" />
+            <div
+              className="w-7 h-7 rounded-full flex items-center justify-center"
+              style={{
+                background: 'rgba(120, 152, 186, 0.14)',
+                border: '1px solid rgba(120, 152, 186, 0.28)',
+              }}
+            >
+              <Zap className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
             </div>
             <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-text-primary">
               AI Launch Modules
@@ -316,63 +284,80 @@ export const Dashboard = () => {
           <span className="text-[11px] text-text-muted">Instant launch QA copilot tools</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
           {modules.map((module, index) => {
             const accessible = canView(module.id)
             return (
               <motion.div
                 key={module.id}
-                initial={{ opacity: 0, y: 15 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.08 }}
+                transition={{ delay: index * 0.07 }}
               >
                 <GlassCard
                   onClick={() => accessible && navigate(MODULE_ROUTES[module.id])}
                   className={cn(
                     'p-5 sm:p-6 h-full group flex flex-col justify-between transition-all duration-300 relative overflow-hidden',
                     accessible
-                      ? 'cursor-pointer hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-indigo-500/15 dark:hover:shadow-indigo-500/25 hover:border-indigo-500/50 dark:hover:border-accent/40'
+                      ? 'cursor-pointer hover:-translate-y-1 hover:shadow-lg hover:border-[#7898BA]/45'
                       : 'cursor-not-allowed opacity-60'
                   )}
                 >
-                  {/* Subtle ambient light pool in card */}
-                  <div className={cn(
-                    'absolute top-0 right-0 w-36 h-36 bg-gradient-to-br blur-3xl opacity-0 transition-opacity duration-500 pointer-events-none',
-                    accessible && 'group-hover:opacity-100',
-                    module.color,
-                  )} />
+                  {/* Subtle metallic silver-blue corner gradient reflection */}
+                  <div
+                    className={cn(
+                      'absolute -top-10 -right-10 w-40 h-40 rounded-full blur-3xl opacity-0 transition-opacity duration-500 pointer-events-none',
+                      accessible && 'group-hover:opacity-100',
+                    )}
+                    style={{
+                      background: 'radial-gradient(circle, rgba(120, 152, 186, 0.24) 0%, transparent 70%)',
+                    }}
+                  />
 
                   <div>
-                    {/* Top Row: Icon + Launch Button */}
-                    <div className="flex items-center justify-between gap-3 mb-4 relative z-10">
-                      <div className={cn(
-                        'w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 transition-all duration-300 shadow-sm',
-                        accessible && 'group-hover:bg-indigo-600 dark:group-hover:bg-accent group-hover:text-white dark:group-hover:text-background group-hover:border-indigo-600 dark:group-hover:border-accent group-hover:shadow-lg group-hover:shadow-indigo-500/30'
-                      )}>
+                    {/* Top Row: Circular Icon + Circular Navy Arrow Button */}
+                    <div className="flex items-center justify-between gap-3 mb-5 relative z-10">
+                      <div
+                        className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 border"
+                        style={{
+                          backgroundColor: 'var(--surface-secondary)',
+                          borderColor: 'var(--border)',
+                          color: accessible ? 'var(--accent)' : 'var(--text-muted)',
+                        }}
+                      >
                         {accessible
-                          ? <module.icon className="w-5 h-5 text-indigo-500 dark:text-accent-gold group-hover:text-white dark:group-hover:text-background transition-colors" />
-                          : <Lock className="w-4 h-4 text-text-muted" />}
+                          ? <module.icon className="w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
+                          : <Lock className="w-4 h-4" />}
                       </div>
 
-                      <div className={cn(
-                        'inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase px-3 py-1.5 rounded-full border transition-all duration-300 shadow-xs backdrop-blur-sm',
-                        accessible
-                          ? 'bg-white/[0.04] text-indigo-400 dark:text-accent-gold border-white/10 group-hover:bg-indigo-600 dark:group-hover:bg-accent group-hover:text-white dark:group-hover:text-background group-hover:border-indigo-600 dark:group-hover:border-accent group-hover:shadow-md group-hover:shadow-indigo-500/25'
-                          : 'text-text-muted border-border/40'
-                      )}>
-                        <span>{accessible ? 'Launch' : 'Locked'}</span>
+                      <div
+                        className={cn(
+                          'w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300',
+                          accessible
+                            ? 'bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] shadow-[0_6px_16px_rgba(20,43,74,0.22)] group-hover:scale-105'
+                            : 'bg-surface-secondary text-text-muted border border-border'
+                        )}
+                      >
                         {accessible
-                          ? <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
-                          : <Lock className="w-2.5 h-2.5" />}
+                          ? <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          : <Lock className="w-3.5 h-3.5" />}
                       </div>
                     </div>
 
                     {/* Title & Description */}
                     <div className="relative z-10">
-                      <h3 className={cn(
-                        'text-base font-bold text-foreground mb-1.5 leading-snug transition-colors duration-300',
-                        accessible && 'group-hover:text-indigo-400 dark:group-hover:text-accent-gold'
-                      )}>
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span
+                          className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                          style={{
+                            backgroundColor: 'var(--surface-secondary)',
+                            color: 'var(--text-secondary)',
+                          }}
+                        >
+                          {module.badge}
+                        </span>
+                      </div>
+                      <h3 className="text-base sm:text-lg font-bold text-text-primary mb-1.5 leading-snug tracking-tight">
                         {module.title}
                       </h3>
                       <p className="text-text-secondary text-xs sm:text-[13px] leading-relaxed line-clamp-2">

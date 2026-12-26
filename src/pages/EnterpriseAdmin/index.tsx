@@ -170,11 +170,11 @@ export function EnterpriseAdmin() {
         align="left"
       />
 
-      {/* Tab bar — arrow controls, no visible scrollbar */}
+      {/* Tab bar — NexoraPay pill switcher */}
       <div className="relative mb-8 sm:mb-10 w-full min-w-0 group/tabs">
         <div
           ref={tabScrollRef}
-          className="flex gap-1 sm:gap-2 p-1 bg-white/5 rounded-2xl w-full overflow-x-auto scrollbar-none"
+          className="flex gap-1.5 p-1.5 bg-surface border border-border rounded-full w-full overflow-x-auto scrollbar-none shadow-sm"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {TABS.map(tab => (
@@ -182,10 +182,10 @@ export function EnterpriseAdmin() {
               key={tab.path}
               onClick={() => navigate(tab.path)}
               className={cn(
-                'flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-widest transition-all whitespace-nowrap shrink-0',
+                'flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 rounded-full text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
                 activeTab === tab.path
-                  ? 'bg-accent-gold text-background'
-                  : 'text-text-muted hover:text-white'
+                  ? 'bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] shadow-sm'
+                  : 'text-text-secondary hover:text-text-primary'
               )}
             >
               <tab.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />

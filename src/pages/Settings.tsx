@@ -28,17 +28,17 @@ const ModeCard = ({
       'flex items-start gap-4 border backdrop-blur-md',
     )}
     style={{
-      background: active ? 'rgba(99,102,241,0.12)' : 'color-mix(in srgb, var(--surface) 40%, transparent)',
-      borderColor: active ? 'rgba(99,102,241,0.45)' : 'var(--glass-border)',
-      boxShadow: active ? '0 0 20px rgba(99,102,241,0.15), inset 0 1px 0 var(--glass-highlight)' : 'inset 0 1px 0 var(--glass-highlight)',
+      background: active ? 'rgba(120, 152, 186, 0.14)' : 'var(--surface)',
+      borderColor: active ? '#142B4A' : 'var(--border)',
+      boxShadow: active ? '0 8px 24px -6px rgba(20, 43, 74, 0.16)' : 'var(--shadow-sm)',
     }}
   >
     {/* Icon */}
     <div
-      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-colors"
+      className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-colors"
       style={{
-        background: active ? 'rgba(99,102,241,0.2)' : 'var(--surface-elevated)',
-        color: active ? '#818CF8' : 'var(--text-muted)',
+        background: active ? '#142B4A' : 'var(--surface-secondary)',
+        color: active ? '#FFFFFF' : 'var(--text-muted)',
         border: '1px solid var(--border)',
       }}
     >
@@ -58,9 +58,9 @@ const ModeCard = ({
         <div
           className="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all"
           style={{
-            borderColor: active ? '#6366F1' : 'var(--border)',
-            background: active ? '#6366F1' : 'transparent',
-            boxShadow: active ? '0 0 8px rgba(99,102,241,0.5)' : 'none',
+            borderColor: active ? 'var(--accent)' : 'var(--border)',
+            background: active ? 'var(--accent)' : 'transparent',
+            boxShadow: active ? '0 0 8px rgba(120, 152, 186, 0.45)' : 'none',
           }}
         >
           {active && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -82,7 +82,7 @@ const LazyPandaToggle = () => {
         <div className="flex items-center gap-3">
           <div
             className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ background: 'rgba(99,102,241,0.1)' }}
+            style={{ background: 'rgba(120, 152, 186, 0.14)' }}
           >
             <PawPrint className="w-4 h-4" style={{ color: 'var(--accent)' }} />
           </div>
@@ -153,7 +153,7 @@ export const Settings = () => {
             <div className="flex items-center gap-3 mb-5">
               <div
                 className="w-8 h-8 rounded-lg flex items-center justify-center"
-                style={{ background: 'rgba(99,102,241,0.1)' }}
+                style={{ background: 'rgba(120, 152, 186, 0.14)' }}
               >
                 <Monitor className="w-4 h-4" style={{ color: 'var(--accent)' }} />
               </div>
@@ -242,8 +242,8 @@ export const Settings = () => {
           <div
             className="rounded-xl p-5"
             style={{
-              background: 'linear-gradient(135deg, rgba(99,102,241,0.12) 0%, rgba(45,140,255,0.08) 100%)',
-              border: '1px solid rgba(99,102,241,0.2)',
+              background: 'linear-gradient(135deg, rgba(20,43,74,0.08) 0%, rgba(120,152,186,0.14) 100%)',
+              border: '1px solid var(--border)',
             }}
           >
             <div className="flex items-start justify-between gap-4">

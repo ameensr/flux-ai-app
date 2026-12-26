@@ -68,11 +68,16 @@ describe('Dashboard Launch Components', () => {
     expect(html).not.toContain('SELECTED SEAT')
   })
 
-  it('keeps the boardroom dark even when a caller requests light mode', () => {
-    const html = renderToString(<CinematicBoardroomIntro isDark={false} teamMembers={[]} />)
-    const rootClass = html.match(/^<div class="([^"]+)"/)?.[1] ?? ''
-    expect(rootClass).toContain('dark')
-    expect(rootClass).not.toContain('light')
+  it('supports both light and dark boardroom themes matching application preferences', () => {
+    const lightHtml = renderToString(<CinematicBoardroomIntro isDark={false} teamMembers={[]} />)
+    const lightRootClass = lightHtml.match(/^<div class="([^"]+)"/)?.[1] ?? ''
+    expect(lightRootClass).toContain('light')
+    expect(lightRootClass).not.toContain('dark')
+
+    const darkHtml = renderToString(<CinematicBoardroomIntro isDark={true} teamMembers={[]} />)
+    const darkRootClass = darkHtml.match(/^<div class="([^"]+)"/)?.[1] ?? ''
+    expect(darkRootClass).toContain('dark')
+    expect(darkRootClass).not.toContain('light')
   })
 
   it('does not invent attendees or assurance claims when report data is empty', async () => {

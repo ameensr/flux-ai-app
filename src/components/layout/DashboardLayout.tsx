@@ -1,47 +1,94 @@
 import React from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
+import { useTheme } from '@/context/ThemeContext'
 import { Sidebar } from './Sidebar'
 import { Footer } from './Footer'
 import { MaintenanceBanner } from '../ui/MaintenanceBanner'
-import { Menu } from 'lucide-react'
+import { Bell, Menu, Search, Sparkles } from 'lucide-react'
 import { Logo } from '../ui/Logo'
+import { ROUTES } from '@/lib/routes'
 
 interface DashboardLayoutProps {
   children: React.ReactNode
 }
 
-export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
-  const { isSidebarOpen, setSidebarOpen } = useAppStore()
+function resolvePageMeta(pathname: string): { section: string; title: string } {
+  if (pathname === ROUTES.dashboard) return { section: 'Workspace', title: 'Overview' }
+  if (pathname.startsWith(ROUTES.projectHub)) return { section: 'Workspace', title: 'Project Hub' }
+  if (pathname.startsWith(ROUTES.ticketBowl)) return { section: 'QA Operations', title: 'Ticket Bowl' }
+  if (pathname.startsWith(ROUTES.supportTracker)) return { section: 'QA Operations', title: 'Support Issue Register' }
+  if (pathname.startsWith(ROUTES.releaseTracker)) return { section: 'QA Operations', title: 'Release Task Register' }
+  if (pathname.startsWith(ROUTES.dailyReport)) return { section: 'Reporting', title: 'Daily Update Report' }
+  if (pathname.startsWith(ROUTES.qaReportConfig)) return { section: 'Reporting', title: 'QA Report Config' }
+  if (pathname.startsWith(ROUTES.qaReport)) return { section: 'Reporting', title: 'QA Weekly Report' }
+  if (pathname.startsWith(ROUTES.bugStatus)) return { section: 'Analytics', title: "What's the Bug Status?" }
+  if (pathname.startsWith(ROUTES.bugRefiner)) return { section: 'AI Suite', title: 'AI Bug Refiner' }
+  if (pathname.startsWith(ROUTES.testGenerator)) return { section: 'AI Suite', title: 'Test Case Architect' }
+  if (pathname.startsWith(ROUTES.writingAssistant)) return { section: 'AI Suite', title: 'Writing Assistant' }
+  if (pathname.startsWith(ROUTES.timesheet)) return { section: 'Operations', title: 'Timesheet' }
+  if (pathname.startsWith(ROUTES.aiNews)) return { section: 'Intelligence', title: 'AI News' }
+  if (pathname.startsWith(ROUTES.settings)) return { section: 'Account', title: 'Settings' }
+  if (pathname.startsWith(ROUTES.adminAnnouncements)) return { section: 'Administration', title: 'Announcements' }
+  if (pathname.startsWith(ROUTES.enterprise) || pathname.startsWith(ROUTES.admin)) {
+    return { section: 'Administration', title: 'Admin & RBAC' }
+  }
+  return { section: 'Workspace', title: 'Qub.ai' }
+}
 
-  // Sidebar widths: expanded=240, collapsed=64, plus 12px left offset on desktop
-  const marginLeft = isSidebarOpen ? 252 : 76
+export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
+  const { isSidebarOpen, setSidebarOpen, profile } = useAppStore()
+  const { isDark } = useTheme()
+  const { pathname } = useLocation()
+
+  // Sidebar widths: expanded=244, collapsed=68, plus 14px left offset on desktop
+  const marginLeft = isSidebarOpen ? 258 : 82
+  const pageMeta = resolvePageMeta(pathname)
+
+  const displayName = profile?.full_name?.trim() || profile?.email?.split('@')[0] || 'User'
+  const initials = displayName
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .map(w => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() || 'Q'
 
   return (
     <div
       className="min-h-screen relative overflow-x-hidden"
       style={{ backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
     >
-      {/* ── Atmospheric Ambient Lighting (Reference Image Style) ── */}
+      {/* ── Creative Cinematic Fintech Silver-Blue Atmospheric Lighting ── */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden print:hidden" aria-hidden="true">
-        {/* Top-center ambient violet / indigo glow */}
+        {/* Top-center cool silver-slate gradient sheen (NexoraPay aesthetic) */}
         <div
-          className="absolute -top-[25%] left-[20%] w-[55vw] h-[45vw] rounded-full opacity-25 dark:opacity-20 blur-[120px]"
+          className="absolute -top-[28%] left-[18%] w-[60vw] h-[46vw] rounded-full blur-[130px]"
           style={{
-            background: 'radial-gradient(circle, #6366F1 0%, #4F46E5 40%, transparent 70%)',
+            opacity: isDark ? 0.22 : 0.35,
+            background: isDark
+              ? 'radial-gradient(circle, rgba(120, 152, 186, 0.32) 0%, rgba(20, 43, 74, 0.25) 45%, transparent 72%)'
+              : 'radial-gradient(circle, rgba(120, 152, 186, 0.24) 0%, rgba(203, 214, 228, 0.32) 45%, transparent 72%)',
           }}
         />
-        {/* Top-right subtle cyan / sky accent */}
+        {/* Top-right subtle metallic navy/steel mist */}
         <div
-          className="absolute -top-[15%] right-[5%] w-[40vw] h-[35vw] rounded-full opacity-15 dark:opacity-15 blur-[100px]"
+          className="absolute -top-[18%] right-[4%] w-[38vw] h-[34vw] rounded-full blur-[110px]"
           style={{
-            background: 'radial-gradient(circle, #06B6D4 0%, #3B82F6 45%, transparent 70%)',
+            opacity: isDark ? 0.16 : 0.28,
+            background: isDark
+              ? 'radial-gradient(circle, rgba(91, 127, 166, 0.28) 0%, rgba(20, 43, 74, 0.18) 50%, transparent 74%)'
+              : 'radial-gradient(circle, rgba(167, 186, 208, 0.28) 0%, rgba(226, 232, 240, 0.25) 50%, transparent 74%)',
           }}
         />
-        {/* Bottom-left warm deep amber / rose reflection */}
+        {/* Bottom-left delicate horizon reflection */}
         <div
-          className="absolute bottom-[5%] -left-[10%] w-[45vw] h-[40vw] rounded-full opacity-10 dark:opacity-10 blur-[130px]"
+          className="absolute bottom-[4%] -left-[10%] w-[42vw] h-[36vw] rounded-full blur-[130px]"
           style={{
-            background: 'radial-gradient(circle, #8B5CF6 0%, #EC4899 35%, transparent 70%)',
+            opacity: isDark ? 0.12 : 0.18,
+            background: isDark
+              ? 'radial-gradient(circle, rgba(20, 43, 74, 0.35) 0%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(120, 152, 186, 0.18) 0%, transparent 70%)',
           }}
         />
       </div>
@@ -49,35 +96,134 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       <MaintenanceBanner />
       <Sidebar />
 
-      {/* Mobile top bar with premium glassmorphism */}
+      {/* Mobile top bar with clean NexoraPay frosted glass */}
       <div
         className="lg:hidden fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-4 h-14 backdrop-blur-2xl"
         style={{
           backgroundColor: 'var(--nav-bg)',
-          borderBottom: '1px solid var(--glass-border)',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+          borderBottom: '1px solid var(--border)',
+          boxShadow: 'var(--shadow-sm)',
         }}
       >
         <div className="flex items-center gap-3">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="p-2 rounded-xl pressable"
-            style={{ color: 'var(--text-secondary)' }}
-            onMouseEnter={e => (e.currentTarget.style.backgroundColor = 'var(--hover)')}
-            onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
+            className="w-9 h-9 rounded-full flex items-center justify-center pressable"
+            style={{
+              color: 'var(--text-primary)',
+              backgroundColor: 'var(--surface)',
+              border: '1px solid var(--border)',
+            }}
             aria-label="Open menu"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4" />
           </button>
           <Logo size="sm" animate={false} />
         </div>
+        <Link
+          to={ROUTES.settings}
+          className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold"
+          style={{
+            background: isDark ? 'rgba(120,152,186,0.2)' : '#142B4A',
+            color: isDark ? '#F1F5F9' : '#FFFFFF',
+          }}
+          aria-label="Account settings"
+        >
+          {initials}
+        </Link>
       </div>
 
-      {/* Main column: content grows, branding footer stays at bottom */}
+      {/* Main column */}
       <main
-        className="min-h-screen flex flex-col px-4 pt-20 pb-0 lg:px-8 lg:pt-8 relative z-10 transition-[margin-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{ marginLeft: isSidebarOpen ? marginLeft : 76 }}
+        className="min-h-screen flex flex-col px-4 pt-20 pb-0 lg:px-8 lg:pt-6 relative z-10 transition-[margin-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ marginLeft: isSidebarOpen ? marginLeft : 82 }}
       >
+        {/* Minimal Floating Glass Top Bar (Desktop) */}
+        <header
+          className="hidden lg:flex items-center justify-between gap-4 w-full max-w-7xl mx-auto mb-5 px-4 py-2.5 rounded-full backdrop-blur-xl print:hidden"
+          style={{
+            backgroundColor: isDark ? 'rgba(16, 26, 40, 0.72)' : 'rgba(255, 255, 255, 0.82)',
+            border: '1px solid var(--glass-border)',
+            boxShadow: 'var(--shadow-sm)',
+          }}
+        >
+          {/* Left: Clean Breadcrumb & Page Title */}
+          <div className="flex items-center gap-2.5 min-w-0 pl-1">
+            <span
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <Sparkles className="w-3 h-3" style={{ color: isDark ? '#7898BA' : '#142B4A' }} />
+              {pageMeta.section}
+            </span>
+            <span className="text-xs" style={{ color: 'var(--border)' }}>/</span>
+            <span
+              className="text-sm font-semibold tracking-tight truncate"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {pageMeta.title}
+            </span>
+          </div>
+
+          {/* Right: Circular Quick Actions & User Pill (NexoraPay top bar style) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to={ROUTES.dashboard}
+              title="Command Center"
+              aria-label="Command Center"
+              className="w-9 h-9 rounded-full flex items-center justify-center transition-all hover:-translate-y-0.5"
+              style={{
+                backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F2F5F8',
+                border: '1px solid var(--border)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <Search className="w-4 h-4" />
+            </Link>
+            <Link
+              to={ROUTES.aiNews}
+              title="Updates & AI News"
+              aria-label="Updates & AI News"
+              className="relative w-9 h-9 rounded-full flex items-center justify-center transition-all hover:-translate-y-0.5"
+              style={{
+                backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F2F5F8',
+                border: '1px solid var(--border)',
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <Bell className="w-4 h-4" />
+              <span
+                className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: '#D47A5B' }}
+              />
+            </Link>
+            <Link
+              to={ROUTES.settings}
+              title={`${displayName} · Settings`}
+              className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full transition-all hover:-translate-y-0.5"
+              style={{
+                backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F2F5F8',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <div
+                className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                style={{
+                  background: isDark
+                    ? 'linear-gradient(135deg, #7898BA 0%, #4A6D94 100%)'
+                    : '#142B4A',
+                  color: '#FFFFFF',
+                }}
+              >
+                {initials}
+              </div>
+              <span className="text-xs font-semibold max-w-[130px] truncate" style={{ color: 'var(--text-primary)' }}>
+                {displayName}
+              </span>
+            </Link>
+          </div>
+        </header>
+
         <div className="flex-1 w-full max-w-7xl mx-auto overflow-hidden">
           {children}
         </div>

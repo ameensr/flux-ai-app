@@ -92,24 +92,24 @@ export function ProjectCard({ project, onUpdate }: ProjectCardProps) {
 
   const statusColors: Record<string, { bg: string; text: string; border: string }> = {
     active: {
-      bg: 'rgba(34, 197, 94, 0.1)',
-      text: '#22c55e',
-      border: 'rgba(34, 197, 94, 0.3)'
+      bg: isDark ? 'rgba(78, 173, 135, 0.14)' : 'rgba(47, 122, 93, 0.10)',
+      text: isDark ? '#4EAD87' : '#2F7A5D',
+      border: isDark ? 'rgba(78, 173, 135, 0.30)' : 'rgba(47, 122, 93, 0.25)'
     },
     on_hold: {
-      bg: 'rgba(249, 115, 22, 0.1)',
-      text: '#f97316',
-      border: 'rgba(249, 115, 22, 0.3)'
+      bg: isDark ? 'rgba(223, 170, 82, 0.14)' : 'rgba(198, 138, 50, 0.10)',
+      text: isDark ? '#DFAA52' : '#B57B24',
+      border: isDark ? 'rgba(223, 170, 82, 0.30)' : 'rgba(198, 138, 50, 0.25)'
     },
     completed: {
-      bg: 'rgba(99, 102, 241, 0.1)',
-      text: '#6366f1',
-      border: 'rgba(99, 102, 241, 0.3)'
+      bg: isDark ? 'rgba(120, 152, 186, 0.16)' : 'rgba(20, 43, 74, 0.08)',
+      text: isDark ? '#9EB8D4' : '#142B4A',
+      border: isDark ? 'rgba(120, 152, 186, 0.32)' : 'rgba(20, 43, 74, 0.20)'
     },
     archived: {
-      bg: 'rgba(148, 163, 184, 0.1)',
-      text: '#94a3b8',
-      border: 'rgba(148, 163, 184, 0.3)'
+      bg: 'rgba(123, 132, 146, 0.12)',
+      text: isDark ? '#9CB0C9' : '#7B8492',
+      border: 'rgba(123, 132, 146, 0.25)'
     },
   }
 
@@ -122,17 +122,17 @@ export function ProjectCard({ project, onUpdate }: ProjectCardProps) {
       className="relative group h-full"
     >
       <div
-        className="relative overflow-hidden rounded-2xl p-4 cursor-pointer transition-all hover:shadow-2xl h-full flex flex-col border border-[var(--border)] bg-[var(--surface-secondary)]/50 hover:bg-[var(--surface-secondary)]/90"
+        className="glass-panel relative overflow-hidden rounded-[24px] p-5 cursor-pointer transition-all hover:shadow-xl h-full flex flex-col"
         onClick={handleView}
         style={{
           minHeight: '240px'
         }}
       >
-        {/* Hover gradient effect */}
+        {/* Hover silver-blue gradient sheen */}
         <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
           style={{
-            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, transparent 100%)'
+            background: 'linear-gradient(135deg, rgba(120, 152, 186, 0.10) 0%, transparent 65%)'
           }}
         />
 

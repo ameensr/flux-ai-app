@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useAppStore } from '@/store/useAppStore'
 import { ensureFormData } from './types'
 import type { QAReportForm, SavedReport, ProjectConfig } from './types'
+import { cacheProjectBoardroomConfig, resolveBoardroomAnimationEnabled } from '@/modules/ProjectHub/projectConfig'
 
 const defaultForm = (): QAReportForm => ({
   projectId: '',
@@ -73,13 +74,13 @@ export const useQAReportStore = create<QAReportStore>()(
           const role = useAppStore.getState().role
           const isAdmin = role === 'admin' || role === 'super_admin'
 
-          let data: { id: string; name: string; project_code: string; description?: string; status: string; created_by: string; created_at: string; updated_at: string }[] | null = null
+          let data: { id: string; name: string; project_code: string; description?: string; status: string; metadata?: Record<string, unknown> | null; created_by: string; created_at: string; updated_at: string }[] | null = null
           let error: { message: string } | null = null
 
           if (isAdmin) {
             let query = supabase
               .from('projects')
-              .select('id, name, project_code, description, status, created_by, created_at, updated_at')
+              .select('id, name, project_code, description, status, metadata, created_by, created_at, updated_at')
 
             if (activeOnly) {
               query = query.eq('status', 'active')
@@ -94,7 +95,7 @@ export const useQAReportStore = create<QAReportStore>()(
               .from('project_members')
               .select(`
                 projects!inner (
-                  id, name, project_code, description, status, created_by, created_at, updated_at
+                  id, name, project_code, description, status, metadata, created_by, created_at, updated_at
                 )
               `)
               .eq('user_id', user.id)
@@ -105,8 +106,8 @@ export const useQAReportStore = create<QAReportStore>()(
 
             const response = await query
             error = response.error
-            const byId = new Map<string, { id: string; name: string; project_code: string; description?: string; status: string; created_by: string; created_at: string; updated_at: string }>()
-            for (const row of (response.data || []) as unknown as { projects: { id: string; name: string; project_code: string; description?: string; status: string; created_by: string; created_at: string; updated_at: string } }[]) {
+            const byId = new Map<string, { id: string; name: string; project_code: string; description?: string; status: string; metadata?: Record<string, unknown> | null; created_by: string; created_at: string; updated_at: string }>()
+            for (const row of (response.data || []) as unknown as { projects: { id: string; name: string; project_code: string; description?: string; status: string; metadata?: Record<string, unknown> | null; created_by: string; created_at: string; updated_at: string } }[]) {
               const p = row.projects
               if (p?.id) byId.set(p.id, p)
             }
@@ -119,18 +120,25 @@ export const useQAReportStore = create<QAReportStore>()(
 
           if (error) throw error
           if (data) {
-            const mapped: ProjectConfig[] = data.map(p => ({
-              id: p.id,
-              projectName: p.name,
-              projectCode: p.project_code,
-              description: p.description || '',
-              status: p.status === 'active' ? 'Active' : 'Inactive',
-              isActive: p.status === 'active',
-              createdBy: p.created_by,
-              createdAt: p.created_at,
-              updatedAt: p.updated_at,
-              deletedAt: null
-            }))
+            const mapped: ProjectConfig[] = data.map(p => {
+              cacheProjectBoardroomConfig(
+                p.id,
+                p.name,
+                resolveBoardroomAnimationEnabled(p.metadata),
+              )
+              return {
+                id: p.id,
+                projectName: p.name,
+                projectCode: p.project_code,
+                description: p.description || '',
+                status: p.status === 'active' ? 'Active' : 'Inactive',
+                isActive: p.status === 'active',
+                createdBy: p.created_by,
+                createdAt: p.created_at,
+                updatedAt: p.updated_at,
+                deletedAt: null
+              }
+            })
             set({ projects: mapped })
           }
         } catch (e) {

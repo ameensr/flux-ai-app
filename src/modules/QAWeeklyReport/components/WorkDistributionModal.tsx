@@ -6,8 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, Users, Wrench, TrendingUp } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis } from 'recharts'
-import { PremiumTooltip, glowStyle } from './report-preview/chartTheme'
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { PremiumTooltip, classicSubPanelClass, ClassicCardHeader, ClassicTabularLegend } from './report-preview/chartTheme'
 
 interface WorkDistributionModalProps {
   isOpen: boolean
@@ -105,39 +105,52 @@ export function WorkDistributionModal({
                   {/* Body */}
                   <div className="p-6">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      {/* Left Column: Chart */}
+                      {/* Left Column: Classic Viewer Doughnut Chart */}
                       <motion.div
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.3 }}
-                        className="bg-surface-elevated/50 backdrop-blur-sm rounded-xl p-6 border border-border/30"
+                        transition={{ delay: 0.25 }}
+                        className={`p-6 ${classicSubPanelClass(chartTheme)}`}
                       >
-                        <h3 className="text-lg font-semibold text-text-primary mb-4">Work Distribution Chart</h3>
-                        <ResponsiveContainer width="100%" height={280}>
-                          <PieChart>
-                            <Pie
-                              data={workDistributionData}
-                              cx="50%"
-                              cy="50%"
-                              innerRadius={60}
-                              outerRadius={90}
-                              paddingAngle={3}
-                              cornerRadius={6}
-                              stroke="none"
-                              dataKey="value"
-                              animationBegin={100}
-                              animationDuration={800}
-                            >
-                              {workDistributionData.map((entry, idx) => (
-                                <Cell key={idx} fill={entry.hex} style={glowStyle(entry.hex, chartTheme)} />
-                              ))}
-                            </Pie>
-                            <Tooltip content={<PremiumTooltip theme={chartTheme} />} />
-                          </PieChart>
-                        </ResponsiveContainer>
-                        <div className="text-center mt-2">
-                          <div className="text-3xl font-bold text-text-primary">{totalWork}</div>
-                          <div className="text-sm text-text-muted">Total Work Items</div>
+                        <ClassicCardHeader eyebrow="Statistics" title="Work Distribution Chart" theme={chartTheme} />
+                        <div className="relative h-56 flex items-center justify-center">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie
+                                data={workDistributionData}
+                                cx="50%"
+                                cy="50%"
+                                innerRadius={58}
+                                outerRadius={84}
+                                paddingAngle={4}
+                                cornerRadius={6}
+                                stroke="none"
+                                dataKey="value"
+                                animationBegin={80}
+                                animationDuration={800}
+                              >
+                                {workDistributionData.map((entry, idx) => (
+                                  <Cell key={idx} fill={entry.hex} />
+                                ))}
+                              </Pie>
+                              <Tooltip content={<PremiumTooltip theme={chartTheme} />} />
+                            </PieChart>
+                          </ResponsiveContainer>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <div className={`text-2xl font-extrabold tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>{totalWork}</div>
+                            <div className={`text-[11px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>Total Work Items</div>
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <ClassicTabularLegend
+                            theme={chartTheme}
+                            items={workDistributionData.map(item => ({
+                              label: item.name,
+                              value: item.value,
+                              percent: totalWork > 0 ? (item.value / totalWork) * 100 : 0,
+                              color: item.hex,
+                            }))}
+                          />
                         </div>
                       </motion.div>
 

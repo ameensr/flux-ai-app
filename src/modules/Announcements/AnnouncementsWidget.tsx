@@ -130,27 +130,27 @@ export function AnnouncementsWidget() {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.4, duration: 0.5 }}
-      className="glass-panel p-4 sm:p-5"
+      className="glass-panel rounded-[24px] p-5 sm:p-6"
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.1)' }}>
-            <Megaphone className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'rgba(120, 152, 186, 0.14)', border: '1px solid rgba(120, 152, 186, 0.24)' }}>
+            <Megaphone className="w-4 h-4" style={{ color: 'var(--accent)' }} />
           </div>
           <div>
-            <h3 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>Announcements</h3>
-            <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+            <h3 className="text-sm font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>Announcements</h3>
+            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
               {announcements.length} active
             </p>
           </div>
         </div>
         <button
           onClick={() => navigate(ROUTES.adminAnnouncements)}
-          className="flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg transition-all"
-          style={{ color: 'var(--accent)' }}
+          className="flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-full border transition-all cursor-pointer"
+          style={{ color: 'var(--accent)', borderColor: 'var(--border)', backgroundColor: 'var(--surface-secondary)' }}
           onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--hover)' }}
-          onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }}
+          onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'var(--surface-secondary)' }}
         >
           View All <ChevronRight className="w-3 h-3" />
         </button>

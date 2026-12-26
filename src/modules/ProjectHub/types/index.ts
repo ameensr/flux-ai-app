@@ -12,6 +12,7 @@ export interface OpenProjectConfig {
 
 export interface ProjectMetadata {
   openproject?: OpenProjectConfig
+  boardroom_animation_enabled?: boolean
   [key: string]: unknown
 }
 

@@ -90,14 +90,19 @@ export function Timesheet() {
   return (
     <div className="relative py-6 max-w-4xl mx-auto">
       <div className="relative z-10">
-        {/* Compact Header with Tabs */}
-        <div className="flex items-center justify-between mb-6">
+        {/* Compact NexoraPay Pill Header with Tabs */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
-            <Clock className="w-6 h-6" style={{ color: 'var(--accent)' }} />
-            <h1 className="font-semibold text-xl" style={{ color: 'var(--text-primary)' }}>Timesheet</h1>
+            <div className="w-10 h-10 rounded-full flex items-center justify-center border border-border bg-surface shadow-xs">
+              <Clock className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+            </div>
+            <div>
+              <h1 className="font-bold text-xl tracking-tight" style={{ color: 'var(--text-primary)' }}>Timesheet</h1>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Generate, review, and export timesheets</p>
+            </div>
           </div>
-          
-          <div className="flex items-center gap-1">
+
+          <div className="flex items-center gap-1 p-1 rounded-full bg-surface border border-border shadow-xs">
             {visibleTabs.map(tab => {
               const Icon = tab.icon
               const isActive = effectiveTab === tab.id
@@ -106,11 +111,13 @@ export function Timesheet() {
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
-                    isActive ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover)]'
+                    'flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer',
+                    isActive
+                      ? 'bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   )}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" />
                   {tab.label}
                 </button>
               )

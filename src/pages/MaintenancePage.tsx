@@ -89,7 +89,7 @@ export const MaintenancePage: React.FC = () => {
           }}
           transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute top-[-20%] left-[-10%] w-[600px] h-[600px] rounded-full opacity-20 dark:opacity-20"
-          style={{ background: 'radial-gradient(circle, #6366f1 0%, transparent 70%)', opacity: 0.15 }}
+          style={{ background: 'radial-gradient(circle, #7898BA 0%, transparent 70%)', opacity: 0.18 }}
         />
         <motion.div
           animate={{
@@ -99,7 +99,7 @@ export const MaintenancePage: React.FC = () => {
           }}
           transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full"
-          style={{ background: 'radial-gradient(circle, #d4af37 0%, transparent 70%)', opacity: 0.1 }}
+          style={{ background: 'radial-gradient(circle, #142B4A 0%, transparent 70%)', opacity: 0.14 }}
         />
         <motion.div
           animate={{
@@ -108,7 +108,7 @@ export const MaintenancePage: React.FC = () => {
           }}
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute top-[30%] right-[20%] w-[400px] h-[400px] rounded-full"
-          style={{ background: 'radial-gradient(circle, #10b981 0%, transparent 70%)', opacity: 0.08 }}
+          style={{ background: 'radial-gradient(circle, #5E82AA 0%, transparent 70%)', opacity: 0.1 }}
         />
 
         {/* Animated grid */}

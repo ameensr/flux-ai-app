@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Box, Eye, Maximize, Minimize, MonitorPlay } from 'lucide-react';
+import { useTheme } from '@/context/ThemeContext';
 import { getTeamNames, parseMeetingWithNames } from './teamNamesHelper';
 import { createRoom, type Seat } from './seatModel';
 import type { ReportHeroScreenData } from './reportHeroScreen';
@@ -21,7 +22,7 @@ export interface CinematicBoardroomIntroProps {
   weekEnd?: string;
   title?: string;
   subtitle?: string;
-  /** Kept for existing callers; the boardroom always uses its dark appearance. */
+  /** Optional override; defaults to the application's active Light/Dark theme. */
   isDark?: boolean;
   onComplete?: () => void;
   autoFetchNames?: boolean;
@@ -31,8 +32,10 @@ export interface CinematicBoardroomIntroProps {
 export const CinematicBoardroomIntro: React.FC<CinematicBoardroomIntroProps> = ({
   children, projectName, seniorPersonName, meetingWith, teamMembers: propTeamMembers,
   title = 'Executive Briefing', subtitle, weekStart, weekEnd, supportEmailsCount = 0, newFeaturesCount = 0,
-  heroScreen, onComplete, autoFetchNames = false,
+  isDark: propIsDark, heroScreen, onComplete, autoFetchNames = false,
 }) => {
+  const { isDark: themeIsDark } = useTheme();
+  const isDark = propIsDark !== undefined ? propIsDark : themeIsDark;
   const [teamMembers, setTeamMembers] = useState<string[]>(propTeamMembers ?? []);
   const [selectedId, setSelectedId] = useState('VIEW');
   const [firstPerson, setFirstPerson] = useState(true);
@@ -107,7 +110,7 @@ export const CinematicBoardroomIntro: React.FC<CinematicBoardroomIntroProps> = (
     onComplete?.();
   };
 
-  return <div className={`${styles.shell} ${styles.dark}`}>
+  return <div className={`${styles.shell} ${isDark ? styles.dark : styles.light}`}>
     {!complete && <div ref={experienceRef} className={styles.experience} data-launching={launching} aria-label="Interactive boardroom preview">
       <div className={styles.scene}>
         {!failed
@@ -119,7 +122,7 @@ export const CinematicBoardroomIntro: React.FC<CinematicBoardroomIntroProps> = (
               recommendedIds={NO_RECOMMENDATIONS}
               firstPerson={firstPerson}
               resetKey={resetKey}
-              isDark={true}
+              isDark={isDark}
               screenData={screenData}
               onSelect={selectSeat}
               onLaunchStart={() => { setLaunching(true); setHover(undefined); }}

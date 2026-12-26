@@ -6,8 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, AlertTriangle, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts'
-import { PremiumTooltip, BarFillGradient, BAR_RADIUS, legendPreset } from './report-preview/chartTheme'
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
+import { PremiumTooltip, BAR_RADIUS, BarFillGradient, classicSubPanelClass, ClassicCardHeader, gridPreset, axisPreset, classicColor } from './report-preview/chartTheme'
 
 interface ProductionIssuesModalProps {
   isOpen: boolean
@@ -129,48 +129,54 @@ export function ProductionIssuesModal({
                       </motion.div>
                     </div>
 
-                    {/* Chart */}
+                    {/* Classic Viewer Bar Chart */}
                     <motion.div
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.35 }}
-                      className="bg-surface-elevated/50 backdrop-blur-sm rounded-xl p-6 border border-border/30 mb-6"
+                      transition={{ delay: 0.3 }}
+                      className={`p-6 mb-6 ${classicSubPanelClass(chartTheme)}`}
                     >
-                      <h3 className="text-lg font-semibold text-text-primary mb-4">Category Comparison</h3>
-                      <div className="h-80">
+                      <ClassicCardHeader
+                        eyebrow="Production Health"
+                        title="Category Comparison"
+                        theme={chartTheme}
+                        legend={[
+                          { label: 'Last Week', color: '#DDF53A' },
+                          { label: 'MTD', color: classicColor('emerald', chartTheme) },
+                        ]}
+                      />
+                      <div className="h-72">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={prodIssuesData} margin={{ top: 10, right: 10, left: -10, bottom: 20 }}>
+                          <BarChart data={prodIssuesData} margin={{ top: 10, right: 10, left: -12, bottom: 16 }} barGap={8}>
                             <defs>
-                              <BarFillGradient id="modalProdIssuesLastWeekGrad" color="#d4af37" theme={chartTheme} />
-                              <BarFillGradient id="modalProdIssuesMtdGrad" color="#3b82f6" theme={chartTheme} />
+                              <BarFillGradient id="modalFintechProdLastWeekGrad" color="#DDF53A" theme={chartTheme} />
+                              <BarFillGradient id="modalFintechProdMtdGrad" color={classicColor('emerald', chartTheme)} theme={chartTheme} />
                             </defs>
+                            <CartesianGrid {...gridPreset(chartTheme)} />
                             <XAxis
                               dataKey="category"
-                              stroke="var(--chart-text)"
-                              fontSize={11}
-                              axisLine={false}
-                              tickLine={false}
-                              angle={-15}
-                              textAnchor="end"
-                              height={60}
+                              {...axisPreset({ interval: 0, fontSize: 10 }, chartTheme)}
                             />
-                            <YAxis stroke="var(--chart-text)" fontSize={11} axisLine={false} tickLine={false} />
-                            <Tooltip content={<PremiumTooltip theme={chartTheme} />} />
-                            <Legend {...legendPreset} />
+                            <YAxis {...axisPreset(undefined, chartTheme)} allowDecimals={false} />
+                            <Tooltip content={<PremiumTooltip theme={chartTheme} />} cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(17,17,17,0.03)' }} />
                             <Bar
                               dataKey="lastWeek"
                               name="Last Week"
-                              fill="url(#modalProdIssuesLastWeekGrad)"
+                              fill="url(#modalFintechProdLastWeekGrad)"
+                              stroke={isDark ? 'none' : 'rgba(17,17,17,0.12)'}
+                              strokeWidth={1}
                               radius={BAR_RADIUS}
-                              animationBegin={100}
+                              barSize={28}
+                              animationBegin={80}
                               animationDuration={800}
                             />
                             <Bar
                               dataKey="mtd"
                               name="MTD"
-                              fill="url(#modalProdIssuesMtdGrad)"
+                              fill="url(#modalFintechProdMtdGrad)"
                               radius={BAR_RADIUS}
-                              animationBegin={100}
+                              barSize={28}
+                              animationBegin={80}
                               animationDuration={800}
                             />
                           </BarChart>

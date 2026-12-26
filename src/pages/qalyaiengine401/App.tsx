@@ -8,9 +8,9 @@ import { useLazyPanda } from '@/components/LazyPanda/useLazyPanda';
 import { useAppStore } from '@/store/useAppStore';
 import { ROUTES } from '@/lib/routes';
 
-const ACCENT = '#6366F1';
-const ACCENT_HOVER = '#4F46E5';
-const PAGE_GRADIENT = 'linear-gradient(to bottom, #7C5CFF, #5A7DFF 55%, #2D8CFF)';
+const ACCENT = '#142B4A';
+const ACCENT_HOVER = '#0E1F36';
+const PAGE_GRADIENT = 'linear-gradient(155deg, #142B4A 0%, #3E6089 55%, #7898BA 100%)';
 
 /** Same oversized Lazy Panda stage as the 404 page (no orbit dots — they read as stray marks on 401). */
 function CenterLazyPanda() {

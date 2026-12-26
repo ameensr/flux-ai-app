@@ -1,12 +1,18 @@
 // src/modules/QAWeeklyReport/components/TeamCapacity/TeamCapacityDisplay.tsx
-// Compact Team Capacity Display for Report Preview - Executive Summary
+// Soft Modern Fintech Team Capacity Display for Report Preview
 
 import React, { useState, useEffect, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Users, CheckCircle, Clock, Sparkles, Gauge } from 'lucide-react'
-import { GlassCard } from '@/components/ui/GlassCard'
 import { AIService } from '@/services/ai/ai-service'
 import { useAIAccess } from '@/hooks/useAIAccess'
+import { useTheme } from '@/context/ThemeContext'
+import {
+  classicCardClass,
+  ClassicCardHeader,
+  ClassicTabularLegend,
+  classicColor,
+} from '../report-preview/chartTheme'
 import type { TeamCapacityData } from '../../types/teamCapacity'
 import {
   calculateCapacityStats,
@@ -22,6 +28,8 @@ interface TeamCapacityDisplayProps {
 
 export function TeamCapacityDisplay({ data, onOpenModal }: TeamCapacityDisplayProps) {
   const { canGenerate } = useAIAccess()
+  const { isDark } = useTheme()
+  const chartTheme = isDark ? ('dark' as const) : ('light' as const)
   const canGenerateAI = canGenerate('qa-report')
   const [aiSummary, setAiSummary] = useState<string>('')
   const [loadingAI, setLoadingAI] = useState(false)
@@ -75,117 +83,122 @@ export function TeamCapacityDisplay({ data, onOpenModal }: TeamCapacityDisplayPr
     return null
   }
 
-  const distribution = getCapacityDistribution(liveData.stats)
+  // Remap capacity distribution to coordinated Soft Modern Fintech palette
+  const fintechDistPalette = [
+    classicColor('emerald', chartTheme),   // Available / Healthy Olive
+    classicColor('amber', chartTheme),     // Partial / Warm Ochre
+    classicColor('violet', chartTheme),    // Busy / Soft Terracotta
+    classicColor('lavender', chartTheme),  // Leave / Dusty Pink
+    classicColor('slate', chartTheme),     // Warm Grey
+  ]
+  const distribution = getCapacityDistribution(liveData.stats).map((d, idx) => ({
+    ...d,
+    color: fintechDistPalette[idx % fintechDistPalette.length],
+  }))
 
   return (
     <div className="space-y-6">
-      {/* KPI Cards */}
+      {/* Soft Modern Fintech KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <KPICard
-          icon={<Gauge className="w-5 h-5" />}
+          theme={chartTheme}
+          icon={<Gauge className="w-4 h-4" />}
           label="Avg Team Utilization"
           value={`${avgUtil}%`}
-          color="rgba(16,185,129,0.1)"
-          iconColor={getUtilizationColor(avgUtil)}
-          valueColor={getUtilizationColor(avgUtil)}
+          iconBg="bg-[#DDF53A] border-[#C6DE22]"
+          iconColor="#111111"
         />
         <KPICard
-          icon={<Clock className="w-5 h-5" />}
+          theme={chartTheme}
+          icon={<Clock className="w-4 h-4" />}
           label="Total Logged Hours"
           value={`${liveData.stats.total_logged_hours ?? 0}h`}
-          color="rgba(59,130,246,0.1)"
-          iconColor="#3b82f6"
+          iconBg={isDark ? 'bg-[#9EB078]/15 border-[#9EB078]/30' : 'bg-[#EEF2E4] border-[#7C8B5C]/25'}
+          iconColor={classicColor('emerald', chartTheme)}
         />
         <KPICard
-          icon={<Users className="w-5 h-5" />}
+          theme={chartTheme}
+          icon={<Users className="w-4 h-4" />}
           label="Total Team Members"
           value={liveData.stats.total_members}
-          color="rgba(99,102,241,0.1)"
-          iconColor="var(--accent)"
+          iconBg={isDark ? 'bg-[#E2ABB5]/15 border-[#E2ABB5]/30' : 'bg-[#F7EBEE] border-[#D69CA6]/30'}
+          iconColor={classicColor('lavender', chartTheme)}
         />
         <KPICard
-          icon={<CheckCircle className="w-5 h-5" />}
+          theme={chartTheme}
+          icon={<CheckCircle className="w-4 h-4" />}
           label="Available This Week"
           value={liveData.stats.available}
-          color="rgba(34,197,94,0.1)"
-          iconColor="#22c55e"
+          iconBg={isDark ? 'bg-[#9EB078]/15 border-[#9EB078]/30' : 'bg-[#EEF2E4] border-[#7C8B5C]/25'}
+          iconColor={classicColor('emerald', chartTheme)}
         />
         <KPICard
-          icon={<Clock className="w-5 h-5" />}
+          theme={chartTheme}
+          icon={<Clock className="w-4 h-4" />}
           label="Total Leave Hours"
           value={`${liveData.stats.total_leave_hours ?? 0}h`}
-          color="rgba(245,158,11,0.1)"
-          iconColor="#f59e0b"
+          iconBg={isDark ? 'bg-[#E48E70]/15 border-[#E48E70]/30' : 'bg-[#FAEDE8] border-[#D47A5B]/25'}
+          iconColor={classicColor('violet', chartTheme)}
         />
       </div>
 
-      {/* Main Content Row: Donut Chart + Team Table */}
+      {/* Main Content Row: Smooth Segmented Donut Chart + Team Table */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Capacity Distribution Donut Chart - Interactive */}
         <div
           onClick={onOpenModal}
           className={`${onOpenModal ? 'cursor-pointer group' : ''}`}
         >
-          <GlassCard className={`relative ${onOpenModal ? 'transition-all duration-300 hover:border-green-500/30 hover:shadow-lg' : ''}`}>
-            {/* Click Indicator */}
-            {onOpenModal && (
-              <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-green-500/10 border border-green-500/20">
-                  <span className="text-[9px] font-bold text-green-400 uppercase tracking-wider">Click to Expand</span>
-                  <svg className="w-3 h-3 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </div>
-              </div>
-            )}
-
-            {/* Hover Glow Effect */}
-            {onOpenModal && (
-              <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 via-transparent to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-xl" />
-            )}
-
-            <h4 className="text-sm font-bold mb-4" style={{ color: 'var(--text-primary)' }}>
-              Capacity Distribution
-            </h4>
+          <div className={`p-6 h-full flex flex-col justify-between relative ${classicCardClass(chartTheme, !!onOpenModal)}`}>
+            <ClassicCardHeader
+              eyebrow="Capacity"
+              title="Capacity Distribution"
+              theme={chartTheme}
+              right={
+                onOpenModal ? (
+                  <span
+                    className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 transition-opacity ${
+                      isDark ? 'bg-white/[0.08] text-[#D4D4CE]' : 'bg-[#F2F2F0] text-[#3A3A36]'
+                    }`}
+                  >
+                    Expand
+                  </span>
+                ) : undefined
+              }
+            />
 
             <div className="flex flex-col items-center">
-              {/* Simple Donut Chart */}
-              <div className="relative w-40 h-40 mb-4">
-                <svg viewBox="0 0 100 100" className="transform -rotate-90">
-                  {/* Background circle */}
+              <div className="relative w-44 h-44 mb-5">
+                <svg viewBox="0 0 100 100" className="w-full h-full transform -rotate-90">
                   <circle
                     cx="50"
                     cy="50"
-                    r="40"
+                    r="38"
                     fill="none"
-                    stroke="var(--chart-grid)"
-                    strokeWidth="16"
+                    stroke={isDark ? 'rgba(255,255,255,0.08)' : '#EAEAE6'}
+                    strokeWidth="14"
                   />
 
-                  {/* Segments */}
                   {(() => {
                     let offset = 0
+                    const circumference = 2 * Math.PI * 38
                     return distribution.map((d, idx) => {
-                      const circumference = 2 * Math.PI * 40
                       const dashArray = (d.percentage / 100) * circumference
-                      const gap = distribution.length > 1 ? 1.5 : 0
+                      const gap = distribution.length > 1 ? 3 : 0
                       const segment = (
                         <motion.circle
                           key={d.status}
                           cx="50"
                           cy="50"
-                          r="40"
+                          r="38"
                           fill="none"
                           stroke={d.color}
-                          strokeWidth="16"
+                          strokeWidth="14"
                           strokeDasharray={`${Math.max(dashArray - gap, 0)} ${circumference}`}
                           strokeDashoffset={-offset}
                           strokeLinecap="round"
-                          style={{ filter: `drop-shadow(0 0 3px ${d.color}88)` }}
                           initial={{ strokeDasharray: `0 ${circumference}` }}
                           animate={{ strokeDasharray: `${Math.max(dashArray - gap, 0)} ${circumference}` }}
-                          transition={{ duration: 1, delay: idx * 0.1, ease: 'easeOut' }}
+                          transition={{ duration: 0.9, delay: idx * 0.08, ease: 'easeOut' }}
                         />
                       )
                       offset += dashArray
@@ -194,56 +207,53 @@ export function TeamCapacityDisplay({ data, onOpenModal }: TeamCapacityDisplayPr
                   })()}
                 </svg>
 
-                {/* Center text */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-3xl font-bold" style={{ color: getUtilizationColor(avgUtil) }}>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                  <div
+                    className={`text-3xl font-bold tabular-nums tracking-tight ${
+                      isDark ? 'text-[#F5F5F3]' : 'text-[#111111]'
+                    }`}
+                  >
                     {avgUtil}%
                   </div>
-                  <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  <div className={`text-[11px] font-medium ${isDark ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
                     Avg Util
                   </div>
                 </div>
               </div>
 
-              {/* Legend */}
-              <div className="w-full space-y-2">
-                {distribution.map(d => (
-                  <div key={d.status} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: d.color }}
-                      />
-                      <span style={{ color: 'var(--text-secondary)' }}>{d.label}</span>
-                    </div>
-                    <span className="font-bold" style={{ color: 'var(--text-primary)' }}>
-                      {d.count} ({d.percentage.toFixed(0)}%)
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <ClassicTabularLegend
+                theme={chartTheme}
+                items={distribution.map(d => ({
+                  label: d.label,
+                  value: d.count,
+                  percent: d.percentage,
+                  color: d.color,
+                }))}
+              />
             </div>
-          </GlassCard>
+          </div>
         </div>
 
         {/* Team Utilization Table */}
         <div className="lg:col-span-2">
-          <GlassCard>
-            <h4 className="text-sm font-bold mb-4" style={{ color: 'var(--text-primary)' }}>
-              Employee Utilization
-            </h4>
+          <div className={`p-6 h-full ${classicCardClass(chartTheme)}`}>
+            <ClassicCardHeader
+              eyebrow="Team Breakdown"
+              title="Employee Utilization"
+              theme={chartTheme}
+            />
 
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b" style={{ borderColor: 'var(--border)' }}>
-                    <th className="text-left py-2 px-3 font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                  <tr className={`border-b ${isDark ? 'border-white/[0.08]' : 'border-black/[0.06]'}`}>
+                    <th className={`text-left py-2.5 px-3 font-semibold uppercase tracking-wider text-[10px] ${isDark ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
                       Employee
                     </th>
-                    <th className="text-right py-2 px-3 font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    <th className={`text-right py-2.5 px-3 font-semibold uppercase tracking-wider text-[10px] ${isDark ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
                       Available Hours
                     </th>
-                    <th className="text-right py-2 px-3 font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    <th className={`text-right py-2.5 px-3 font-semibold uppercase tracking-wider text-[10px] ${isDark ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
                       Leave Hours
                     </th>
                   </tr>
@@ -252,21 +262,27 @@ export function TeamCapacityDisplay({ data, onOpenModal }: TeamCapacityDisplayPr
                   {membersWithUtil.map((member, idx) => (
                     <motion.tr
                       key={member.id}
-                      initial={{ opacity: 0, x: -10 }}
+                      initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3, delay: idx * 0.03 }}
-                      className="border-b hover:bg-white/[0.02] transition-colors"
-                      style={{ borderColor: 'var(--border)' }}
+                      transition={{ duration: 0.25, delay: idx * 0.025 }}
+                      className={`border-b transition-colors ${
+                        isDark
+                          ? 'border-white/[0.05] hover:bg-white/[0.02]'
+                          : 'border-black/[0.05] hover:bg-[#F7F7F5]'
+                      }`}
                     >
-                      <td className="py-2 px-3" style={{ color: 'var(--text-primary)' }}>
+                      <td className={`py-2.5 px-3 font-medium ${isDark ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
                         {member.name}
                       </td>
-                      <td className="py-2 px-3 text-right font-semibold tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                      <td className={`py-2.5 px-3 text-right font-semibold tabular-nums ${isDark ? 'text-[#D4D4CE]' : 'text-[#3A3A36]'}`}>
                         {member.available_hours}h
                       </td>
-                      <td className="py-2 px-3 text-right font-semibold tabular-nums" style={{
-                        color: member.leave_hours > 0 ? '#eab308' : 'var(--text-muted)'
-                      }}>
+                      <td
+                        className="py-2.5 px-3 text-right font-semibold tabular-nums"
+                        style={{
+                          color: member.leave_hours > 0 ? classicColor('violet', chartTheme) : '#8C8C84',
+                        }}
+                      >
                         {member.leave_hours}h
                       </td>
                     </motion.tr>
@@ -274,84 +290,84 @@ export function TeamCapacityDisplay({ data, onOpenModal }: TeamCapacityDisplayPr
                 </tbody>
               </table>
             </div>
-          </GlassCard>
+          </div>
         </div>
       </div>
 
-      {/* AI Summary Card */}
-      <GlassCard>
-        <div className="flex items-center gap-2 mb-3">
-          <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />
-          <h4 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+      {/* Fintech Summary Card */}
+      <div className={`p-5 ${classicCardClass(chartTheme)}`}>
+        <div className="flex items-center gap-2 mb-2.5">
+          <span className="w-6 h-6 rounded-lg bg-[#DDF53A] flex items-center justify-center">
+            <Sparkles className="w-3.5 h-3.5 text-[#111111]" />
+          </span>
+          <h4 className={`text-sm font-semibold ${isDark ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
             Weekly Capacity Summary
           </h4>
         </div>
 
         {loadingAI ? (
-          <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
-            <div className="w-3 h-3 border-2 rounded-full animate-spin"
-              style={{ borderColor: 'var(--accent)', borderTopColor: 'transparent' }}
+          <div className={`flex items-center gap-2 text-xs ${isDark ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+            <div
+              className="w-3 h-3 border-2 rounded-full animate-spin"
+              style={{ borderColor: classicColor('emerald', chartTheme), borderTopColor: 'transparent' }}
             />
             Generating summary...
           </div>
         ) : (
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+          <p className={`text-sm leading-relaxed ${isDark ? 'text-[#C2C2BA]' : 'text-[#4A4A45]'}`}>
             {aiSummary}
           </p>
         )}
-      </GlassCard>
+      </div>
     </div>
   )
 }
 
-// KPI Card Component
 interface KPICardProps {
+  theme: 'light' | 'dark'
   icon: React.ReactNode
   label: string
   value: string | number
-  color: string
+  iconBg: string
   iconColor: string
   sub?: string
   valueColor?: string
 }
 
-function KPICard({ icon, label, value, color, iconColor, sub, valueColor }: KPICardProps) {
+function KPICard({ theme, icon, label, value, iconBg, iconColor, sub, valueColor }: KPICardProps) {
+  const isDark = theme === 'dark'
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
+      className={`p-5 flex flex-col justify-between ${classicCardClass(theme)}`}
     >
-      <GlassCard className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center"
-            style={{ background: color }}
-          >
-            <div style={{ color: iconColor }}>
-              {icon}
-            </div>
-          </div>
+      <div className="flex items-center justify-between mb-4">
+        <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${iconBg}`}>
+          <div style={{ color: iconColor }}>{icon}</div>
         </div>
+      </div>
 
-        <div className="text-2xl font-bold mb-1 tabular-nums" style={{ color: valueColor ?? 'var(--text-primary)' }}>
-          {value}
-        </div>
+      <div
+        className="text-3xl font-bold mb-1 tabular-nums tracking-tight"
+        style={{ color: valueColor ?? (isDark ? '#F5F5F3' : '#111111') }}
+      >
+        {value}
+      </div>
 
-        <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-          {label}
+      <div className={`text-xs font-medium ${isDark ? 'text-[#A8A8A0]' : 'text-[#6E6E68]'}`}>
+        {label}
+      </div>
+      {sub && (
+        <div className={`text-[10px] mt-0.5 truncate ${isDark ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+          {sub}
         </div>
-        {sub && (
-          <div className="text-[10px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>
-            {sub}
-          </div>
-        )}
-      </GlassCard>
+      )}
     </motion.div>
   )
 }
 
-// Helper functions
 function buildCapacitySummaryPrompt(data: TeamCapacityData): string {
   const { stats } = data
   const avgUtil = stats.average_utilization_percent ?? stats.estimated_capacity_percent

@@ -6,7 +6,7 @@ import { drawReportHeroScreen, type ReportHeroScreenData } from './reportHeroScr
 import { createIntroCameraPath, createReportLaunchPath, hallTourPose, INTRO_DURATION_MS, REPORT_LAUNCH_DURATION_MS, seatFovAfterWheel, seatLookAfterDrag, seatTourLook, smoothCameraStep, smoothDampVector3 } from './cameraControls';
 import styles from './CinematicBoardroomIntro.module.css';
 
-function surfaceTexture(kind: 'stone' | 'carpet') {
+function surfaceTexture(kind: 'stone' | 'carpet', isDark: boolean) {
   const canvas = document.createElement('canvas');
   const size = kind === 'stone' ? 512 : 256;
   canvas.width = canvas.height = size;
@@ -20,17 +20,24 @@ function surfaceTexture(kind: 'stone' | 'carpet') {
     const noise = random() - .5;
     if (kind === 'stone') {
       const warp = x * .046 + Math.sin(y * .021) * .82 + Math.sin(y * .061 + x * .012) * .27 + Math.sin(y * .012) * .41;
-      const vein = Math.pow(Math.max(0, Math.sin(warp)), 20) * 25
-        + Math.pow(Math.max(0, Math.sin(warp * 2.18 + 1.4)), 28) * 10;
-      const cloud = Math.sin(x * .017 + y * .012) * 4 + Math.sin(x * .041 - y * .025) * 2 + noise * 4;
-      image.data[i] = 220 + cloud - vein * .86;
-      image.data[i + 1] = 218 + cloud - vein;
-      image.data[i + 2] = 222 + cloud - vein * 1.05;
+      const vein = Math.pow(Math.max(0, Math.sin(warp)), 20) * 22
+        + Math.pow(Math.max(0, Math.sin(warp * 2.18 + 1.4)), 28) * 9;
+      const cloud = Math.sin(x * .017 + y * .012) * 4 + Math.sin(x * .041 - y * .025) * 2 + noise * 3.5;
+      const base = isDark ? 228 : 244;
+      image.data[i] = Math.min(255, base + cloud - vein * .82);
+      image.data[i + 1] = Math.min(255, base + 2 + cloud - vein * .78);
+      image.data[i + 2] = Math.min(255, base + 7 + cloud - vein * .68);
     } else {
-      const fleck = noise * 18 + Math.sin(x * .7 + y * .42) * 2;
-      image.data[i] = 17 + fleck * .65;
-      image.data[i + 1] = 23 + fleck * .72;
-      image.data[i + 2] = 41 + fleck;
+      const fleck = noise * 12 + Math.sin(x * .7 + y * .42) * 2;
+      if (isDark) {
+        image.data[i] = 16 + fleck * .6;
+        image.data[i + 1] = 26 + fleck * .75;
+        image.data[i + 2] = 40 + fleck;
+      } else {
+        image.data[i] = 224 + fleck * .5;
+        image.data[i + 1] = 230 + fleck * .5;
+        image.data[i + 2] = 238 + fleck * .55;
+      }
     }
     image.data[i + 3] = 255;
   }
@@ -85,7 +92,7 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 800 ? 1 : 1.25));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
+    renderer.toneMappingExposure = isDark ? 1.18 : 1.08;
     container.appendChild(renderer.domElement);
     const labelLayer = document.createElement('div');
     labelLayer.className = styles.memberLabels;
@@ -123,7 +130,7 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     });
     container.appendChild(labelLayer);
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#080b16');
+    scene.background = new THREE.Color(isDark ? '#090F18' : '#E9EFF6');
     const camera = new THREE.PerspectiveCamera(firstPerson ? 66 : 52, 1, .06, 80);
     const restoredCamera = lastCamera.current;
     lastCamera.current = null;
@@ -383,14 +390,14 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     updateView.current = setView;
 
     const mat = (color: string, roughness = .8, metalness = .05) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-    const stoneTexture = surfaceTexture('stone');
-    const carpetTexture = surfaceTexture('carpet');
-    const wallMat = mat('#111522', .96);
-    const stone = new THREE.MeshPhysicalMaterial({ color: stoneTexture ? '#ffffff' : '#dedce0', map: stoneTexture ?? undefined, roughness: .24, metalness: .02, clearcoat: .46, clearcoatRoughness: .14 });
-    const edge = mat('#283044', .44, .34);
-    const dark = mat('#0c1325', .74);
-    const screen = new THREE.MeshBasicMaterial({ color: '#101a31' });
-    const screenEdge = mat('#060b17', .27, .48);
+    const stoneTexture = surfaceTexture('stone', isDark);
+    const carpetTexture = surfaceTexture('carpet', isDark);
+    const wallMat = mat(isDark ? '#0F1826' : '#EDF2F7', .95);
+    const stone = new THREE.MeshPhysicalMaterial({ color: stoneTexture ? '#ffffff' : (isDark ? '#E4EAEF' : '#F8FAFC'), map: stoneTexture ?? undefined, roughness: .22, metalness: .02, clearcoat: .45, clearcoatRoughness: .14 });
+    const edge = mat(isDark ? '#1A2B42' : '#CBD5E1', .42, .35);
+    const dark = mat(isDark ? '#0C1524' : '#142B4A', .72);
+    const screen = new THREE.MeshBasicMaterial({ color: isDark ? '#090F18' : '#F2F5F8' });
+    const screenEdge = mat(isDark ? '#070C14' : '#142B4A', .28, .48);
     if (carpetTexture) carpetTexture.repeat.set(roomWidth / 2.2, roomLength / 2.2);
     const floorMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: carpetTexture ?? undefined, roughness: 1 });
     const box = (w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number) => {
@@ -402,15 +409,15 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
       mesh.position.set(x, y, z); scene.add(mesh); return mesh;
     };
     box(roomWidth, .12, roomLength, floorMat, 0, -.08, 0);
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(room.width + .8, room.length + .7), new THREE.MeshBasicMaterial({ color: '#030610', transparent: true, opacity: .31, depthWrite: false }));
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(room.width + .8, room.length + .7), new THREE.MeshBasicMaterial({ color: isDark ? '#050A12' : '#94A8BF', transparent: true, opacity: isDark ? .34 : .22, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.009; scene.add(shadow);
     box(roomWidth, 3.5, .12, wallMat, 0, 1.7, -roomLength / 2);
     shellSurfaces.push(box(.12, 3.5, roomLength, wallMat, -roomWidth / 2, 1.7, 0));
     shellSurfaces.push(box(.12, 3.5, roomLength, wallMat, roomWidth / 2, 1.7, 0));
-    shellSurfaces.push(box(roomWidth, .12, roomLength, mat('#0a1020'), 0, 3.5, 0));
+    shellSurfaces.push(box(roomWidth, .12, roomLength, mat(isDark ? '#0B121E' : '#F8FAFC'), 0, 3.5, 0));
     shellSurfaces.push(box(roomWidth, 3.5, .12, wallMat, 0, 1.7, roomLength / 2));
     roundBox(room.width + .14, .13, room.length + .14, .09, edge, 0, .71, 0);
-    const brass = mat('#baa263', .34, .68);
+    const brass = mat(isDark ? '#7898BA' : '#94A8BF', .34, .65);
     roundBox(room.width + .08, .012, room.length + .08, .01, brass, 0, .767, 0);
     roundBox(room.width, .085, room.length, .07, stone, 0, .79, 0);
     roundBox(.48, .64, room.length * .68, .08, dark, 0, .35, 0);
@@ -418,9 +425,9 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     box(.025, .008, room.length - .28, brass, room.width / 2 - .13, .837, 0);
     box(room.width - .3, .008, .025, brass, 0, .837, -room.length / 2 + .13);
     box(room.width - .3, .008, .025, brass, 0, .837, room.length / 2 - .13);
-    roundBox(Math.min(1.08, room.width * .43), .014, room.length - .58, .01, mat('#152443', .79), 0, .84, 0);
-    const brushedMetal = mat('#7888a8', .31, .82);
-    const insetDark = mat('#0b1429', .45, .35);
+    roundBox(Math.min(1.08, room.width * .43), .014, room.length - .58, .01, mat(isDark ? '#1D3554' : '#DCE6F2', .82), 0, .84, 0);
+    const brushedMetal = mat(isDark ? '#9EB8D4' : '#64748B', .3, .78);
+    const insetDark = mat(isDark ? '#0D1726' : '#142B4A', .45, .35);
     for (const z of [-room.length * .31, room.length * .31]) {
       const rim = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .012, 24), brushedMetal);
       rim.position.set(0, .85, z); scene.add(rim);
@@ -428,7 +435,7 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
       center.position.set(0, .859, z); scene.add(center);
     }
     for (const x of [-room.width / 2 + .12, room.width / 2 - .12])
-      box(.018, .018, room.length - .4, mat('#726940', .32, .35), x, .65, 0);
+      box(.018, .018, room.length - .4, mat(isDark ? '#5B7FA6' : '#7898BA', .34, .45), x, .65, 0);
     const tvFrame = box(6.55, 2.48, .08, screenEdge, 0, 1.84, -roomLength / 2 + .18);
     const tvScreen = box(6.34, 2.28, .09, screen, 0, 1.84, -roomLength / 2 + .25);
     // Presentation board content remains legible from every seat.
@@ -442,13 +449,13 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     };
     const board = new THREE.Mesh(new THREE.PlaneGeometry(6.3, 2.24), new THREE.MeshBasicMaterial({ map: boardTexture }));
     board.position.set(0, 1.84, -roomLength / 2 + .305); scene.add(board);
-    // Fluted acoustic panels, brass reveals and warm fixtures keep the room detailed at seat height.
-    const panel = mat('#181d2e', .91);
-    const slat = mat('#22283b', .78);
-    const trim = mat('#9b7845', .38, .65);
-    const sconce = new THREE.MeshBasicMaterial({ color: '#ffe3ac' });
-    const warmStrip = new THREE.MeshBasicMaterial({ color: '#ffc77f' });
-    const blueAccent = new THREE.MeshBasicMaterial({ color: '#4268d0' });
+    // Architectural acoustic panels, brushed silver reveals and balanced soft fixtures.
+    const panel = mat(isDark ? '#131E2E' : '#FFFFFF', .9);
+    const slat = mat(isDark ? '#1B2A40' : '#DCE5EF', .78);
+    const trim = mat(isDark ? '#6E8BA9' : '#94A8BF', .36, .62);
+    const sconce = new THREE.MeshBasicMaterial({ color: isDark ? '#E8F0FA' : '#FFFFFF' });
+    const warmStrip = new THREE.MeshBasicMaterial({ color: isDark ? '#B9CCE0' : '#DCE6F2' });
+    const blueAccent = new THREE.MeshBasicMaterial({ color: '#7898BA' });
     for (const z of [-roomLength / 2, roomLength / 2]) {
       shellSurfaces.push(box(roomWidth, .12, .045, trim, 0, .18, z + (z < 0 ? .09 : -.09)));
       shellSurfaces.push(box(roomWidth, .025, .045, trim, 0, 2.97, z + (z < 0 ? .09 : -.09)));
@@ -473,8 +480,8 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
         shellSurfaces.push(box(.135, .29, .055, sconce, x + (x < 0 ? .14 : -.14), 1.9, z));
       }
     }
-    const ceilingLight = new THREE.MeshBasicMaterial({ color: '#ffe7bc' });
-    const ceilingDark = mat('#0b1123', .7);
+    const ceilingLight = new THREE.MeshBasicMaterial({ color: isDark ? '#EFF5FC' : '#FFFFFF' });
+    const ceilingDark = mat(isDark ? '#0D1524' : '#CBD5E1', .7);
     for (const z of [-room.length / 3, room.length / 3]) {
       shellSurfaces.push(roundBox(roomWidth * .64, .045, .19, .02, ceilingDark, 0, 3.37, z));
       shellSurfaces.push(box(roomWidth * .61, .012, .045, ceilingLight, 0, 3.34, z));
@@ -487,15 +494,15 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     }
     shellSurfaces.push(box(roomWidth * .54, .018, .04, warmStrip, 0, 3.34, -roomLength * .25));
     box(5.9, .025, .025, blueAccent, 0, 3.12, -roomLength / 2 + .31);
-    scene.add(new THREE.HemisphereLight('#d7ddf4', '#121827', 1.25));
-    const key = new THREE.DirectionalLight('#fff0d8', 2.35); key.position.set(-3, 6, 3); scene.add(key);
-    const fill = new THREE.DirectionalLight('#8399e4', .8); fill.position.set(3, 4, -4); scene.add(fill);
+    scene.add(new THREE.HemisphereLight(isDark ? '#DCE6F2' : '#FFFFFF', isDark ? '#101A28' : '#CBD5E1', isDark ? 1.28 : 1.72));
+    const key = new THREE.DirectionalLight(isDark ? '#F1F5F9' : '#FFFFFF', isDark ? 2.2 : 1.65); key.position.set(-3, 6, 3); scene.add(key);
+    const fill = new THREE.DirectionalLight('#7898BA', isDark ? .95 : .7); fill.position.set(3, 4, -4); scene.add(fill);
     for (const z of [-room.length / 3, room.length / 3]) {
-      const pool = new THREE.PointLight('#ffd5a1', 3.4, 5.5, 2);
+      const pool = new THREE.PointLight(isDark ? '#D8E5F2' : '#FFFFFF', isDark ? 2.8 : 2.1, 6, 2);
       pool.position.set(0, 2.9, z);
       scene.add(pool);
     }
-    const screenGlow = new THREE.PointLight('#4f79ff', 3.1, 5.8, 2);
+    const screenGlow = new THREE.PointLight('#7898BA', isDark ? 2.6 : 1.2, 5.8, 2);
     screenGlow.position.set(0, 2.75, -roomLength / 2 + .75);
     scene.add(screenGlow);
 
@@ -504,14 +511,14 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     const armGeometry = new RoundedBoxGeometry(.12, .14, .53, 2, .045);
     const seatMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .82 });
     const backMaterial = mat('#ffffff', .83);
-    const armMaterial = mat('#202a43', .83);
+    const armMaterial = mat(isDark ? '#19293F' : '#CBD5E1', .8);
     const backInsetMaterial = mat('#ffffff', .91);
     const bases = new THREE.InstancedMesh(chairGeometry, seatMaterial, room.seats.length);
     const backs = new THREE.InstancedMesh(backGeometry, backMaterial, room.seats.length);
     const backInsets = new THREE.InstancedMesh(new RoundedBoxGeometry(.58, .66, .015, 2, .014), backInsetMaterial, room.seats.length);
     const arms = new THREE.InstancedMesh(armGeometry, armMaterial, room.seats.length * 2);
-    const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(.055, .1, .48, 8), mat('#63708b', .38, .7), room.seats.length);
-    const chairShadows = new THREE.InstancedMesh(new THREE.CircleGeometry(.48, 12), new THREE.MeshBasicMaterial({ color: '#040715', transparent: true, opacity: .34, depthWrite: false }), room.seats.length);
+    const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(.055, .1, .48, 8), mat(isDark ? '#7898BA' : '#94A3B8', .36, .74), room.seats.length);
+    const chairShadows = new THREE.InstancedMesh(new THREE.CircleGeometry(.48, 12), new THREE.MeshBasicMaterial({ color: isDark ? '#050A12' : '#94A8BF', transparent: true, opacity: isDark ? .36 : .22, depthWrite: false }), room.seats.length);
     const matrix = new THREE.Matrix4();
     const participantSeats = room.seats.filter(seat => seat.member);
     const coatMaterial = mat('#ffffff', .95);
@@ -527,7 +534,7 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     const participantIndex = new Map<string, number>();
     const hiddenMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
     const skinColors = ['#c98b66', '#986443', '#e0b08b', '#6f472f'];
-    const shirtColors = ['#263b5d', '#4b5278', '#28505a', '#57527a', '#3b4569', '#8994a8'];
+    const shirtColors = ['#142B4A', '#4A6D94', '#7898BA', '#334155', '#5E6B7D', '#CBD5E1'];
     room.seats.forEach((seat, i) => {
       const angle = Math.atan2(seat.facing[0], seat.facing[1]);
       const quaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), angle);
@@ -547,7 +554,7 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
       if (seat.member) {
         const personIndex = participantIndex.size;
         participantIndex.set(seat.id, personIndex);
-        const coatColor = new THREE.Color(seat.side === 'foot' ? '#676892' : shirtColors[i % shirtColors.length]);
+        const coatColor = new THREE.Color(seat.side === 'foot' ? '#142B4A' : shirtColors[i % shirtColors.length]);
         const skinColor = new THREE.Color(skinColors[i % skinColors.length]);
         const hairColor = new THREE.Color(['#211b18', '#3a2921', '#151719'][i % 3]);
         const setPart = (meshIndex: number, instanceIndex: number, position: THREE.Vector3, scale = new THREE.Vector3(1, 1, 1)) => {
@@ -597,14 +604,22 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
         const hovered = seat.id === s.hoveredId;
         const badge = labelElements.get(seat.id);
         if (badge) badge.dataset.hovered = String(hovered);
-        const color = hovered ? '#8b9fc6' : seat.id === s.selectedId ? '#a9915d' : s.recommendedIds.includes(seat.id) ? '#6bbaa9' : seat.reserved ? '#675d87' : '#35415f';
+        const color = hovered
+          ? '#7898BA'
+          : seat.id === s.selectedId
+            ? (isDark ? '#7898BA' : '#142B4A')
+            : s.recommendedIds.includes(seat.id)
+              ? '#5E82AA'
+              : seat.reserved
+                ? '#3E6089'
+                : (isDark ? '#253752' : '#CBD5E1');
         bases.setColorAt(i, new THREE.Color(color));
-        backs.setColorAt(i, new THREE.Color(hovered ? '#516a91' : '#202a43'));
-        backInsets.setColorAt(i, new THREE.Color(hovered ? '#748ab4' : '#303d60'));
+        backs.setColorAt(i, new THREE.Color(hovered ? (isDark ? '#4A6D94' : '#7898BA') : (isDark ? '#152234' : '#FFFFFF')));
+        backInsets.setColorAt(i, new THREE.Color(hovered ? '#9EB8D4' : (isDark ? '#1E304A' : '#E2E8F0')));
         const personIndex = participantIndex.get(seat.id);
         if (personIndex !== undefined) {
-          const coat = new THREE.Color(seat.side === 'foot' ? '#676892' : shirtColors[i % shirtColors.length]);
-          if (hovered) coat.lerp(new THREE.Color('#a6b8dc'), .42);
+          const coat = new THREE.Color(seat.side === 'foot' ? '#142B4A' : shirtColors[i % shirtColors.length]);
+          if (hovered) coat.lerp(new THREE.Color('#9EB8D4'), .32);
           torsos.setColorAt(personIndex, coat);
           sleeves.setColorAt(personIndex * 2, coat);
           sleeves.setColorAt(personIndex * 2 + 1, coat);

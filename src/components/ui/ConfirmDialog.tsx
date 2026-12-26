@@ -212,7 +212,7 @@ function ConfirmDialog({
                   type="button"
                   onClick={onConfirm}
                   whileTap={pressTap}
-                  className="w-full py-3 rounded-2xl text-[13px] font-semibold"
+                  className="w-full py-3 rounded-full text-[13px] font-semibold cursor-pointer"
                   style={{ background: confirmBg, color: confirmColor }}
                 >
                   {options.confirmLabel || 'Confirm'}
@@ -222,7 +222,7 @@ function ConfirmDialog({
                   type="button"
                   onClick={onCancel}
                   whileTap={pressTap}
-                  className="w-full py-3 rounded-2xl text-[13px] font-semibold"
+                  className="w-full py-3 rounded-full text-[13px] font-semibold cursor-pointer"
                   style={{
                     background: 'var(--hover)',
                     color: 'var(--text-secondary)',

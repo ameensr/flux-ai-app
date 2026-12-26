@@ -1,5 +1,5 @@
 // src/modules/ProjectHub/components/ProjectStatsCards.tsx
-// Premium statistics cards for Project Hub with light/dark mode support
+// Creative Cinematic Fintech statistics cards for Project Hub with light/dark mode support
 
 import React from 'react'
 import { motion } from 'framer-motion'
@@ -19,34 +19,30 @@ export function ProjectStatsCards({ stats }: ProjectStatsCardsProps) {
       label: 'Total Projects',
       value: stats.total_projects,
       icon: FolderKanban,
-      gradient: 'from-blue-500 to-cyan-500',
-      bgColor: isDark ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.08)',
-      iconColor: '#3b82f6'
+      bgColor: isDark ? 'rgba(120, 152, 186, 0.14)' : 'rgba(20, 43, 74, 0.08)',
+      iconColor: isDark ? '#9EB8D4' : '#142B4A',
     },
     {
       label: 'Active Projects',
       value: stats.active_projects,
       icon: FolderOpen,
-      gradient: 'from-green-500 to-emerald-500',
-      bgColor: isDark ? 'rgba(34, 197, 94, 0.1)' : 'rgba(34, 197, 94, 0.08)',
-      iconColor: '#22c55e'
+      bgColor: isDark ? 'rgba(78, 173, 135, 0.14)' : 'rgba(47, 122, 93, 0.09)',
+      iconColor: isDark ? '#4EAD87' : '#2F7A5D',
     },
     {
       label: 'Completed',
       value: stats.completed_projects,
       icon: CheckCircle2,
-      gradient: 'from-purple-500 to-pink-500',
-      bgColor: isDark ? 'rgba(168, 85, 247, 0.1)' : 'rgba(168, 85, 247, 0.08)',
-      iconColor: '#a855f7'
+      bgColor: isDark ? 'rgba(120, 152, 186, 0.14)' : 'rgba(120, 152, 186, 0.14)',
+      iconColor: isDark ? '#7898BA' : '#537396',
     },
     {
       label: 'Team Members',
       value: stats.total_members,
       icon: Users,
-      gradient: 'from-orange-500 to-red-500',
-      bgColor: isDark ? 'rgba(249, 115, 22, 0.1)' : 'rgba(249, 115, 22, 0.08)',
-      iconColor: '#f97316'
-    }
+      bgColor: isDark ? 'rgba(223, 170, 82, 0.14)' : 'rgba(198, 138, 50, 0.10)',
+      iconColor: isDark ? '#DFAA52' : '#B57B24',
+    },
   ]
 
   return (
@@ -56,29 +52,21 @@ export function ProjectStatsCards({ stats }: ProjectStatsCardsProps) {
         return (
           <motion.div
             key={idx}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.05, duration: 0.25 }}
-            className="group relative overflow-hidden rounded-2xl p-4 transition-all hover:scale-[1.02] border border-[var(--border)] bg-[var(--surface-secondary)]/50 hover:bg-[var(--surface-secondary)]/90 hover:border-accent-gold/25 hover:shadow-lg"
+            className="glass-panel group relative overflow-hidden rounded-[22px] p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg"
           >
-            {/* Background gradient effect */}
-            <div
-              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-              style={{
-                background: `linear-gradient(135deg, ${card.bgColor} 0%, transparent 100%)`
-              }}
-            />
-
             <div className="relative flex items-start justify-between">
               <div className="flex-1">
                 <p
-                  className="text-[9px] uppercase font-bold tracking-widest mb-2"
+                  className="text-[11px] font-semibold uppercase tracking-wider mb-2"
                   style={{ color: 'var(--text-muted)' }}
                 >
                   {card.label}
                 </p>
                 <p
-                  className="text-2xl font-black"
+                  className="text-3xl font-bold tracking-tight tabular-nums"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {card.value}
@@ -86,22 +74,15 @@ export function ProjectStatsCards({ stats }: ProjectStatsCardsProps) {
               </div>
 
               <div
-                className="w-11 h-11 rounded-xl flex items-center justify-center shadow-lg"
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
                 style={{
-                  background: card.bgColor
+                  background: card.bgColor,
+                  border: '1px solid var(--border)',
                 }}
               >
                 <Icon className="w-5 h-5" style={{ color: card.iconColor }} />
               </div>
             </div>
-
-            {/* Bottom accent line */}
-            <div
-              className="absolute bottom-0 left-0 right-0 h-1 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300"
-              style={{
-                background: `linear-gradient(90deg, ${card.iconColor} 0%, transparent 100%)`
-              }}
-            />
           </motion.div>
         )
       })}

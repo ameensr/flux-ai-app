@@ -65,7 +65,7 @@ export const ProfileCard: React.FC = () => {
       {/* Subtle gradient accent at top */}
       <div
         className="absolute top-0 left-0 right-0 h-1 rounded-t-xl"
-        style={{ background: 'linear-gradient(90deg, var(--accent), rgba(99,102,241,0.3))' }}
+        style={{ background: 'linear-gradient(90deg, #142B4A, #7898BA)' }}
       />
 
       {/* Header */}
@@ -107,9 +107,9 @@ export const ProfileCard: React.FC = () => {
         <div
           className="w-16 h-16 rounded-full flex items-center justify-center text-lg font-bold mb-3"
           style={{
-            background: 'linear-gradient(135deg, var(--accent), rgba(99,102,241,0.6))',
+            background: 'linear-gradient(135deg, #142B4A 0%, #4A6D94 55%, #7898BA 100%)',
             color: '#ffffff',
-            boxShadow: '0 4px 20px rgba(99,102,241,0.25)',
+            boxShadow: '0 8px 24px rgba(20, 43, 74, 0.25)',
           }}
         >
           {initials}

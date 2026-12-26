@@ -5,8 +5,10 @@ import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Star, TrendingUp, CheckCircle, Target } from 'lucide-react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { useTheme } from '@/context/ThemeContext'
 import type { QAReportForm } from '../types'
 import { getQualityScoreComponents } from '../utils/qualityCalculator'
+import { ClassicArcGauge, classicColor, classicSubPanelClass } from './report-preview/chartTheme'
 
 interface ExecutiveQualityScoreModalProps {
   isOpen: boolean
@@ -23,8 +25,8 @@ const COMPONENT_ICONS = {
 } as const
 
 const COMPONENT_COLORS = {
-  passRate: '#10b981',
-  defectClosure: '#d4af37',
+  passRate: '#7C8B5C',
+  defectClosure: '#D47A5B',
 } as const
 
 export function ExecutiveQualityScoreModal({
@@ -36,6 +38,8 @@ export function ExecutiveQualityScoreModal({
   color
 }: ExecutiveQualityScoreModalProps) {
   useBodyScrollLock(isOpen)
+  const { isDark } = useTheme()
+  const chartTheme = isDark ? ('dark' as const) : ('light' as const)
 
   const components = getQualityScoreComponents(data)
 
@@ -114,18 +118,33 @@ export function ExecutiveQualityScoreModal({
 
                   <div className="p-5">
                     <motion.div
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.25 }}
+                      transition={{ delay: 0.2 }}
                       className="mb-5"
                     >
-                      <div className="bg-gradient-to-br from-accent/10 via-green-500/10 to-accent/5 rounded-xl p-6 border border-accent/20 text-center">
-                        <div className="text-xs text-text-muted mb-1 uppercase tracking-widest font-bold">Overall Quality Score</div>
-                        <div className={`text-6xl font-black mb-2 ${getScoreColorClass(score)}`}>
-                          {score}
-                        </div>
-                        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-bold ${color}`}>
-                          <Star className="w-4 h-4" />
+                      <div className={`p-5 flex flex-col items-center text-center ${classicSubPanelClass(chartTheme)}`}>
+                        <div className="text-[11px] text-text-muted mb-2 uppercase tracking-wider font-semibold">Overall Quality Score</div>
+                        <ClassicArcGauge
+                          value={score}
+                          max={100}
+                          centerLabel={score}
+                          centerSublabel={label}
+                          color={
+                            score >= 90
+                              ? isDark ? '#DDF53A' : '#7C8B5C'
+                              : score >= 75
+                                ? classicColor('emerald', chartTheme)
+                                : score >= 60
+                                  ? classicColor('amber', chartTheme)
+                                  : classicColor('rose', chartTheme)
+                          }
+                          theme={chartTheme}
+                          size={168}
+                          strokeWidth={14}
+                        />
+                        <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mt-2 ${color}`}>
+                          <Star className="w-3.5 h-3.5" />
                           {label}
                         </div>
                       </div>
@@ -176,7 +195,7 @@ export function ExecutiveQualityScoreModal({
                                 </div>
                               </div>
 
-                              <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
+                              <div className={`w-full h-2 rounded-full overflow-hidden ${isDark ? 'bg-white/[0.07]' : 'bg-slate-200'}`}>
                                 <motion.div
                                   initial={{ width: 0 }}
                                   animate={{ width: `${component.value}%` }}

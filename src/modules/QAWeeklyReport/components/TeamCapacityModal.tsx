@@ -14,7 +14,7 @@ import {
 } from '../types/teamCapacity'
 import { useTheme } from '@/context/ThemeContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
-import { PremiumTooltip, glowStyle } from './report-preview/chartTheme'
+import { PremiumTooltip, classicSubPanelClass, ClassicCardHeader, ClassicTabularLegend } from './report-preview/chartTheme'
 
 interface TeamCapacityModalProps {
   isOpen: boolean
@@ -62,14 +62,14 @@ export function TeamCapacityModal({
     {
       label: 'Total Available',
       value: totalAvailableHours,
-      color: '#10b981',
+      color: isDark ? '#9EB078' : '#7C8B5C',
       icon: CheckCircle,
       detail: 'Sum of Available hours from Excel',
     },
     {
       label: 'Total Leave',
       value: totalLeaveHours,
-      color: '#eab308',
+      color: isDark ? '#E48E70' : '#D47A5B',
       icon: Clock,
       detail: 'Sum of Leave hours from Excel',
     },
@@ -179,38 +179,52 @@ export function TeamCapacityModal({
                       <motion.div
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.3 }}
-                        className="bg-surface-elevated/50 backdrop-blur-sm rounded-xl p-6 border border-border/30"
+                        transition={{ delay: 0.25 }}
+                        className={`p-6 ${classicSubPanelClass(chartTheme)}`}
                       >
-                        <h3 className="text-lg font-semibold text-text-primary mb-4">Distribution Chart</h3>
-                        <ResponsiveContainer width="100%" height={280}>
-                          <PieChart>
-                            <Pie
-                              data={pieData}
-                              cx="50%"
-                              cy="50%"
-                              innerRadius={60}
-                              outerRadius={90}
-                              paddingAngle={pieData.length > 1 ? 3 : 0}
-                              cornerRadius={6}
-                              stroke="none"
-                              dataKey="value"
-                              animationBegin={100}
-                              animationDuration={800}
-                            >
-                              {pieData.map((entry, idx) => (
-                                <Cell key={idx} fill={entry.hex} style={glowStyle(entry.hex, chartTheme)} />
-                              ))}
-                            </Pie>
-                            <Tooltip content={<PremiumTooltip theme={chartTheme} />} />
-                          </PieChart>
-                        </ResponsiveContainer>
-                        <div className="text-center mt-2">
-                          <div className="text-3xl font-bold text-text-primary tabular-nums">
-                            {Number(hoursTotal.toFixed(1))}h
+                        <ClassicCardHeader eyebrow="Statistics" title="Distribution Chart" theme={chartTheme} />
+                        <div className="relative h-56 flex items-center justify-center">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie
+                                data={pieData}
+                                cx="50%"
+                                cy="50%"
+                                innerRadius={58}
+                                outerRadius={84}
+                                paddingAngle={pieData.length > 1 ? 4 : 0}
+                                cornerRadius={6}
+                                stroke="none"
+                                dataKey="value"
+                                animationBegin={80}
+                                animationDuration={800}
+                              >
+                                {pieData.map((entry, idx) => (
+                                  <Cell key={idx} fill={entry.hex} />
+                                ))}
+                              </Pie>
+                              <Tooltip content={<PremiumTooltip theme={chartTheme} />} />
+                            </PieChart>
+                          </ResponsiveContainer>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <div className={`text-2xl font-extrabold tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                              {Number(hoursTotal.toFixed(1))}h
+                            </div>
+                            <div className={`text-[11px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>
+                              {totalMembers} members
+                            </div>
                           </div>
-                          <div className="text-sm text-text-muted">Available + Leave Hours</div>
-                          <div className="text-xs text-text-muted mt-1">{totalMembers} team members</div>
+                        </div>
+                        <div className="mt-3">
+                          <ClassicTabularLegend
+                            theme={chartTheme}
+                            items={breakdownRows.map(r => ({
+                              label: r.label,
+                              value: `${r.value}h`,
+                              percent: hoursTotal > 0 ? (r.value / hoursTotal) * 100 : 0,
+                              color: r.color,
+                            }))}
+                          />
                         </div>
                       </motion.div>
 

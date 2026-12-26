@@ -29,15 +29,15 @@ export function AIRestrictedModal() {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-2xl border p-6 shadow-xl"
+        className="w-full max-w-sm rounded-3xl border p-6 shadow-2xl"
         style={{
-          backgroundColor: 'var(--surface-elevated)',
+          backgroundColor: 'var(--modal-bg)',
           borderColor: 'var(--border)',
         }}
       >
         <div className="flex flex-col items-center text-center gap-3">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-red-500/10 border border-red-500/20">
-            <Lock className="w-5 h-5 text-red-400" />
+          <div className="w-12 h-12 rounded-full flex items-center justify-center bg-red-500/10 border border-red-500/20">
+            <Lock className="w-5 h-5 text-red-500 dark:text-red-400" />
           </div>
           <h3
             id="ai-restricted-title"
@@ -52,7 +52,7 @@ export function AIRestrictedModal() {
           <button
             type="button"
             onClick={close}
-            className="mt-2 w-full px-4 py-2.5 rounded-xl bg-accent-gold text-background text-sm font-bold hover:opacity-90 transition-opacity"
+            className="mt-2 w-full px-4 py-2.5 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer"
           >
             OK
           </button>

@@ -239,43 +239,43 @@ export const SmoothDotCursor: React.FC<SmoothDotCursorProps> = ({ enabled, theme
         }
 
         .qaly-smooth-dot-cursor.theme-dark .qaly-cursor-aura {
-          background: radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, rgba(37, 99, 235, 0.28) 42%, transparent 70%);
+          background: radial-gradient(circle, rgba(221, 245, 58, 0.52) 0%, rgba(158, 176, 120, 0.24) 45%, transparent 70%);
           filter: blur(1.5px);
         }
 
         .qaly-smooth-dot-cursor.theme-dark .qaly-cursor-dot {
-          background: radial-gradient(circle at 35% 35%, #60a5fa 0%, #2563eb 65%, #1d4ed8 100%);
+          background: radial-gradient(circle at 35% 35%, #f4ff8c 0%, #DDF53A 62%, #b2cf1c 100%);
           box-shadow:
-            0 0 6px 1.5px rgba(56, 189, 248, 0.7),
-            0 0 16px 3px rgba(37, 99, 235, 0.45),
-            0 2px 6px rgba(0, 0, 0, 0.7);
+            0 0 6px 1.5px rgba(221, 245, 58, 0.78),
+            0 0 16px 3px rgba(186, 214, 38, 0.42),
+            0 2px 6px rgba(0, 0, 0, 0.75);
         }
 
         .qaly-smooth-dot-cursor.theme-dark[data-moving="true"] .qaly-cursor-dot {
           box-shadow:
-            0 0 10px 2.5px rgba(96, 165, 250, 0.95),
-            0 0 24px 6px rgba(37, 99, 235, 0.7),
+            0 0 10px 2.5px rgba(221, 245, 58, 0.95),
+            0 0 24px 6px rgba(186, 214, 38, 0.62),
             0 3px 10px rgba(0, 0, 0, 0.85);
         }
 
         .qaly-smooth-dot-cursor.theme-light .qaly-cursor-aura {
-          background: radial-gradient(circle, rgba(37, 99, 235, 0.42) 0%, rgba(30, 64, 175, 0.18) 45%, transparent 70%);
+          background: radial-gradient(circle, rgba(221, 245, 58, 0.62) 0%, rgba(124, 139, 92, 0.22) 48%, transparent 72%);
           filter: blur(1.5px);
         }
 
         .qaly-smooth-dot-cursor.theme-light .qaly-cursor-dot {
-          background: radial-gradient(circle at 35% 35%, #38bdf8 0%, #2563eb 70%, #1e40af 100%);
+          background: radial-gradient(circle at 35% 35%, #eaff66 0%, #DDF53A 62%, #8ea816 100%);
           box-shadow:
-            0 0 0 1.2px rgba(255, 255, 255, 0.95),
-            0 2px 7px rgba(30, 64, 175, 0.35),
-            0 0 12px rgba(56, 189, 248, 0.3);
+            0 0 0 1.25px rgba(17, 17, 17, 0.72),
+            0 2px 8px rgba(110, 128, 30, 0.35),
+            0 0 14px rgba(221, 245, 58, 0.65);
         }
 
         .qaly-smooth-dot-cursor.theme-light[data-moving="true"] .qaly-cursor-dot {
           box-shadow:
-            0 0 0 1.5px rgba(255, 255, 255, 1),
-            0 4px 14px rgba(30, 64, 175, 0.45),
-            0 0 18px rgba(37, 99, 235, 0.55);
+            0 0 0 1.5px rgba(17, 17, 17, 0.85),
+            0 4px 14px rgba(110, 128, 30, 0.45),
+            0 0 20px rgba(221, 245, 58, 0.85);
         }
 
         .qaly-cursor-dot {

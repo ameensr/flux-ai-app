@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useQAReportStore } from '../store'
 import { usePermissions } from '@/hooks/usePermissions'
+import { useTheme } from '@/context/ThemeContext'
 import { Trash2, ExternalLink, Search, Copy, Pencil } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { toast } from '@/hooks/use-toast'
@@ -13,11 +14,14 @@ import { SaveReportNameModal, type SaveReportConfirmPayload } from './SaveReport
 interface PieSlice { label: string; value: number; color: string; hex: string }
 
 function PieChart({ slices }: { slices: PieSlice[] }) {
+  const { isDark } = useTheme()
   const total = slices.reduce((s, x) => s + x.value, 0)
   if (total === 0) {
     return (
       <div className="flex items-center justify-center w-full h-full">
-        <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="18" />
+        <svg viewBox="0 0 100 100" className="w-32 h-32">
+          <circle cx="50" cy="50" r="36" fill="none" stroke={isDark ? 'rgba(120,152,186,0.16)' : '#E5EAF0'} strokeWidth="14" />
+        </svg>
       </div>
     )
   }
@@ -37,12 +41,11 @@ function PieChart({ slices }: { slices: PieSlice[] }) {
     const x2 = cx + r * Math.cos(a2)
     const y2 = cy + r * Math.sin(a2)
     const large = deg > 180 ? 1 : 0
-    // midpoint for tooltip
     const midA = ((start + deg / 2) * Math.PI) / 180
     const tx = cx + (r * 0.65) * Math.cos(midA)
     const ty = cy + (r * 0.65) * Math.sin(midA)
     const isHovered = hovered === i
-    const scale = isHovered ? 1.06 : 1
+    const scale = isHovered ? 1.05 : 1
     return (
       <g key={slice.label}
         style={{ transformOrigin: '50px 50px', transform: `scale(${scale})`, transition: 'transform 0.2s' }}
@@ -52,12 +55,12 @@ function PieChart({ slices }: { slices: PieSlice[] }) {
         <path
           d={`M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2} Z`}
           fill={slice.hex}
-          opacity={hovered !== null && !isHovered ? 0.45 : 0.9}
+          opacity={hovered !== null && !isHovered ? 0.45 : 0.94}
           style={{ transition: 'opacity 0.2s' }}
         />
         {isHovered && (
           <text x={tx} y={ty} textAnchor="middle" dominantBaseline="middle"
-            fontSize="6" fontWeight="bold" fill="white" style={{ pointerEvents: 'none' }}>
+            fontSize="6" fontWeight="bold" fill="#FFFFFF" style={{ pointerEvents: 'none' }}>
             {Math.round((slice.value / total) * 100)}%
           </text>
         )}
@@ -66,21 +69,24 @@ function PieChart({ slices }: { slices: PieSlice[] }) {
   })
 
   const active = hovered !== null ? slices[hovered] : null
+  const centerFill = isDark ? '#101A28' : '#FFFFFF'
+  const textFill = isDark ? '#F1F5F9' : '#111827'
+  const mutedFill = isDark ? '#9CB0C9' : '#7B8492'
 
   return (
     <div className="relative flex items-center justify-center">
-      <svg viewBox="0 0 100 100" className="w-36 h-36 drop-shadow-lg">
+      <svg viewBox="0 0 100 100" className="w-36 h-36">
         {paths}
-        <circle cx="50" cy="50" r="18" fill="rgba(15,15,20,0.85)" />
+        <circle cx="50" cy="50" r="20" fill={centerFill} />
         {active ? (
           <>
-            <text x="50" y="47" textAnchor="middle" fontSize="8" fontWeight="bold" fill="white">{active.value}</text>
-            <text x="50" y="56" textAnchor="middle" fontSize="4.5" fill="rgba(255,255,255,0.55)">{active.label.split(' ')[0]}</text>
+            <text x="50" y="47" textAnchor="middle" fontSize="8" fontWeight="bold" fill={textFill}>{active.value}</text>
+            <text x="50" y="56" textAnchor="middle" fontSize="4.5" fill={mutedFill}>{active.label.split(' ')[0]}</text>
           </>
         ) : (
           <>
-            <text x="50" y="47" textAnchor="middle" fontSize="9" fontWeight="bold" fill="white">{total}</text>
-            <text x="50" y="56" textAnchor="middle" fontSize="4.5" fill="rgba(255,255,255,0.5)">Total</text>
+            <text x="50" y="47" textAnchor="middle" fontSize="9" fontWeight="bold" fill={textFill}>{total}</text>
+            <text x="50" y="56" textAnchor="middle" fontSize="4.5" fill={mutedFill}>Total</text>
           </>
         )}
       </svg>
@@ -92,25 +98,26 @@ function PieChart({ slices }: { slices: PieSlice[] }) {
 
 export const DashboardWidgets: React.FC = () => {
   const { form } = useQAReportStore()
+  const { isDark } = useTheme()
   const { defectsLastWeek: d, releaseItems } = form
   const total = d.reported || 1
   const closedPct = Math.round((d.closed / total) * 100)
   const passCount = releaseItems.filter(i => isPassStatus(i.status)).length
 
   const slices: PieSlice[] = [
-    { label: 'Support Tickets', value: form.supportEmails, color: 'bg-blue-400', hex: '#60a5fa' },
-    { label: 'New Features', value: form.newFeatures, color: 'bg-yellow-400', hex: '#facc15' },
-    { label: 'Code Fixes', value: form.codeFixes, color: 'bg-purple-400', hex: '#c084fc' },
-    { label: 'Reported', value: d.reported, color: 'bg-red-400', hex: '#f87171' },
-    { label: 'Open Defects', value: d.open, color: 'bg-orange-400', hex: '#fb923c' },
-    { label: 'Closed Defects', value: d.closed, color: 'bg-green-400', hex: '#4ade80' },
+    { label: 'Support Tickets', value: form.supportEmails, color: 'bg-[#142B4A] dark:bg-[#7898BA]', hex: isDark ? '#7898BA' : '#142B4A' },
+    { label: 'New Features', value: form.newFeatures, color: 'bg-[#7898BA]', hex: isDark ? '#9EB8D4' : '#7898BA' },
+    { label: 'Code Fixes', value: form.codeFixes, color: 'bg-[#5E82AA]', hex: '#5E82AA' },
+    { label: 'Reported', value: d.reported, color: 'bg-[#C85A5A]', hex: isDark ? '#DC7373' : '#C85A5A' },
+    { label: 'Open Defects', value: d.open, color: 'bg-[#D4953A]', hex: isDark ? '#DFAA52' : '#D4953A' },
+    { label: 'Closed Defects', value: d.closed, color: 'bg-[#2F7A5D] dark:bg-[#4EAD87]', hex: isDark ? '#4EAD87' : '#2F7A5D' },
   ]
 
   return (
     <GlassCard hoverEffect={false} className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <span className="label-xs">Weekly Metrics</span>
-        <span className="text-[11px] font-bold text-green-400">{closedPct}% closure rate</span>
+        <span className="text-[11px] font-bold text-[#2F7A5D] dark:text-[#4EAD87]">{closedPct}% closure rate</span>
       </div>
 
       <div className="flex items-center gap-4">
@@ -119,23 +126,23 @@ export const DashboardWidgets: React.FC = () => {
           {slices.map(s => (
             <div key={s.label} className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className={cn('w-2 h-2 rounded-full shrink-0', s.color)} />
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.hex }} />
                 <span className="text-[11px] text-text-muted truncate">{s.label}</span>
               </div>
-              <span className="text-xs font-bold text-white shrink-0">{s.value}</span>
+              <span className="text-xs font-bold text-text-primary shrink-0">{s.value}</span>
             </div>
           ))}
         </div>
       </div>
 
       {releaseItems.length > 0 && (
-        <div className="pt-2 border-t border-white/10">
+        <div className="pt-2 border-t border-border">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[11px] text-text-muted">Release Pass Rate</span>
-            <span className="text-sm font-bold text-green-400">{passCount}/{releaseItems.length}</span>
+            <span className="text-sm font-bold text-[#2F7A5D] dark:text-[#4EAD87]">{passCount}/{releaseItems.length}</span>
           </div>
-          <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-            <div className="h-full bg-green-400 rounded-full transition-all duration-700"
+          <div className="h-2 bg-surface-secondary rounded-full overflow-hidden">
+            <div className="h-full bg-[#2F7A5D] dark:bg-[#4EAD87] rounded-full transition-all duration-700"
               style={{ width: `${releaseItems.length ? Math.round((passCount / releaseItems.length) * 100) : 0}%` }} />
           </div>
         </div>
@@ -162,19 +169,19 @@ export const DefectChart: React.FC = () => {
     <GlassCard hoverEffect={false} className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <span className="label-xs">Defect Distribution</span>
-        <div className="flex items-center gap-3 text-[10px]">
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-accent-gold inline-block" /> Last Wk</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-blue-400 inline-block" /> MTD</span>
+        <div className="flex items-center gap-3 text-[10px] text-text-secondary">
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#142B4A] dark:bg-[#7898BA] inline-block" /> Last Wk</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#7898BA] dark:bg-[#9EB8D4]/60 inline-block" /> MTD</span>
         </div>
       </div>
       <div className="flex items-end gap-4 h-28">
         {bars.map(b => (
-          <div key={b.label} className="flex-1 flex flex-col items-center gap-1">
-            <div className="w-full flex items-end gap-1 h-20">
-              <div className="flex-1 bg-accent-gold/70 rounded-t-sm transition-all duration-700" style={{ height: `${(b.lw / maxVal) * 100}%` }} />
-              <div className="flex-1 bg-blue-400/70 rounded-t-sm transition-all duration-700" style={{ height: `${(b.mtd / maxVal) * 100}%` }} />
+          <div key={b.label} className="flex-1 flex flex-col items-center gap-1.5">
+            <div className="w-full flex items-end gap-1.5 h-20">
+              <div className="flex-1 bg-[#142B4A] dark:bg-[#7898BA] rounded-full transition-all duration-700" style={{ height: `${Math.max(6, (b.lw / maxVal) * 100)}%` }} />
+              <div className="flex-1 bg-[#D8E2EE] dark:bg-white/15 rounded-full transition-all duration-700" style={{ height: `${Math.max(6, (b.mtd / maxVal) * 100)}%` }} />
             </div>
-            <span className="text-[10px] text-text-muted">{b.label}</span>
+            <span className="text-[10px] font-medium text-text-muted">{b.label}</span>
           </div>
         ))}
       </div>

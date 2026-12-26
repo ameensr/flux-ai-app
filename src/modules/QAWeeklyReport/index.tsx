@@ -756,9 +756,10 @@ export const QAWeeklyReport: React.FC = () => {
       const currentSnapshot = createFormSnapshot(form)
       const matchedReport = reports.find(r => createFormSnapshot(r.form) === currentSnapshot)
       const reportId = matchedReport?.id ?? ''
-      // `launch=1` tells the new tab to play creative loading animation before revealing the dashboard
+      // `launch=1` tells the new tab to play launch experience (if enabled for this project) before revealing the dashboard
       const params = new URLSearchParams()
       if (reportId) params.set('reportId', reportId)
+      if (form.projectId) params.set('projectId', form.projectId)
       params.set('launch', '1')
       const url = `${window.location.origin}${ROUTES.reportPreview}?${params.toString()}`
 

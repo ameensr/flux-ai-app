@@ -1,13 +1,20 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { DotMatrixLaunchLoader } from './DotMatrixLaunchLoader'
 import { CinematicBoardroomIntro } from '@/components/CinematicBoardroomIntro'
 import type { ReportHeroScreenData } from '@/components/CinematicBoardroomIntro/reportHeroScreen'
+import {
+  DEFAULT_BOARDROOM_ANIMATION_ENABLED,
+  fetchProjectBoardroomConfig,
+  getCachedBoardroomAnimationEnabled,
+} from '@/modules/ProjectHub/projectConfig'
 
 const ENABLE_DOT_MATRIX_LAUNCH = false
 
 interface DashboardLaunchOverlayProps {
   open: boolean
+  projectId?: string
+  projectConfigPending?: boolean
   projectName?: string
   seniorName?: string
   meetingWith?: string
@@ -23,6 +30,8 @@ interface DashboardLaunchOverlayProps {
 
 export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
   open,
+  projectId,
+  projectConfigPending = false,
   projectName,
   seniorName,
   meetingWith,
@@ -38,9 +47,60 @@ export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
   const [dotMatrixDone, setDotMatrixDone] = useState(false)
   const [finishing, setFinishing] = useState(false)
 
+  // Determine initial configuration synchronously if cached or if no project lookup is required
+  const [configState, setConfigState] = useState<'checking' | 'enabled' | 'disabled'>(() => {
+    if (projectConfigPending) return 'checking'
+    if (!projectId && !projectName) return DEFAULT_BOARDROOM_ANIMATION_ENABLED ? 'enabled' : 'disabled'
+    const cached = getCachedBoardroomAnimationEnabled({ projectId, projectName })
+    if (cached === undefined) return 'checking'
+    return cached ? 'enabled' : 'disabled'
+  })
+
+  const skippedRef = useRef(false)
+
   useEffect(() => {
-    if (open) setDotMatrixDone(false)
+    if (open) {
+      setDotMatrixDone(false)
+      skippedRef.current = false
+    }
   }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    if (projectConfigPending) {
+      setConfigState('checking')
+      return
+    }
+    if (!projectId && !projectName) {
+      setConfigState(DEFAULT_BOARDROOM_ANIMATION_ENABLED ? 'enabled' : 'disabled')
+      return
+    }
+
+    let cancelled = false
+    const cached = getCachedBoardroomAnimationEnabled({ projectId, projectName })
+    if (cached !== undefined) {
+      setConfigState(cached ? 'enabled' : 'disabled')
+    } else {
+      setConfigState('checking')
+    }
+
+    fetchProjectBoardroomConfig({ projectId, projectName }).then(enabled => {
+      if (cancelled) return
+      setConfigState(enabled ? 'enabled' : 'disabled')
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [open, projectConfigPending, projectId, projectName])
+
+  // When Boardroom Animation is disabled for this project, skip immediately without mounting Boardroom
+  useEffect(() => {
+    if (open && configState === 'disabled' && !skippedRef.current) {
+      skippedRef.current = true
+      onComplete()
+    }
+  }, [open, configState, onComplete])
 
   useEffect(() => {
     if (open || !finishing) return
@@ -48,7 +108,8 @@ export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
     return () => window.clearTimeout(timer)
   }, [open, finishing])
 
-  const overlayVisible = open || finishing
+  const shouldShowOverlay = (open && configState !== 'disabled') || finishing
+  const shouldRenderBoardroom = open && configState === 'enabled'
   const title = projectName || 'Executive Briefing'
   const subtitle = weekStart && weekEnd
     ? `QA Report Sprint: ${weekStart} – ${weekEnd}`
@@ -61,11 +122,11 @@ export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
   return (
     <>
       {/* Keep the dashboard mounted while the boardroom covers it. */}
-      <div aria-hidden={overlayVisible} inert={overlayVisible}>{children}</div>
-      {overlayVisible && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000000, overflow: 'hidden', isolation: 'isolate', background: '#080b16', opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none', transition: 'opacity 580ms cubic-bezier(0.22, 1, 0.36, 1)' }}>
+      <div aria-hidden={shouldShowOverlay} inert={shouldShowOverlay}>{children}</div>
+      {shouldShowOverlay && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000000, overflow: 'hidden', isolation: 'isolate', background: 'var(--bg, #090F18)', opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none', transition: 'opacity 580ms cubic-bezier(0.22, 1, 0.36, 1)' }}>
           <AnimatePresence>
-            {open && ENABLE_DOT_MATRIX_LAUNCH && !dotMatrixDone && (
+            {shouldRenderBoardroom && ENABLE_DOT_MATRIX_LAUNCH && !dotMatrixDone && (
               <DotMatrixLaunchLoader
                 open={!dotMatrixDone}
                 onComplete={() => setDotMatrixDone(true)}
@@ -75,7 +136,7 @@ export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
               />
             )}
           </AnimatePresence>
-          {open && (!ENABLE_DOT_MATRIX_LAUNCH || dotMatrixDone) && (
+          {shouldRenderBoardroom && (!ENABLE_DOT_MATRIX_LAUNCH || dotMatrixDone) && (
             <CinematicBoardroomIntro
               projectName={projectName}
               seniorPersonName={seniorName}

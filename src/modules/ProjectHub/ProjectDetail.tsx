@@ -21,6 +21,7 @@ import { EditProjectModal } from './components/EditProjectModal'
 import { DeleteProjectModal } from './components/DeleteProjectModal'
 import { OpenProjectConfigModal } from './components/OpenProjectConfigModal'
 import { OpenProjectPanel } from './components/OpenProjectPanel'
+import { ProjectConfigurationPanel } from './components/ProjectConfigurationPanel'
 import { QubePageLoader } from '@/components/ui/QubeLoader'
 
 export function ProjectDetail() {
@@ -404,6 +405,14 @@ export function ProjectDetail() {
       <OpenProjectPanel
         project={project}
         onConfigureClick={() => setShowOpenProjectConfig(true)}
+      />
+
+      {/* Project-Level Configuration (Boardroom Animation toggle, etc.) */}
+      <ProjectConfigurationPanel
+        project={project}
+        onProjectUpdated={(updated) =>
+          setProject(prev => (prev ? { ...prev, ...updated, metadata: updated.metadata } : prev))
+        }
       />
 
       {/* Project Data Archive section */}

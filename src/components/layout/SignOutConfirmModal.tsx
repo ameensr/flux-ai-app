@@ -197,7 +197,7 @@ export function SignOutConfirmModal({
                   disabled={signingOut}
                   whileHover={signingOut ? undefined : { scale: 1.015 }}
                   whileTap={signingOut ? undefined : { scale: 0.985 }}
-                  className="w-full py-3 rounded-2xl text-[13px] font-semibold tracking-wide transition-opacity disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-full text-[13px] font-semibold tracking-wide transition-opacity disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
                   style={{
                     background: 'linear-gradient(135deg, #ef4444, #dc2626)',
                     color: '#fff',
@@ -215,7 +215,7 @@ export function SignOutConfirmModal({
                   disabled={signingOut}
                   whileHover={signingOut ? undefined : { scale: 1.015 }}
                   whileTap={signingOut ? undefined : { scale: 0.985 }}
-                  className="w-full py-3 rounded-2xl text-[13px] font-semibold tracking-wide transition-all disabled:opacity-50"
+                  className="w-full py-3 rounded-full text-[13px] font-semibold tracking-wide transition-all disabled:opacity-50 cursor-pointer"
                   style={{
                     background: 'var(--hover)',
                     color: 'var(--text-secondary)',

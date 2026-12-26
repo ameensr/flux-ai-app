@@ -22,7 +22,7 @@ export const AICopilot = () => {
           whileTap={{ scale: 0.96 }}
           aria-label={isOpen ? 'Close QA Pilot' : 'Open QA Pilot'}
           aria-expanded={isOpen}
-          className="group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-xl transition-[background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2"
+          className="group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-xl transition-[background-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] focus-visible:ring-offset-2"
           style={{
             background: isOpen
               ? 'var(--surface-elevated)'

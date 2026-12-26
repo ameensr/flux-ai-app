@@ -375,7 +375,7 @@ export const DailyUpdateReport: React.FC = () => {
 
       {/* Premium Centered Navigation Switcher */}
       <div className="flex justify-center mb-10 border-b border-[var(--divider)] pb-6">
-        <div className="flex items-center gap-1.5 bg-[var(--surface-secondary)]/80 backdrop-blur-xl border border-[var(--border)] p-1.5 rounded-2xl relative shadow-xl">
+        <div className="flex items-center gap-1.5 bg-surface border border-[var(--border)] p-1.5 rounded-full relative shadow-sm">
           {[
             { id: 'support', label: 'Support & Exception Log', count: totalSupport },
             { id: 'release', label: 'Release Testing Log', count: totalRelease }
@@ -385,17 +385,17 @@ export const DailyUpdateReport: React.FC = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center gap-2.5 px-6 py-3 rounded-xl text-xs font-black uppercase tracking-wider relative transition-all duration-300 outline-none ${isActive ? 'text-[var(--accent-fg)] font-extrabold' : 'text-text-secondary hover:text-[var(--text-primary)]'}`}
+                className={`flex items-center gap-2.5 px-6 py-2.5 rounded-full text-xs font-semibold relative transition-all duration-300 outline-none cursor-pointer ${isActive ? 'text-[#FFFFFF] dark:text-[#09111C] font-bold' : 'text-text-secondary hover:text-[var(--text-primary)]'}`}
               >
                 {isActive && (
                   <motion.div
                     layoutId="active-tab-indicator"
-                    className="absolute inset-0 bg-accent-gold rounded-xl z-0 shadow-lg shadow-accent-gold/10"
-                    transition={{ type: 'spring', bounce: 0.15, duration: 0.5 }}
+                    className="absolute inset-0 bg-[#142B4A] dark:bg-[#7898BA] rounded-full z-0 shadow-sm"
+                    transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
-                <span className={`relative z-10 px-2 py-0.5 rounded-md text-[9px] font-mono font-bold transition-colors ${isActive ? 'bg-black/15 text-[var(--accent-fg)]' : 'bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)]'}`}>
+                <span className={`relative z-10 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-colors ${isActive ? 'bg-white/20 dark:bg-black/15 text-[#FFFFFF] dark:text-[#09111C]' : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border)]'}`}>
                   {tab.count}
                 </span>
               </button>
@@ -429,7 +429,7 @@ export const DailyUpdateReport: React.FC = () => {
             {projects.length > 0 && (
               <button
                 onClick={() => setSelectedProjectId(projects[0].id)}
-                className="mt-4 flex items-center gap-2 px-6 py-3 rounded-xl bg-accent-gold text-black hover:opacity-90 transition-all font-bold uppercase tracking-wide text-sm"
+                className="mt-4 flex items-center gap-2 px-6 py-3 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] hover:bg-[#0E1F36] dark:hover:bg-[#90AFCE] transition-all font-semibold text-sm cursor-pointer shadow-sm"
               >
                 <ChevronDown className="w-4 h-4" />
                 Select First Project

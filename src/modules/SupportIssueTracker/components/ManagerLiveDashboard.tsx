@@ -625,16 +625,16 @@ export function ManagerLiveDashboard() {
           {/* ── Charts & Tester Workload Section (Minimal & Clean) ────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Testing Status Visualization */}
-            <div className="lg:col-span-7 rounded-xl border border-border/50 bg-surface/80 backdrop-blur-md p-4 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-7 glass-panel rounded-[24px] p-5 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xs sm:text-sm font-bold text-text-primary">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-text-primary tracking-tight">
                     Testing Status Visualization
                   </h3>
-                  <span className="text-[10px] text-text-muted">Distribution by status</span>
+                  <span className="text-[11px] text-text-muted">Distribution by status</span>
                 </div>
 
-                <div className="h-[210px] w-full pt-1">
+                <div className="h-[220px] w-full pt-1">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={statusDistribution}
@@ -643,25 +643,31 @@ export function ManagerLiveDashboard() {
                       <XAxis
                         dataKey="status"
                         tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
+                        axisLine={false}
+                        tickLine={false}
                         angle={-25}
                         textAnchor="end"
                         interval={0}
                       />
                       <YAxis
                         allowDecimals={false}
+                        axisLine={false}
+                        tickLine={false}
                         tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
                       />
                       <Tooltip
+                        cursor={{ fill: 'var(--hover)' }}
                         contentStyle={{
-                          backgroundColor: 'var(--modal-bg, #141c2b)',
-                          borderColor: 'var(--border, rgba(148, 163, 184, 0.2))',
-                          borderRadius: '8px',
+                          backgroundColor: 'var(--chart-tooltip-bg)',
+                          borderColor: 'var(--border)',
+                          borderRadius: '14px',
+                          boxShadow: 'var(--shadow-sm)',
                           color: 'var(--text-primary)',
                           fontSize: '11px'
                         }}
                         formatter={(value: any) => [`${value} Issues`, 'Count']}
                       />
-                      <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                      <Bar dataKey="count" radius={[8, 8, 8, 8]} maxBarSize={28}>
                         {statusDistribution.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
@@ -672,22 +678,22 @@ export function ManagerLiveDashboard() {
               </div>
 
               {/* Status pills */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-border/40">
+              <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-border/50">
                 {statusDistribution.map((item) => (
                   <div
                     key={item.status}
-                    className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] bg-surface-secondary/70 border border-border/40"
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] bg-surface-secondary/70 border border-border/60"
                   >
                     <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
                     <span className="text-text-muted">{item.status}:</span>
-                    <span className="font-bold text-text-primary font-mono">{item.count}</span>
+                    <span className="font-bold text-text-primary tabular-nums">{item.count}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Tester Workload */}
-            <div className="lg:col-span-5 rounded-xl border border-border/50 bg-surface/80 backdrop-blur-md p-4 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-5 glass-panel rounded-[24px] p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-xs sm:text-sm font-bold text-text-primary flex items-center gap-1.5">

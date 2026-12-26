@@ -7,7 +7,7 @@ import { X, Mail, TrendingUp, TrendingDown, Minus, Inbox } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
-import { PremiumTooltip, BarFillGradient, BAR_RADIUS } from './report-preview/chartTheme'
+import { PremiumTooltip, BAR_RADIUS, BarFillGradient, ClassicCardHeader, gridPreset, axisPreset, classicColor } from './report-preview/chartTheme'
 
 interface CategoryRow {
   category: string
@@ -217,73 +217,56 @@ export function SupportEmailsModal({
                       </motion.div>
                     </div>
 
-                    {/* Chart */}
+                    {/* Classic Viewer Bar Chart */}
                     <motion.div
                       initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.2 }}
                       className={`mb-6 rounded-2xl border p-4 sm:p-5 ${panel}`}
                     >
-                      <div className="mb-4 flex items-end justify-between gap-3">
-                        <div>
-                          <h3 className={`text-sm font-semibold ${primary}`}>Category comparison</h3>
-                          <p className={`mt-0.5 text-xs ${muted}`}>Last week vs month-to-date</p>
-                        </div>
-                        <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-wider">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="h-2 w-2 rounded-full bg-[#60a5fa]" />
-                            <span className={muted}>Last week</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className="h-2 w-2 rounded-full bg-[#22d3ee]" />
-                            <span className={muted}>MTD</span>
-                          </span>
-                        </div>
-                      </div>
+                      <ClassicCardHeader
+                        eyebrow="Last week vs month-to-date"
+                        title="Category comparison"
+                        theme={chartTheme}
+                        legend={[
+                          { label: 'Last Week', color: '#DDF53A' },
+                          { label: 'MTD', color: classicColor('emerald', chartTheme) },
+                        ]}
+                      />
                       <div className="h-64">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={prodIssuesData} margin={{ top: 8, right: 8, left: -18, bottom: 8 }}>
+                          <BarChart data={prodIssuesData} margin={{ top: 8, right: 8, left: -18, bottom: 12 }} barGap={8}>
                             <defs>
-                              <BarFillGradient id="supportEmailsLastWeekGrad" color="#60a5fa" theme={chartTheme} />
-                              <BarFillGradient id="supportEmailsMtdGrad" color="#22d3ee" theme={chartTheme} />
+                              <BarFillGradient id="supportFintechLastWeekGrad" color="#DDF53A" theme={chartTheme} />
+                              <BarFillGradient id="supportFintechMtdGrad" color={classicColor('emerald', chartTheme)} theme={chartTheme} />
                             </defs>
-                            <CartesianGrid
-                              strokeDasharray="3 6"
-                              vertical={false}
-                              stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)'}
-                            />
+                            <CartesianGrid {...gridPreset(chartTheme)} />
                             <XAxis
                               dataKey="category"
-                              stroke={isDark ? 'rgba(255,255,255,0.35)' : 'rgba(100,116,139,0.9)'}
-                              fontSize={11}
-                              axisLine={false}
-                              tickLine={false}
-                              interval={0}
-                              angle={-12}
-                              textAnchor="end"
-                              height={52}
+                              {...axisPreset({ interval: 0, fontSize: 10 }, chartTheme)}
                             />
                             <YAxis
-                              stroke={isDark ? 'rgba(255,255,255,0.35)' : 'rgba(100,116,139,0.9)'}
-                              fontSize={11}
-                              axisLine={false}
-                              tickLine={false}
+                              {...axisPreset(undefined, chartTheme)}
                               allowDecimals={false}
                             />
-                            <Tooltip content={<PremiumTooltip theme={chartTheme} />} cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.03)' }} />
+                            <Tooltip content={<PremiumTooltip theme={chartTheme} />} cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(17,17,17,0.03)' }} />
                             <Bar
                               dataKey="lastWeek"
                               name="Last Week"
-                              fill="url(#supportEmailsLastWeekGrad)"
+                              fill="url(#supportFintechLastWeekGrad)"
+                              stroke={isDark ? 'none' : 'rgba(17,17,17,0.12)'}
+                              strokeWidth={1}
                               radius={BAR_RADIUS}
+                              barSize={26}
                               animationBegin={80}
                               animationDuration={700}
                             />
                             <Bar
                               dataKey="mtd"
                               name="MTD"
-                              fill="url(#supportEmailsMtdGrad)"
+                              fill="url(#supportFintechMtdGrad)"
                               radius={BAR_RADIUS}
+                              barSize={26}
                               animationBegin={120}
                               animationDuration={700}
                             />

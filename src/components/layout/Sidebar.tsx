@@ -188,22 +188,11 @@ export const Sidebar = () => {
         className={cn(
           'qaly-nav-item relative',
           active && 'active',
-          !isSidebarOpen && 'justify-center px-0',
-          isSubItem && 'text-[12.5px] py-1.5'
+          !isSidebarOpen && 'w-10 h-10 mx-auto justify-center px-0 rounded-full',
+          isSubItem && isSidebarOpen && 'text-[12.5px] py-1.5'
         )}
       >
-        {active && (
-          <motion.div
-            layoutId="sidebar-active"
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full"
-            style={{
-              background: 'var(--accent)',
-              boxShadow: '0 0 10px rgba(99, 102, 241, 0.7), 0 0 20px rgba(99, 102, 241, 0.35)',
-            }}
-            transition={{ type: 'spring', bounce: 0.15, duration: 0.35 }}
-          />
-        )}
-        <item.icon className={cn('shrink-0', isSidebarOpen ? (isSubItem ? 'w-3.5 h-3.5' : 'w-4 h-4') : 'w-5 h-5')} />
+        <item.icon className={cn('shrink-0 relative z-10', isSidebarOpen ? (isSubItem ? 'w-3.5 h-3.5' : 'w-4 h-4') : 'w-[18px] h-[18px]')} />
         <AnimatePresence>
           {isSidebarOpen && (
             <motion.span
@@ -211,7 +200,7 @@ export const Sidebar = () => {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -6 }}
               transition={{ duration: 0.18 }}
-              className="text-[13px] font-medium truncate"
+              className="text-[13px] font-medium truncate relative z-10"
             >
               {item.label}
             </motion.span>
@@ -304,11 +293,11 @@ export const Sidebar = () => {
 
       <motion.aside
         initial={false}
-        animate={{ width: isSidebarOpen ? 240 : 64 }}
+        animate={{ width: isSidebarOpen ? 244 : 68 }}
         transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
         className={cn(
           'qaly-sidebar fixed top-0 bottom-0 z-40 flex flex-col overflow-hidden',
-          'left-0 lg:left-3 lg:top-3 lg:bottom-3 lg:rounded-2xl',
+          'left-0 lg:left-3.5 lg:top-3.5 lg:bottom-3.5 lg:rounded-[26px]',
           !isSidebarOpen && 'max-lg:-translate-x-full',
         )}
       >
@@ -351,7 +340,7 @@ export const Sidebar = () => {
         <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, var(--divider), transparent)', margin: '0 12px' }} />
 
         {/* ── Main nav ── */}
-        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 flex flex-col gap-0.5 relative z-10">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-3 flex flex-col gap-1 relative z-10">
           <SectionLabel label="Workspace" visible={isSidebarOpen} />
           {mainEntries.map(entry => {
             if (entry.type === 'group') {
@@ -388,7 +377,7 @@ export const Sidebar = () => {
                       className="absolute inset-y-0 left-0 w-0 group-hover/card:w-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style={{
                         background:
-                          'linear-gradient(90deg, var(--accent), #818CF8, color-mix(in srgb, var(--accent) 35%, transparent))',
+                          'linear-gradient(90deg, #142B4A, #7898BA, color-mix(in srgb, var(--accent) 35%, transparent))',
                       }}
                     />
                     <span
@@ -413,14 +402,14 @@ export const Sidebar = () => {
                       }}
                     >
                       <div
-                        className="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center text-[11px] font-bold tracking-wide"
+                        className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-[11px] font-bold tracking-wide"
                         style={{
                           background: hasName
-                            ? 'linear-gradient(135deg, color-mix(in srgb, var(--accent) 25%, transparent), color-mix(in srgb, var(--accent) 10%, transparent))'
+                            ? 'linear-gradient(135deg, #142B4A 0%, #3E6089 100%)'
                             : 'var(--hover)',
-                          color: hasName ? 'var(--accent)' : 'var(--text-muted)',
+                          color: hasName ? '#FFFFFF' : 'var(--text-muted)',
                           border: '1px solid var(--border)',
-                          boxShadow: hasName ? '0 0 12px color-mix(in srgb, var(--accent) 20%, transparent)' : 'none',
+                          boxShadow: hasName ? '0 4px 12px rgba(20, 43, 74, 0.22)' : 'none',
                         }}
                       >
                         {hasName ? initials : <UserRound className="w-3.5 h-3.5" />}
@@ -476,12 +465,12 @@ export const Sidebar = () => {
                     to={ROUTES.settings}
                     title={hasName ? `${displayName} · ${roleLabel}` : `${roleLabel} · Add your name`}
                     aria-label={hasName ? displayName : 'Add your name'}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-[10px] font-bold transition-all"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-[11px] font-bold transition-all"
                     style={{
                       background: hasName
-                        ? 'color-mix(in srgb, var(--accent) 16%, transparent)'
+                        ? 'linear-gradient(135deg, #142B4A 0%, #3E6089 100%)'
                         : 'var(--hover)',
-                      color: hasName ? 'var(--accent)' : 'var(--text-muted)',
+                      color: hasName ? '#FFFFFF' : 'var(--text-muted)',
                       border: '1px solid var(--border)',
                     }}
                   >
@@ -492,7 +481,7 @@ export const Sidebar = () => {
                     onClick={() => setSignOutOpen(true)}
                     aria-label="Sign out"
                     title="Sign out"
-                    className="w-9 h-9 rounded-xl flex items-center justify-center transition-all"
+                    className="w-10 h-10 rounded-full flex items-center justify-center transition-all"
                     style={{
                       color: 'var(--text-muted)',
                       border: '1px solid var(--border)',

@@ -61,13 +61,13 @@ function withLiveDisplayPrefs<T extends Record<string, any>>(form: T): T {
 // Free-form bug status strings (sourced from the uploaded Release Bug Status sheet) mapped to a
 // small, consistent color palette for the ranked progress list — keyword heuristics first, then
 // a deterministic fallback so unseen labels still get a stable (not gray) color.
-const BUG_STATUS_PALETTE = ['bg-blue-400', 'bg-purple-400', 'bg-cyan-400', 'bg-pink-400', 'bg-indigo-400']
+const BUG_STATUS_PALETTE = ['bg-[#7C8B5C]', 'bg-[#D47A5B]', 'bg-[#D69CA6]', 'bg-[#8C8C87]', 'bg-[#9EB078]']
 function bugStatusColorClass(status: string, index = 0): string {
   const s = (status || '').toLowerCase()
-  if (['resolved', 'closed', 'completed', 'done', 'fixed'].some(v => s.includes(v))) return 'bg-green-400'
-  if (['blocked', 'reopen', 'fail'].some(v => s.includes(v))) return 'bg-red-400'
-  if (['pending', 'hold', 'deferred'].some(v => s.includes(v))) return 'bg-amber-400'
-  if (['active', 'open', 'progress', 'new'].some(v => s.includes(v))) return 'bg-blue-400'
+  if (['resolved', 'closed', 'completed', 'done', 'fixed'].some(v => s.includes(v))) return 'bg-[#7C8B5C]'
+  if (['blocked', 'reopen', 'fail'].some(v => s.includes(v))) return 'bg-[#C85E47]'
+  if (['pending', 'hold', 'deferred'].some(v => s.includes(v))) return 'bg-[#D4925A]'
+  if (['active', 'open', 'progress', 'new'].some(v => s.includes(v))) return 'bg-[#D69CA6]'
   return BUG_STATUS_PALETTE[index % BUG_STATUS_PALETTE.length]
 }
 
@@ -467,6 +467,12 @@ const getCustomStyles = (theme: 'light' | 'dark') => `
     }
   }
 
+  .recharts-tooltip-wrapper {
+    z-index: 9999 !important;
+    pointer-events: none !important;
+    outline: none !important;
+  }
+
   @media print {
     .qaly-smooth-dot-cursor {
       display: none !important;
@@ -498,27 +504,34 @@ import { ReleaseScopeModal } from './ReleaseScopeModal'
 import { ReleaseFeaturesModal } from './ReleaseFeaturesModal'
 import { CodeFixesModal } from './CodeFixesModal'
 import { TaskWiseStatusModal } from './TaskWiseStatusModal'
-import { resolveChartAnimation, glowStyle, GlowAreaGradient, StackedAreaGradient, BarFillGradient, axisPreset, legendPreset, PremiumTooltip, BAR_RADIUS } from './report-preview/chartTheme'
+import { resolveChartAnimation, GlowAreaGradient, StackedAreaGradient, BarFillGradient, axisPreset, PremiumTooltip, BAR_RADIUS, classicCardClass, ClassicCardHeader, ClassicTabularLegend, ClassicArcGauge, gridPreset, classicColor } from './report-preview/chartTheme'
 
 // Report preview has its own isolated theme system — independent of the global dark/light toggle.
 type ReportThemeId = 'light' | 'dark'
 
 // No mock/dummy data — historical analytics use only the user's real saved reports
 
-// ── KPI Sparkline Helpers ────────────────────────────────────────────────────
+// ── KPI Sparkline Helpers (Soft Modern Fintech blurred area curve) ───────────
 interface SparklineProps {
   data: number[]
   color: string
   className?: string
 }
 const MiniSparkline: React.FC<SparklineProps> = ({ data, color, className }) => {
+  const gradId = React.useId().replace(/:/g, '')
   const chartData = data.map((v, i) => ({ val: v, name: i.toString() }))
   return (
-    <div className={className || "w-16 h-8 opacity-80 group-hover:opacity-100 transition-opacity"}>
+    <div className={className || "w-20 h-10"}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={chartData} margin={{ top: 2, right: 2, left: 2, bottom: 2 }}>
-          <Line type="monotone" dataKey="val" stroke={color} strokeWidth={1.5} dot={false} style={{ filter: `drop-shadow(0 0 3px ${color}99)` }} />
-        </LineChart>
+        <AreaChart data={chartData} margin={{ top: 4, right: 2, left: 2, bottom: 2 }}>
+          <defs>
+            <linearGradient id={`spark-${gradId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <Area type="monotone" dataKey="val" stroke={color} strokeWidth={2} fill={`url(#spark-${gradId})`} dot={false} isAnimationActive={false} />
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   )
@@ -614,7 +627,9 @@ const ReportPreviewDashboardContent: React.FC = () => {
   const canGenerateAI = canGenerate('qa-report')
   const [searchParams] = useSearchParams()
   const reportIdFromUrl = searchParams.get('reportId')
+  const projectIdFromUrl = searchParams.get('projectId')
   const launchedFromForm = searchParams.get('launch') === '1'
+  const [reportIdResolved, setReportIdResolved] = useState(!reportIdFromUrl)
 
   // Subscribed (not `.getState()`) so this component re-renders once the
   // Daily Update column config finishes loading — needed to resolve
@@ -922,9 +937,14 @@ const ReportPreviewDashboardContent: React.FC = () => {
       // Try to find in already-loaded savedReports first
       const found = savedReports.find(r => r.id === reportIdFromUrl)
       if (found) {
-        setData(ensureFormData(withLiveDisplayPrefs(found.form)))
+        setData(ensureFormData(withLiveDisplayPrefs({
+          ...found.form,
+          projectId: found.form.projectId || found.projectId,
+          projectName: found.form.projectName || found.project,
+        })))
         setReportMeta({ generatedDate: found.generatedDate, status: found.status, createdBy: found.createdBy })
         setIsLoaded(true)
+        setReportIdResolved(true)
         return
       }
       // Not in cache yet — fetch from Supabase directly
@@ -944,15 +964,24 @@ const ReportPreviewDashboardContent: React.FC = () => {
               if (raw) { try { setData(ensureFormData(JSON.parse(raw))) } catch { } }
             }
             setIsLoaded(true)
+            setReportIdResolved(true)
           })
       })
     } else if (!isLoaded) {
       // No reportId in URL — use savedReports or localStorage
       if (activeHistory.length > 0) {
-        setData(ensureFormData(activeHistory[0].form))
-        setReportMeta({ generatedDate: activeHistory[0].generatedDate, status: activeHistory[0].status, createdBy: activeHistory[0].createdBy })
+        const latest = activeHistory[0]
+        setData(ensureFormData({
+          ...latest.form,
+          projectId: latest.form.projectId || latest.projectId,
+          projectName: latest.form.projectName || latest.project,
+        }))
+        setReportMeta({ generatedDate: latest.generatedDate, status: latest.status, createdBy: latest.createdBy })
       }
       setIsLoaded(true)
+      setReportIdResolved(true)
+    } else {
+      setReportIdResolved(true)
     }
   }, [reportIdFromUrl, savedReports, isLoaded])
 
@@ -982,35 +1011,35 @@ const ReportPreviewDashboardContent: React.FC = () => {
   // ── Executive Quality Score Calculation ──
   const qualityStats = calculateQAScore(data)
 
-  // ── Theme Gallery configurations ──
+  // ── Theme Gallery configurations (Soft Modern Fintech) ──
   const getThemeStyles = () => {
     if (theme === 'light') {
       return {
-        bg: 'bg-[#f6f9fd] text-slate-900',
-        card: 'glass-card glass-glow rounded-2xl transition-all duration-300',
-        accent: 'text-[#b5942b]',
-        accentBg: 'bg-accent-gold text-black hover:bg-[#b5942b] font-bold rounded-xl transition-all',
-        border: 'border-white/40',
-        glow: 'shadow-[0_4px_20px_rgba(0,0,0,0.02)]',
-        font: 'font-inter',
-        chartColors: ['#d4af37', '#3b82f6', '#10b981', '#a855f7', '#fb923c'],
-        softCard: 'glass-card-elevated glass-glow glass-noise rounded-[32px] transition-all duration-300',
-        gradientWarm: 'bg-gradient-to-br from-[#FB7185] to-[#FB923C]',
-        gradientCool: 'bg-gradient-to-br from-[#22D3EE] to-[#3B82F6]'
+        bg: 'bg-[#F2F2F0] text-[#111111]',
+        card: 'bg-white border border-black/[0.06] rounded-[24px] transition-all duration-200',
+        accent: 'text-[#111111]',
+        accentBg: 'bg-[#DDF53A] text-[#111111] hover:bg-[#d2ea2e] font-semibold rounded-xl transition-all',
+        border: 'border-black/[0.06]',
+        glow: 'shadow-[0_2px_16px_rgba(17,17,17,0.03)]',
+        font: 'font-sans',
+        chartColors: ['#7C8B5C', '#D47A5B', '#D69CA6', '#DDF53A', '#8C8C87'],
+        softCard: 'bg-white border border-black/[0.06] rounded-[24px] transition-all duration-200',
+        gradientWarm: 'bg-gradient-to-br from-[#D47A5B] to-[#D69CA6]',
+        gradientCool: 'bg-gradient-to-br from-[#7C8B5C] to-[#DDF53A]'
       }
     } else {
       return {
-        bg: 'bg-[#080e1b] text-[#f8fafc]',
-        card: 'glass-card glass-glow rounded-2xl transition-all duration-300',
-        accent: 'text-accent-gold',
-        accentBg: 'bg-accent-gold text-black hover:bg-[#b5942b] font-bold rounded-xl transition-all',
-        border: 'border-white/[0.08]',
-        glow: 'shadow-[0_0_50px_rgba(212,175,55,0.02)]',
-        font: 'font-inter',
-        chartColors: ['#d4af37', '#3b82f6', '#10b981', '#a855f7', '#fb923c'],
-        softCard: 'glass-card-elevated glass-glow glass-noise rounded-[32px] transition-all duration-300',
-        gradientWarm: 'bg-gradient-to-br from-[#BE123C] to-[#C2410C]',
-        gradientCool: 'bg-gradient-to-br from-[#0E7490] to-[#1D4ED8]'
+        bg: 'bg-[#0E0F0E] text-[#F5F5F3]',
+        card: 'bg-[#161716] border border-white/[0.07] rounded-[24px] transition-all duration-200',
+        accent: 'text-[#DDF53A]',
+        accentBg: 'bg-[#DDF53A] text-[#111111] hover:bg-[#d2ea2e] font-semibold rounded-xl transition-all',
+        border: 'border-white/[0.07]',
+        glow: 'shadow-[0_6px_24px_rgba(0,0,0,0.28)]',
+        font: 'font-sans',
+        chartColors: ['#9EB078', '#E48E70', '#E2ABB5', '#DDF53A', '#9E9E96'],
+        softCard: 'bg-[#161716] border border-white/[0.07] rounded-[24px] transition-all duration-200',
+        gradientWarm: 'bg-gradient-to-br from-[#C85E47] to-[#D69CA6]',
+        gradientCool: 'bg-gradient-to-br from-[#7C8B5C] to-[#9EB078]'
       }
     }
   }
@@ -1378,16 +1407,21 @@ const ReportPreviewDashboardContent: React.FC = () => {
         setScrollBounds(prev => (prev.canScrollUp === canUp && prev.canScrollDown === canDown ? prev : { canScrollUp: canUp, canScrollDown: canDown }))
 
         const scrollPos = scrollY + 200
+        const visibleNavIds = new Set(reportNavItems.filter(i => i.show !== false).map(i => i.id))
+        let matched: string | null = null
+        let bestTop = -Infinity
         for (const [key, ref] of Object.entries(sectionsRef)) {
-          if (ref.current) {
-            const rect = ref.current.getBoundingClientRect()
-            const docTop = rect.top + scrollY
-            const offsetHeight = ref.current.offsetHeight
-            if (scrollPos >= docTop && scrollPos < docTop + offsetHeight) {
-              setActiveSection(prev => (prev === key ? prev : key))
-              break
-            }
+          if (!visibleNavIds.has(key) || !ref.current) continue
+          const offsetHeight = ref.current.offsetHeight
+          if (offsetHeight <= 0) continue
+          const docTop = ref.current.getBoundingClientRect().top + scrollY
+          if (docTop <= scrollPos && docTop > bestTop) {
+            bestTop = docTop
+            matched = key
           }
+        }
+        if (matched) {
+          setActiveSection(prev => (prev === matched ? prev : matched!))
         }
       })
     }
@@ -1399,7 +1433,7 @@ const ReportPreviewDashboardContent: React.FC = () => {
       window.removeEventListener('resize', handleScroll)
       if (raf) cancelAnimationFrame(raf)
     }
-  }, [sectionsRef])
+  }, [sectionsRef, reportNavItems])
 
   const scrollToSection = useCallback((section: string) => {
     const targetRef = (sectionsRef as any)[section]
@@ -1712,41 +1746,47 @@ Do not return markdown wraps, only raw JSON text.
   const totalWorkUnits = supportTicketsCount + newFeaturesCount
 
   const workDistributionData = [
-    { name: 'Support Tickets Fix', value: supportTicketsCount, hex: '#60a5fa' },
-    { name: 'New Features', value: newFeaturesCount, hex: '#facc15' }
+    { name: 'Support Tickets Fix', value: supportTicketsCount, hex: classicColor('violet', theme) },
+    { name: 'New Features', value: newFeaturesCount, hex: classicColor('blue', theme) }
   ]
 
   // Use Release Bug Status data if available, then Task-Wise Status, otherwise fall back to manual entry
   const releaseBugMetrics = data.releaseBugStatus?.metrics
   const taskWiseOverallStatus = data.taskWiseStatus?.overallStatus
   
-  // Helper function for status colors (same as in DefectStatusModal)
+  // Soft Modern Fintech status colors
   const getDefectStatusColor = (status: string, idx: number): string => {
     const s = (status || '').toLowerCase()
-    if (['closed', 'done', 'completed', 'resolved', 'verified'].some(v => s.includes(v))) return '#10b981'
-    if (['open', 'new', 'active'].some(v => s.includes(v))) return '#3b82f6'
-    if (['in progress', 'in-progress', 'wip'].some(v => s.includes(v))) return '#8b5cf6'
-    if (['blocked', 'failed', 'rejected'].some(v => s.includes(v))) return '#ef4444'
-    if (['deferred', 'on hold', 'pending'].some(v => s.includes(v))) return '#f59e0b'
-    if (['fixed', 'ready'].some(v => s.includes(v))) return '#06b6d4'
-    const palette = ['#6366f1', '#ec4899', '#14b8a6', '#f97316', '#84cc16']
+    if (['closed', 'done', 'completed', 'resolved', 'verified'].some(v => s.includes(v))) return classicColor('emerald', theme)
+    if (['open', 'new', 'active'].some(v => s.includes(v))) return classicColor('lavender', theme)
+    if (['in progress', 'in-progress', 'wip'].some(v => s.includes(v))) return classicColor('amber', theme)
+    if (['blocked', 'failed', 'rejected'].some(v => s.includes(v))) return classicColor('rose', theme)
+    if (['deferred', 'on hold', 'pending'].some(v => s.includes(v))) return classicColor('amber', theme)
+    if (['fixed', 'ready'].some(v => s.includes(v))) return classicColor('blue', theme)
+    const palette = [
+      classicColor('emerald', theme),
+      classicColor('violet', theme),
+      classicColor('lavender', theme),
+      classicColor('amber', theme),
+      classicColor('slate', theme),
+    ]
     return palette[idx % palette.length]
   }
   
   const defectStatusData = releaseBugMetrics ? [
-    { name: 'Active Defects', value: releaseBugMetrics.activeBugs, hex: '#f87171' },
-    { name: 'Resolved (Ready for QA)', value: releaseBugMetrics.resolvedBugs, hex: '#fb923c' },
-    { name: 'Closed', value: releaseBugMetrics.completedBugs, hex: '#10b981' },
-    ...(releaseBugMetrics.deferredBugs > 0 ? [{ name: 'Deferred', value: releaseBugMetrics.deferredBugs, hex: '#eab308' }] : []),
-    ...(releaseBugMetrics.invalidBugs > 0 ? [{ name: 'Invalid/Won\'t Fix', value: releaseBugMetrics.invalidBugs, hex: '#64748b' }] : [])
+    { name: 'Active Defects', value: releaseBugMetrics.activeBugs, hex: classicColor('rose', theme) },
+    { name: 'Resolved (Ready for QA)', value: releaseBugMetrics.resolvedBugs, hex: classicColor('amber', theme) },
+    { name: 'Closed', value: releaseBugMetrics.completedBugs, hex: classicColor('emerald', theme) },
+    ...(releaseBugMetrics.deferredBugs > 0 ? [{ name: 'Deferred', value: releaseBugMetrics.deferredBugs, hex: classicColor('violet', theme) }] : []),
+    ...(releaseBugMetrics.invalidBugs > 0 ? [{ name: 'Invalid/Won\'t Fix', value: releaseBugMetrics.invalidBugs, hex: classicColor('slate', theme) }] : [])
   ] : taskWiseOverallStatus?.length ? taskWiseOverallStatus.map((item: any, idx: number) => ({
     name: item.status,
     value: item.count,
     hex: getDefectStatusColor(item.status, idx)
   })) : [
-    { name: 'Open Defects', value: data.defectsLastWeek.open, hex: '#f87171' },
-    { name: 'Fixed Defects', value: data.defectsLastWeek.fixed, hex: '#fb923c' },
-    { name: 'Closed Defects', value: data.defectsLastWeek.closed, hex: '#10b981' }
+    { name: 'Open Defects', value: data.defectsLastWeek.open, hex: classicColor('rose', theme) },
+    { name: 'Fixed Defects', value: data.defectsLastWeek.fixed, hex: classicColor('amber', theme) },
+    { name: 'Closed Defects', value: data.defectsLastWeek.closed, hex: classicColor('emerald', theme) }
   ]
 
   const totalDefects = useMemo(() => {
@@ -1937,6 +1977,8 @@ Do not return markdown wraps, only raw JSON text.
       <SmoothDotCursor enabled={smoothCursorEnabled && !showLaunchTriage} theme={theme} />
       <DashboardLaunchOverlay
         open={showLaunchTriage}
+        projectId={projectIdFromUrl || data.projectId || undefined}
+        projectConfigPending={!isLoaded || !reportIdResolved}
         projectName={data.projectName}
         meetingWith={data.meetingWith}
         teamMembers={allTeamMembers}
@@ -1971,9 +2013,10 @@ Do not return markdown wraps, only raw JSON text.
             */}
             <motion.div
               className={`qaly-report-root min-h-screen ${tS.font} ${tS.bg} transition-colors duration-300 relative overflow-hidden pb-20 print:overflow-visible`}
-              style={{ background: theme === 'dark'
-                ? 'radial-gradient(ellipse 90% 65% at 12% -5%, rgba(83,100,185,.17), transparent 70%), radial-gradient(ellipse 60% 55% at 95% 30%, rgba(27,91,126,.12), transparent 75%), linear-gradient(155deg, #080c18 0%, #0c1425 52%, #080e1b 100%)'
-                : 'radial-gradient(ellipse 85% 60% at 12% -5%, rgba(117,141,237,.13), transparent 70%), radial-gradient(ellipse 55% 50% at 100% 35%, rgba(212,175,55,.08), transparent 72%), linear-gradient(155deg, #f9fbff 0%, #edf2f9 52%, #f6f9fd 100%)' }}
+              style={{
+                background: theme === 'dark' ? '#0E0F0E' : '#F2F2F0',
+                fontFamily: "'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+              }}
               initial={{ opacity: 0, y: 12 }}
               animate={
                 (dashboardRevealed || showLaunchTriage)
@@ -2009,16 +2052,10 @@ Do not return markdown wraps, only raw JSON text.
 
       <style dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(getCustomStyles(theme), { FORCE_BODY: true }) }} />
 
-      {/* ── Immersive Background — breathing gradient aurora + mouse-parallax particle space ── */}
+      {/* ── Immersive Background — subtle warm organic fintech tint ── */}
       <ImmersiveBackground theme={theme} enabled={enableParticles} paused={particlesPaused} />
 
-      {/* ── Cinematic subtle film vignette ── */}
-      <div className="fixed inset-0 pointer-events-none z-30 shadow-[inset_0_0_80px_rgba(0,0,0,0.2)] dark:shadow-[inset_0_0_150px_rgba(0,0,0,0.65)] transition-opacity duration-500" />
-
-      {/* ── Cinematic atmospheric top lens glow ── */}
-      <div className="fixed -top-44 left-1/2 -translate-x-1/2 w-[880px] h-[360px] bg-gradient-to-b from-indigo-500/10 via-blue-500/3 to-transparent blur-[130px] pointer-events-none z-0" />
-
-      {/* ── Floating Nav Bar — Stays anchored on scroll, application color theme ── */}
+      {/* ── Floating Nav Bar — Soft Modern Fintech capsule ── */}
       <AnimatePresence>
         {!isPresentation && (
           <motion.header
@@ -2031,27 +2068,21 @@ Do not return markdown wraps, only raw JSON text.
           >
             <div
               aria-hidden="true"
-              className="absolute -top-4 inset-x-0 h-40 pointer-events-none"
+              className="absolute -top-4 inset-x-0 h-32 pointer-events-none"
               style={{
                 background: theme === 'dark'
-                  ? 'linear-gradient(to bottom, rgba(9,13,26,.9) 0%, rgba(9,13,26,.74) 48%, transparent 100%)'
-                  : 'linear-gradient(to bottom, rgba(248,250,252,.92) 0%, rgba(248,250,252,.78) 48%, transparent 100%)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                maskImage: 'linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%)',
-                WebkitMaskImage: 'linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%)',
+                  ? 'linear-gradient(to bottom, rgba(14,15,14,.92) 0%, rgba(14,15,14,.65) 55%, transparent 100%)'
+                  : 'linear-gradient(to bottom, rgba(242,242,240,.94) 0%, rgba(242,242,240,.72) 55%, transparent 100%)',
               }}
             />
             <div className="relative w-full max-w-[1600px] mx-auto px-3 sm:px-6">
               <div
-                className={`pointer-events-auto relative isolate rounded-full p-1.5 sm:p-2 transition-all duration-300 backdrop-blur-2xl ${
+                className={`pointer-events-auto relative isolate rounded-full p-1.5 sm:p-2 transition-all duration-200 backdrop-blur-xl ${
                   theme === 'dark'
-                    ? 'bg-[#090D1A]/95 border border-white/[0.10] shadow-[0_12px_32px_-4px_rgba(0,0,0,0.5),0_0_20px_rgba(99,102,241,0.06),inset_0_1px_1px_rgba(255,255,255,0.1)]'
-                    : 'bg-white/95 border border-slate-200/90 shadow-[0_8px_24px_-4px_rgba(15,23,42,0.08),inset_0_1px_1px_rgba(255,255,255,0.8)]'
+                    ? 'bg-[#161716]/95 border border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.45)]'
+                    : 'bg-white/95 border border-black/[0.06] shadow-[0_8px_24px_rgba(17,17,17,0.06)]'
                 }`}
               >
-                {/* Subtle top specular hairline matching app theme */}
-                <div className="absolute inset-x-8 top-0 h-[1px] bg-gradient-to-r from-transparent via-indigo-500/20 to-transparent pointer-events-none rounded-full" />
 
                 <div className="flex items-center justify-between gap-2 sm:gap-4 px-2 sm:px-3">
                   {/* Logo */}
@@ -2210,6 +2241,11 @@ Do not return markdown wraps, only raw JSON text.
             supportEmails={data.supportEmails}
             newFeatures={data.newFeatures}
             codeFixes={data.codeFixes}
+            releaseTotal={releaseCount}
+            releasePassed={releasePassed}
+            supportTicketsTotal={supportTicketsCount}
+            supportResolved={data.supportTickets?.filter(t => isResolvedSupportStatus(t?.status)).length || 0}
+            prodIssuesLastWeek={data.lastWeek.productionIssues}
             qualityStats={qualityStats}
             CountUpNumber={CountUpNumber}
             onOpenQualityModal={() => setShowQualityScoreModal(true)}
@@ -2233,9 +2269,11 @@ Do not return markdown wraps, only raw JSON text.
           className="flex flex-col gap-5"
           style={{ display: vis.show_kpiCards === false ? 'none' : undefined }}
         >
-          <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-accent-gold" />
-            <h2 className="text-2xl font-extrabold font-clash">Key Performance Indicators</h2>
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-xl bg-[#DDF53A] flex items-center justify-center">
+              <Activity className="w-4 h-4 text-[#111111]" />
+            </span>
+            <h2 className={`text-2xl font-semibold tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>Key Performance Indicators</h2>
           </div>
 
           {(() => {
@@ -2437,66 +2475,68 @@ Do not return markdown wraps, only raw JSON text.
           className="grid grid-cols-1 lg:grid-cols-2 gap-6"
           style={{ display: vis.show_sprintHealth === false && vis.show_releaseReadiness === false ? 'none' : undefined }}
         >
-          {/* ── Sprint Health Dashboard ── */}
-          <div ref={sectionsRef.sprintHealth} style={{ display: vis.show_sprintHealth === false ? 'none' : undefined }} className={`p-6 rounded-[28px] border flex flex-col gap-4 relative overflow-hidden transition-all duration-300 ${theme === 'dark' ? 'bg-gradient-to-br from-[#1a2133]/90 to-[#0b0f1a]/90 border-white/[0.06] backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.25)]' : 'bg-gradient-to-br from-white via-white to-slate-50 border-slate-200/60 shadow-md'} ${vis.show_releaseReadiness === false ? 'lg:col-span-2' : ''}`}>
-            <div className="absolute inset-0 border border-transparent bg-gradient-to-tr from-accent-gold/25 via-blue-500/25 to-transparent rounded-[inherit] opacity-0 hover:opacity-100 transition-opacity duration-500 pointer-events-none" style={{ mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)', WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)', maskComposite: 'exclude', WebkitMaskComposite: 'xor', padding: '1px' }} />
-            <div className="flex items-center justify-between relative z-10">
-              <div>
-                <span className="text-[10px] text-text-muted uppercase font-black tracking-widest block">Sprint Validation Status</span>
-                <h3 className="text-xl font-extrabold font-clash mt-1">Sprint Status Overview</h3>
-              </div>
-              <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${sprintHealthScore >= 90 ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                sprintHealthScore >= 70 ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' :
-                  'bg-red-500/10 text-red-400 border-red-500/20'
+          {/* ── Sprint Health Dashboard (Soft Modern Fintech) ── */}
+          <div ref={sectionsRef.sprintHealth} style={{ display: vis.show_sprintHealth === false ? 'none' : undefined }} className={`p-6 flex flex-col justify-between gap-5 relative overflow-hidden ${classicCardClass(theme)} ${vis.show_releaseReadiness === false ? 'lg:col-span-2' : ''}`}>
+            <ClassicCardHeader
+              eyebrow="Sprint Validation Status"
+              title="Sprint Status Overview"
+              theme={theme}
+              right={
+                <span className={`px-3 py-1 rounded-full text-[11px] font-semibold ${
+                  sprintHealthScore >= 90
+                    ? 'bg-[#DDF53A] text-[#111111]'
+                    : sprintHealthScore >= 70
+                      ? theme === 'dark' ? 'bg-[#E6AE75]/20 text-[#F2C391]' : 'bg-[#FBF2E8] text-[#8B5A28]'
+                      : theme === 'dark' ? 'bg-[#E27A64]/20 text-[#F09A86]' : 'bg-[#FBEAE6] text-[#9E3D28]'
                 }`}>
-                {sprintHealthScore}% Healthy
-              </span>
-            </div>
+                  {sprintHealthScore}% Healthy
+                </span>
+              }
+            />
 
-            {/* Health Progress Bar */}
-            <div className="flex flex-col gap-1.5 mt-2">
-              <div className="flex justify-between items-center text-xs font-bold">
-                <span className="text-text-muted">Sprint Progress</span>
-                <span className={sprintHealthScore >= 90 ? 'text-green-400' : sprintHealthScore >= 70 ? 'text-amber-500' : 'text-red-400'}>
+            {/* Soft Progress Bar */}
+            <div className="flex flex-col gap-2">
+              <div className="flex justify-between items-center text-xs font-medium">
+                <span className={theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}>Sprint Progress</span>
+                <span className={`tabular-nums font-semibold ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
                   {sprintHealthScore}% Passed
                 </span>
               </div>
-              <div className={`w-full h-3 rounded-full overflow-hidden border relative ${theme === 'dark' ? 'bg-white/5 border-white/5' : 'bg-slate-100 border-slate-200'}`}>
+              <div className={`w-full h-2.5 rounded-full overflow-hidden ${theme === 'dark' ? 'bg-white/[0.08]' : 'bg-[#EAEAE6]'}`}>
                 <motion.div
                   key={`health-${renderKey}`}
                   initial={{ width: 0 }}
                   animate={{ width: `${sprintHealthScore}%` }}
-                  transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
                   onAnimationComplete={() => setIsHealthBarFilled(true)}
-                  className={`h-full rounded-full relative overflow-hidden ${sprintHealthScore >= 90 ? 'bg-gradient-to-r from-green-500 to-emerald-400' :
-                    sprintHealthScore >= 70 ? 'bg-gradient-to-r from-amber-500 to-yellow-400' :
-                      'bg-gradient-to-r from-red-500 to-rose-400'
-                    }`}
+                  className="h-full rounded-full"
                   style={{
-                    boxShadow: `0 0 ${theme === 'dark' ? 12 : 6}px ${sprintHealthScore >= 90 ? 'rgba(16,185,129,' : sprintHealthScore >= 70 ? 'rgba(245,158,11,' : 'rgba(239,68,68,'}${theme === 'dark' ? 0.5 : 0.25})`
+                    backgroundColor:
+                      sprintHealthScore >= 90
+                        ? theme === 'dark' ? '#DDF53A' : '#7C8B5C'
+                        : sprintHealthScore >= 70
+                          ? classicColor('amber', theme)
+                          : classicColor('rose', theme),
                   }}
-                >
-                  <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent"
-                    animate={{ x: ['-100%', '200%'] }}
-                    transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
-                  />
-                </motion.div>
+                />
               </div>
             </div>
 
             {/* Sprint Status Cards Grid */}
-            <div className="grid grid-cols-5 gap-3 mt-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-1">
               {[
-                { label: 'Passed', val: passedCases, color: theme === 'dark' ? 'text-green-400 bg-green-500/5' : 'text-green-600 bg-green-50' },
-                { label: 'Failed', val: failedCases, color: theme === 'dark' ? 'text-red-400 bg-red-500/5' : 'text-red-600 bg-red-50' },
-                { label: 'Blocked', val: blockedCases, color: theme === 'dark' ? 'text-orange-400 bg-orange-500/5' : 'text-orange-600 bg-orange-50' },
-                { label: 'In Progress', val: inProgressCases, color: theme === 'dark' ? 'text-blue-400 bg-blue-500/5' : 'text-blue-600 bg-blue-50' },
-                { label: 'Not Started', val: notStartedCases, color: theme === 'dark' ? 'text-white/45 bg-white/5' : 'text-slate-500 bg-slate-100' }
+                { label: 'Passed', val: passedCases, dot: '#7C8B5C', box: theme === 'dark' ? 'bg-[#1E201E] border-white/[0.06] text-[#F5F5F3]' : 'bg-[#F7F7F5] border-black/[0.05] text-[#111111]' },
+                { label: 'Failed', val: failedCases, dot: '#C85E47', box: theme === 'dark' ? 'bg-[#1E201E] border-white/[0.06] text-[#F5F5F3]' : 'bg-[#F7F7F5] border-black/[0.05] text-[#111111]' },
+                { label: 'Blocked', val: blockedCases, dot: '#D47A5B', box: theme === 'dark' ? 'bg-[#1E201E] border-white/[0.06] text-[#F5F5F3]' : 'bg-[#F7F7F5] border-black/[0.05] text-[#111111]' },
+                { label: 'In Progress', val: inProgressCases, dot: '#D69CA6', box: theme === 'dark' ? 'bg-[#1E201E] border-white/[0.06] text-[#F5F5F3]' : 'bg-[#F7F7F5] border-black/[0.05] text-[#111111]' },
+                { label: 'Not Started', val: notStartedCases, dot: '#8C8C87', box: theme === 'dark' ? 'bg-[#1E201E] border-white/[0.06] text-[#D4D4CE]' : 'bg-[#F7F7F5] border-black/[0.05] text-[#5C5C56]' }
               ].map(item => (
-                <div key={item.label} className={`p-3 rounded-2xl border ${tS.border} ${item.color} flex flex-col justify-between`}>
-                  <span className="text-[9px] uppercase font-bold tracking-wider text-text-muted">{item.label}</span>
-                  <span className="text-lg font-black mt-1">
+                <div key={item.label} className={`p-3.5 rounded-2xl border ${item.box} flex flex-col justify-between`}>
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.dot }} />
+                    <span className={`text-[10px] uppercase font-medium tracking-wider truncate ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>{item.label}</span>
+                  </div>
+                  <span className="text-2xl font-bold mt-2 tabular-nums tracking-tight">
                     <CountUpNumber end={item.val} />
                   </span>
                 </div>
@@ -2504,88 +2544,66 @@ Do not return markdown wraps, only raw JSON text.
             </div>
           </div>
 
-          {/* Release Readiness Meter (Radial Gauge) - Interactive Modal */}
+          {/* Release Readiness Meter (Soft Modern Fintech Arc Gauge) - Interactive Modal */}
           <div
             onClick={() => setShowReleaseReadinessModal(true)}
             style={{ display: vis.show_releaseReadiness === false ? 'none' : undefined }}
-            className={`p-6 rounded-3xl border flex flex-col justify-between gap-4 cursor-pointer group relative overflow-hidden ${tS.card} ${tS.border} ${tS.glow} transition-all duration-300 hover:border-green-500/30 ${vis.show_sprintHealth === false ? 'lg:col-span-2' : ''}`}>
-            {/* Hover Glow Effect */}
-            <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 via-transparent to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+            className={`p-6 flex flex-col justify-between gap-4 cursor-pointer group relative overflow-hidden ${classicCardClass(theme, true)} ${vis.show_sprintHealth === false ? 'lg:col-span-2' : ''}`}>
+            <ClassicCardHeader
+              eyebrow="Deployment Approval Index"
+              title="Release Readiness Meter"
+              theme={theme}
+              right={
+                <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 transition-opacity ${
+                  theme === 'dark' ? 'bg-white/[0.08] text-[#D4D4CE]' : 'bg-[#F2F2F0] text-[#3A3A36]'
+                }`}>
+                  Expand
+                </span>
+              }
+            />
 
-            {/* Click Indicator */}
-            <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-accent-gold/10 border border-accent-gold/20">
-                <span className="text-[9px] font-bold text-accent-gold uppercase tracking-wider">Click to Expand</span>
-                <svg className="w-3 h-3 text-accent-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-1 relative z-10">
-              <span className="text-[10px] text-text-muted uppercase font-black tracking-widest block">Deployment Approval Index</span>
-              <h3 className="text-xl font-extrabold font-clash">Release Readiness Meter</h3>
-            </div>
-
-            <div className="flex items-center justify-center gap-8 py-3 flex-wrap">
-              {/* Radial Meter Gauge SVG */}
-              <div className="relative w-36 h-36 flex items-center justify-center">
-                <svg className="w-full h-full transform -rotate-90">
-                  <circle
-                    cx="72"
-                    cy="72"
-                    r="60"
-                    stroke={theme === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'}
-                    strokeWidth="10"
-                    fill="transparent"
-                  />
-                  <motion.circle
-                    key={`readiness-${renderKey}`}
-                    cx="72"
-                    cy="72"
-                    r="60"
-                    stroke={
-                      releaseReadinessScore >= 85 ? '#10b981' :
-                        releaseReadinessScore >= 70 ? '#f59e0b' :
-                          '#ef4444'
-                    }
-                    strokeWidth="10"
-                    fill="transparent"
-                    strokeDasharray={2 * Math.PI * 60}
-                    initial={{ strokeDashoffset: 2 * Math.PI * 60 }}
-                    animate={{ strokeDashoffset: 2 * Math.PI * 60 * (1 - releaseReadinessScore / 100) }}
-                    transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
-                    strokeLinecap="round"
-                    style={{
-                      filter: `drop-shadow(0 0 ${theme === 'dark' ? 8 : 4}px ${releaseReadinessScore >= 85 ? 'rgba(16,185,129,' : releaseReadinessScore >= 70 ? 'rgba(245,158,11,' : 'rgba(239,68,68,'}${theme === 'dark' ? 0.6 : 0.3})`
-                    }}
-                  />
-                </svg>
-                <div className="absolute flex flex-col items-center justify-center">
-                  <span className={`text-3xl font-black ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
-                    {releaseReadinessScore}%
-                  </span>
-                  <span className="text-[9px] uppercase font-bold text-text-muted tracking-wider">Ready</span>
-                </div>
-              </div>
+            <div className="flex items-center justify-center gap-8 py-1 flex-wrap">
+              <ClassicArcGauge
+                value={releaseReadinessScore}
+                max={100}
+                centerLabel={`${releaseReadinessScore}%`}
+                centerSublabel="Ready"
+                color={
+                  releaseReadinessScore >= 85
+                    ? theme === 'dark' ? '#DDF53A' : '#7C8B5C'
+                    : releaseReadinessScore >= 70
+                      ? classicColor('amber', theme)
+                      : classicColor('rose', theme)
+                }
+                theme={theme}
+                size={176}
+                strokeWidth={14}
+                animateKey={`readiness-${renderKey}`}
+              />
 
               {/* Score breakdown metrics list */}
-              <div className="flex-1 flex flex-col gap-2.5 min-w-[150px]">
-                <div className="flex items-center justify-between text-xs border-b border-divider pb-1">
-                  <span className="text-text-muted">Release Pass Rate</span>
-                  <span className="font-bold">{totalCases > 0 ? Math.round((passedCases / totalCases) * 100) : 100}%</span>
+              <div className="flex-1 flex flex-col gap-2.5 min-w-[160px]">
+                <div className={`flex items-center justify-between text-xs pb-2 border-b ${theme === 'dark' ? 'border-white/[0.06]' : 'border-black/[0.05]'}`}>
+                  <span className={theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}>Release Pass Rate</span>
+                  <span className={`font-semibold tabular-nums ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                    {totalCases > 0 ? Math.round((passedCases / totalCases) * 100) : 100}%
+                  </span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-text-muted">Open Bugs</span>
-                  <span className={`font-bold ${openBugsCount > 0 ? 'text-red-400' : ''}`}>{openBugsCount}</span>
+                  <span className={theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}>Open Bugs</span>
+                  <span className={`font-semibold tabular-nums ${openBugsCount > 0 ? (theme === 'dark' ? 'text-[#E48E70]' : 'text-[#C85E47]') : (theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]')}`}>
+                    {openBugsCount}
+                  </span>
                 </div>
 
-                <div className={`mt-3 p-2.5 rounded-xl text-center text-[10px] font-black uppercase tracking-widest border ${releaseReadinessScore >= 85 ? 'bg-green-500/10 text-green-400 border-green-500/20' :
-                  releaseReadinessScore >= 70 ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' :
-                    'bg-red-500/10 text-red-400 border-red-500/20'
-                  }`}>
-                  {releaseReadinessScore >= 85 ? '🟢 Ready for Production' : releaseReadinessScore >= 70 ? '🟡 Needs Attention' : '🔴 Not Ready'}
+                <div className={`mt-2 px-3 py-2 rounded-full text-center text-[11px] font-semibold ${
+                  releaseReadinessScore >= 85
+                    ? 'bg-[#DDF53A] text-[#111111]'
+                    : releaseReadinessScore >= 70
+                      ? theme === 'dark' ? 'bg-[#E6AE75]/20 text-[#F2C391]' : 'bg-[#FBF2E8] text-[#8B5A28]'
+                      : theme === 'dark' ? 'bg-[#E27A64]/20 text-[#F09A86]' : 'bg-[#FBEAE6] text-[#9E3D28]'
+                }`}>
+                  {releaseReadinessScore >= 85 ? 'Ready for Production' : releaseReadinessScore >= 70 ? 'Needs Attention' : 'Not Ready'}
                 </div>
               </div>
             </div>
@@ -2693,35 +2711,37 @@ Do not return markdown wraps, only raw JSON text.
             </div>
 
             {/* Release Health */}
-            <div className={`flex items-center gap-4 p-5 rounded-2xl border relative overflow-hidden backdrop-blur-2xl transition-all duration-300 ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 shadow-sm'}`}>
-              <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+            <div className={`flex items-center gap-4 p-5 ${classicCardClass(theme)}`}>
               <span className="text-3xl">{data.releaseBugStatus.releaseHealth.emoji}</span>
               <div>
                 <span className={`text-lg font-extrabold ${data.releaseBugStatus.releaseHealth.color}`}>{data.releaseBugStatus.releaseHealth.label}</span>
-                <span className={`text-xs block ${theme === 'dark' ? 'text-white/50' : 'text-slate-500'}`}>Health Score: {data.releaseBugStatus.releaseHealth.score}% · {data.releaseBugStatus.metrics.totalBugs} Total Defects</span>
+                <span className={`text-xs block ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>Health Score: {data.releaseBugStatus.releaseHealth.score}% · {data.releaseBugStatus.metrics.totalBugs} Total Defects</span>
               </div>
             </div>
 
             {/* KPIs */}
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
               {[
-                { label: 'Total Bugs', val: data.releaseBugStatus.metrics.totalBugs, color: 'text-blue-400' },
-                { label: 'Closed', val: data.releaseBugStatus.metrics.completedBugs, color: 'text-green-400' },
-                { label: 'Fixed', val: data.releaseBugStatus.metrics.resolvedBugs, color: 'text-emerald-400' },
-                { label: 'Open', val: data.releaseBugStatus.metrics.totalBugs - data.releaseBugStatus.metrics.completedBugs, color: 'text-red-400' },
-                { label: 'Closure %', val: `${data.releaseBugStatus.metrics.closurePercentage.toFixed(1)}%`, color: 'text-indigo-400' },
+                { label: 'Total Bugs', val: data.releaseBugStatus.metrics.totalBugs, color: theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]' },
+                { label: 'Closed', val: data.releaseBugStatus.metrics.completedBugs, color: theme === 'dark' ? 'text-[#9EB078]' : 'text-[#5C6B3F]' },
+                { label: 'Fixed', val: data.releaseBugStatus.metrics.resolvedBugs, color: theme === 'dark' ? 'text-[#E2ABB5]' : 'text-[#844B56]' },
+                { label: 'Open', val: data.releaseBugStatus.metrics.totalBugs - data.releaseBugStatus.metrics.completedBugs, color: theme === 'dark' ? 'text-[#E48E70]' : 'text-[#C85E47]' },
+                { label: 'Closure %', val: `${data.releaseBugStatus.metrics.closurePercentage.toFixed(1)}%`, color: theme === 'dark' ? 'text-[#DDF53A]' : 'text-[#111111]' },
               ].map(kpi => (
-                <div key={kpi.label} className={`p-4 rounded-2xl border relative overflow-hidden backdrop-blur-xl ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 shadow-sm'}`}>
-                  <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-text-muted block">{kpi.label}</span>
-                  <span className={`text-2xl font-black ${kpi.color}`}>{kpi.val}</span>
+                <div key={kpi.label} className={`p-5 ${classicCardClass(theme)}`}>
+                  <span className={`text-[11px] font-medium block mb-1.5 ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>{kpi.label}</span>
+                  <span className={`text-3xl font-bold tabular-nums tracking-tight ${kpi.color}`}>{kpi.val}</span>
                 </div>
               ))}
             </div>
 
-            {/* Status Distribution — ranked progress bars */}
-            <div className={`p-5 rounded-2xl border relative overflow-hidden backdrop-blur-2xl ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 shadow-sm'}`}>
-              <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+            {/* Status Distribution — Classic Viewer horizontal progress bars */}
+            <div className={`p-6 ${classicCardClass(theme)}`}>
+              <ClassicCardHeader
+                eyebrow="Release Defects"
+                title="Bug Status Distribution"
+                theme={theme}
+              />
               <RankedProgressList
                 theme={theme}
                 items={data.releaseBugStatus.statusDistribution.map((row: any, idx: number) => ({
@@ -3057,34 +3077,33 @@ Do not return markdown wraps, only raw JSON text.
                   { title: 'Last Week', d: data.defectsLastWeek },
                   { title: 'Month to Date', d: data.defectsMTD }
                 ].map(({ title, d }) => (
-                  <div key={title} className={`p-6 rounded-2xl border relative overflow-hidden backdrop-blur-2xl flex flex-col gap-4 ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 shadow-sm'}`}>
-                    <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
-                    <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400">{title}</span>
+                  <div key={title} className={`p-6 flex flex-col gap-4 ${classicCardClass(theme)}`}>
+                    <ClassicCardHeader eyebrow="Manual Defect Metrics" title={title} theme={theme} />
                     <div className="grid grid-cols-2 gap-3">
                       {[
-                        { label: 'Reported', val: d.reported, color: theme === 'dark' ? 'text-white' : 'text-slate-800' },
-                        { label: 'Open', val: d.open, color: theme === 'dark' ? 'text-red-400' : 'text-red-600' },
-                        { label: 'Fixed', val: d.fixed, color: theme === 'dark' ? 'text-yellow-400' : 'text-amber-600' },
-                        { label: 'Closed', val: d.closed, color: theme === 'dark' ? 'text-green-400' : 'text-green-600' }
+                        { label: 'Reported', val: d.reported, color: theme === 'dark' ? 'text-white' : 'text-slate-900' },
+                        { label: 'Open', val: d.open, color: theme === 'dark' ? 'text-rose-400' : 'text-rose-600' },
+                        { label: 'Fixed', val: d.fixed, color: theme === 'dark' ? 'text-amber-400' : 'text-amber-600' },
+                        { label: 'Closed', val: d.closed, color: theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600' }
                       ].map(item => (
-                        <div key={item.label} className={`p-3 rounded-xl border ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'} flex flex-col gap-1`}>
-                          <span className="text-[9px] uppercase font-bold tracking-wider text-text-muted">{item.label}</span>
-                          <span className={`text-2xl font-black ${item.color}`}><CountUpNumber end={item.val} /></span>
+                        <div key={item.label} className={`p-3 rounded-xl border ${theme === 'dark' ? 'border-white/[0.06] bg-[#161F33]' : 'border-slate-200/75 bg-slate-50/90'} flex flex-col gap-1`}>
+                          <span className={`text-[10px] uppercase font-semibold tracking-wider ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>{item.label}</span>
+                          <span className={`text-2xl font-extrabold tabular-nums ${item.color}`}><CountUpNumber end={item.val} /></span>
                         </div>
                       ))}
                     </div>
-                    <div className="pt-2 border-t border-divider">
+                    <div className={`pt-3 border-t ${theme === 'dark' ? 'border-white/[0.06]' : 'border-slate-100'}`}>
                       <div className="flex justify-between text-xs mb-1.5">
-                        <span className="text-text-muted">Closure Rate</span>
-                        <span className="font-bold text-green-400">{d.reported ? Math.round((d.closed / d.reported) * 100) : 0}%</span>
+                        <span className={theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}>Closure Rate</span>
+                        <span className={`font-bold tabular-nums ${theme === 'dark' ? 'text-emerald-400' : 'text-emerald-600'}`}>{d.reported ? Math.round((d.closed / d.reported) * 100) : 0}%</span>
                       </div>
-                      <div className={`h-1.5 rounded-full overflow-hidden ${theme === 'dark' ? 'bg-white/5' : 'bg-slate-100'}`}>
+                      <div className={`h-2 rounded-full overflow-hidden ${theme === 'dark' ? 'bg-white/[0.07]' : 'bg-slate-100'}`}>
                         <motion.div
                           key={`defect-bar-${renderKey}`}
                           initial={{ width: 0 }}
                           animate={{ width: `${d.reported ? Math.round((d.closed / d.reported) * 100) : 0}%` }}
-                          transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-                          className="h-full bg-green-400 rounded-full"
+                          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                          className="h-full bg-emerald-500 rounded-full"
                         />
                       </div>
                     </div>
@@ -3180,29 +3199,29 @@ Do not return markdown wraps, only raw JSON text.
                 </div>
               </div>
 
-              {/* Animated Progress Bar */}
+              {/* Animated Progress Bar (Soft Modern Fintech) */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-text-muted">Progress</span>
-                  <span className="font-bold text-accent-gold">
+                  <span className={theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}>Progress</span>
+                  <span className={`font-semibold tabular-nums ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
                     <CountUpNumber end={Math.abs(data.historicalDefectOptimization.improvementPercentage!)} decimals={1} />%
                   </span>
                 </div>
-                <div className={`h-4 rounded-full overflow-hidden border ${theme === 'dark' ? 'bg-white/5 border-white/10' : 'bg-slate-100 border-slate-200'}`}>
+                <div className={`h-2.5 rounded-full overflow-hidden ${theme === 'dark' ? 'bg-white/[0.08]' : 'bg-[#EAEAE6]'}`}>
                   <motion.div
                     key={`opt-bar-${renderKey}`}
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(Math.abs(data.historicalDefectOptimization.improvementPercentage!), 100)}%` }}
-                    transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-                    className={`h-full rounded-full ${data.historicalDefectOptimization.improvementPercentage! >= 0 ? 'bg-gradient-to-r from-green-500 to-green-400' : 'bg-gradient-to-r from-red-500 to-red-400'}`}
+                    transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                    className="h-full rounded-full"
                     style={{
-                      boxShadow: data.historicalDefectOptimization.improvementPercentage! >= 0
-                        ? '0 0 12px rgba(34, 197, 94, 0.5)'
-                        : '0 0 12px rgba(239, 68, 68, 0.5)'
+                      backgroundColor: data.historicalDefectOptimization.improvementPercentage! >= 0
+                        ? theme === 'dark' ? '#DDF53A' : '#7C8B5C'
+                        : classicColor('rose', theme),
                     }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-text-muted">
+                <div className={`flex items-center justify-between text-[10px] ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
                   <span>0%</span>
                   <span>100%</span>
                 </div>
@@ -3529,144 +3548,176 @@ Do not return markdown wraps, only raw JSON text.
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-                {/* 1. Monthly KPI Trend (Line) */}
+                {/* 1. Monthly KPI Trend (Soft Modern Fintech Multi-Series Line Chart) */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-45px" }}
-                  transition={{ duration: 0.5 }}
-                  className={`p-6 rounded-2xl border relative overflow-hidden backdrop-blur-2xl transition-all duration-300 hover:scale-[1.01] ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30 hover:shadow-[0_12px_40px_rgba(59,130,246,0.12)]' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-[0_12px_40px_rgba(15,23,42,0.08)]'}`}
+                  transition={{ duration: 0.45 }}
+                  className={`p-6 ${classicCardClass(theme)}`}
                 >
-                  <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent pointer-events-none z-20" />
-                  <span className="text-xs font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400 mb-4 block">Monthly KPI Trend</span>
+                  <ClassicCardHeader
+                    eyebrow="Trend Overview"
+                    title="Monthly KPI Trend"
+                    theme={theme}
+                    legend={[
+                      { label: 'Support Emails', color: classicColor('emerald', theme) },
+                      { label: 'Features Tested', color: classicColor('violet', theme) },
+                      { label: 'Code Fixes', color: classicColor('lavender', theme) },
+                    ]}
+                  />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart key={`hist-line-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} />
-                        <XAxis dataKey="name" {...axisPreset()} />
-                        <YAxis {...axisPreset()} />
+                      <LineChart key={`hist-line-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
+                        <CartesianGrid {...gridPreset(theme)} />
+                        <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
+                        <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Legend {...legendPreset} />
-                        <Line type="monotone" dataKey="emails" name="Support Emails" stroke="#3b82f6" strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface-elevated)' }} style={glowStyle('#3b82f6', theme)} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
-                        <Line type="monotone" dataKey="features" name="Features Tested" stroke="#facc15" strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface-elevated)' }} style={glowStyle('#facc15', theme)} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
-                        <Line type="monotone" dataKey="fixes" name="Code Fixes" stroke="#a855f7" strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface-elevated)' }} style={glowStyle('#a855f7', theme)} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
+                        <Line type="monotone" dataKey="emails" name="Support Emails" stroke={classicColor('emerald', theme)} strokeWidth={2.5} dot={false} activeDot={{ r: 4.5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Line type="monotone" dataKey="features" name="Features Tested" stroke={classicColor('violet', theme)} strokeWidth={2.5} dot={false} activeDot={{ r: 4.5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Line type="monotone" dataKey="fixes" name="Code Fixes" stroke={classicColor('lavender', theme)} strokeWidth={2.5} strokeDasharray="4 4" dot={false} activeDot={{ r: 4.5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
                 </motion.div>
 
-                {/* 3. Production Issue Trend (Stacked Area) */}
+                {/* 3. Production Issue Trend (Soft Diffused Stacked Area) */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-45px" }}
-                  transition={{ duration: 0.5, delay: 0.1 }}
-                  className={`p-6 rounded-2xl border relative overflow-hidden backdrop-blur-2xl transition-all duration-300 hover:scale-[1.01] ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30 hover:shadow-[0_12px_40px_rgba(59,130,246,0.12)]' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-[0_12px_40px_rgba(15,23,42,0.08)]'}`}
+                  transition={{ duration: 0.45, delay: 0.06 }}
+                  className={`p-6 ${classicCardClass(theme)}`}
                 >
-                  <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent pointer-events-none z-20" />
-                  <span className="text-xs font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400 mb-4 block">Production Issue Categories Trend</span>
+                  <ClassicCardHeader
+                    eyebrow="Category Flow"
+                    title="Production Issue Categories Trend"
+                    theme={theme}
+                    legend={[
+                      { label: 'Total Issues', color: classicColor('emerald', theme) },
+                      { label: 'Fixes Validated', color: classicColor('violet', theme) },
+                      { label: 'Escaped Defects', color: classicColor('lavender', theme) },
+                    ]}
+                  />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart key={`hist-area1-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                      <AreaChart key={`hist-area1-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
                         <defs>
-                          <StackedAreaGradient id="prodTrendEscapedGrad" color="#d4af37" theme={theme} />
-                          <StackedAreaGradient id="prodTrendSupportGrad" color="#eab308" theme={theme} />
-                          <StackedAreaGradient id="prodTrendChangeGrad" color="#a855f7" theme={theme} />
+                          <StackedAreaGradient id="prodTrendEscapedGrad" color={classicColor('emerald', theme)} theme={theme} />
+                          <StackedAreaGradient id="prodTrendSupportGrad" color={classicColor('violet', theme)} theme={theme} />
+                          <StackedAreaGradient id="prodTrendChangeGrad" color={classicColor('lavender', theme)} theme={theme} />
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} />
-                        <XAxis dataKey="name" {...axisPreset()} />
-                        <YAxis {...axisPreset()} />
+                        <CartesianGrid {...gridPreset(theme)} />
+                        <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
+                        <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Legend {...legendPreset} />
-                        <Area type="monotone" dataKey="productionIssuesProd" stackId="1" name="Total Production Issues" stroke="#d4af37" fill="url(#prodTrendEscapedGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
-                        <Area type="monotone" dataKey="fixesForValidationProd" stackId="1" name="Fixes for Validation" stroke="#eab308" fill="url(#prodTrendSupportGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
-                        <Area type="monotone" dataKey="escapedDefectsProd" stackId="1" name="Escaped Defects" stroke="#a855f7" fill="url(#prodTrendChangeGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
+                        <Area type="monotone" dataKey="productionIssuesProd" stackId="1" name="Total Production Issues" stroke={classicColor('emerald', theme)} fill="url(#prodTrendEscapedGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Area type="monotone" dataKey="fixesForValidationProd" stackId="1" name="Fixes for Validation" stroke={classicColor('violet', theme)} fill="url(#prodTrendSupportGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Area type="monotone" dataKey="escapedDefectsProd" stackId="1" name="Escaped Defects" stroke={classicColor('lavender', theme)} fill="url(#prodTrendChangeGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
                 </motion.div>
 
-                {/* 4. Support Ticket Volume (Line) */}
+                {/* 4. Support Ticket Volume (Soft Blurred Area Chart) */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-45px" }}
-                  transition={{ duration: 0.5, delay: 0.15 }}
-                  className={`p-6 rounded-2xl border relative overflow-hidden backdrop-blur-2xl transition-all duration-300 hover:scale-[1.01] ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30 hover:shadow-[0_12px_40px_rgba(59,130,246,0.12)]' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-[0_12px_40px_rgba(15,23,42,0.08)]'}`}
+                  transition={{ duration: 0.45, delay: 0.12 }}
+                  className={`p-6 ${classicCardClass(theme)}`}
                 >
-                  <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent pointer-events-none z-20" />
-                  <span className="text-xs font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400 mb-4 block">Weekly Support Ticket Trend</span>
+                  <ClassicCardHeader
+                    eyebrow="Intake Volume"
+                    title="Weekly Support Ticket Trend"
+                    theme={theme}
+                    legend={[
+                      { label: 'Support Tickets', color: theme === 'dark' ? '#DDF53A' : classicColor('emerald', theme) },
+                    ]}
+                  />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart key={`hist-area2-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                      <AreaChart key={`hist-area2-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
                         <defs>
-                          <GlowAreaGradient id="supportTicketGrad" color="#06b6d4" theme={theme} />
+                          <GlowAreaGradient id="supportTicketGrad" color={theme === 'dark' ? '#DDF53A' : classicColor('emerald', theme)} theme={theme} />
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} />
-                        <XAxis dataKey="name" {...axisPreset()} />
-                        <YAxis {...axisPreset()} />
+                        <CartesianGrid {...gridPreset(theme)} />
+                        <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
+                        <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Legend {...legendPreset} />
-                        <Area type="monotone" dataKey="emails" name="Support tickets" stroke="#06b6d4" fill="url(#supportTicketGrad)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface-elevated)' }} style={glowStyle('#06b6d4', theme)} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
+                        <Area type="monotone" dataKey="emails" name="Support tickets" stroke={theme === 'dark' ? '#DDF53A' : '#111111'} fill="url(#supportTicketGrad)" strokeWidth={2.5} dot={false} activeDot={{ r: 4.5, fill: '#DDF53A', strokeWidth: 2, stroke: '#111111' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
                 </motion.div>
 
-                {/* 5. QA Health Score & Team Size (Composed) */}
+                {/* 5. QA Health Score & Team Size (Soft Fintech Composed Bar + Line) */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-45px" }}
-                  transition={{ duration: 0.5, delay: 0.2 }}
-                  className={`p-6 rounded-2xl border relative overflow-hidden backdrop-blur-2xl transition-all duration-300 hover:scale-[1.01] ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30 hover:shadow-[0_12px_40px_rgba(59,130,246,0.12)]' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-[0_12px_40px_rgba(15,23,42,0.08)]'}`}
+                  transition={{ duration: 0.45, delay: 0.18 }}
+                  className={`p-6 ${classicCardClass(theme)}`}
                 >
-                  <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent pointer-events-none z-20" />
-                  <span className="text-xs font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400 mb-4 block">QA Health vs Team Size Trend</span>
+                  <ClassicCardHeader
+                    eyebrow="Capacity & Quality"
+                    title="QA Health vs Team Size Trend"
+                    theme={theme}
+                    legend={[
+                      { label: 'Allocated Engineers', color: classicColor('lavender', theme) },
+                      { label: 'QA Health Score %', color: theme === 'dark' ? '#DDF53A' : '#111111' },
+                    ]}
+                  />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart key={`hist-comp-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                      <ComposedChart key={`hist-comp-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
                         <defs>
-                          <BarFillGradient id="teamSizeBarGrad" color="#6366f1" theme={theme} />
+                          <BarFillGradient id="fintechTeamSizeBarGrad" color={classicColor('lavender', theme)} theme={theme} />
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} />
-                        <XAxis dataKey="name" {...axisPreset()} />
-                        <YAxis {...axisPreset()} />
+                        <CartesianGrid {...gridPreset(theme)} />
+                        <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
+                        <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Legend {...legendPreset} />
-                        <Bar dataKey="teamSize" name="Allocated Engineers" fill="url(#teamSizeBarGrad)" fillOpacity={0.35} radius={[6, 6, 0, 0]} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
-                        <Line type="monotone" dataKey="healthScore" name="QA Health Score %" stroke="#10b981" strokeWidth={2.5} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--surface-elevated)' }} style={glowStyle('#10b981', theme)} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
+                        <Bar dataKey="teamSize" name="Allocated Engineers" fill="url(#fintechTeamSizeBarGrad)" radius={BAR_RADIUS} barSize={24} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Line type="monotone" dataKey="healthScore" name="QA Health Score %" stroke={theme === 'dark' ? '#DDF53A' : '#111111'} strokeWidth={2.5} dot={{ r: 3.5, fill: '#DDF53A', stroke: '#111111', strokeWidth: 1.5 }} activeDot={{ r: 5, fill: '#DDF53A', strokeWidth: 2, stroke: '#111111' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>
                 </motion.div>
 
-                {/* 6. Feature Completion Status (Stacked Bar) */}
+                {/* 6. Feature Completion Status (Coordinated Stacked Rounded Bar) */}
                 <motion.div
-                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-45px" }}
-                  transition={{ duration: 0.5, delay: 0.25 }}
-                  className={`p-6 rounded-2xl border relative overflow-hidden backdrop-blur-2xl transition-all duration-300 hover:scale-[1.01] ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30 hover:shadow-[0_12px_40px_rgba(59,130,246,0.12)]' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-[0_12px_40px_rgba(15,23,42,0.08)]'}`}
+                  transition={{ duration: 0.45, delay: 0.24 }}
+                  className={`p-6 ${classicCardClass(theme)}`}
                 >
-                  <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent pointer-events-none z-20" />
-                  <span className="text-xs font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400 mb-4 block">Feature Completion Trend</span>
+                  <ClassicCardHeader
+                    eyebrow="Delivery"
+                    title="Feature Completion Trend"
+                    theme={theme}
+                    legend={[
+                      { label: 'Passed', color: classicColor('emerald', theme) },
+                      { label: 'Failed', color: classicColor('rose', theme) },
+                      { label: 'Blocked', color: classicColor('amber', theme) },
+                    ]}
+                  />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart key={`hist-bar-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                      <BarChart key={`hist-bar-${renderKey}`} data={historicalChartsData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
                         <defs>
-                          <BarFillGradient id="featurePassGrad" color="#10b981" theme={theme} />
-                          <BarFillGradient id="featureFailGrad" color="#f87171" theme={theme} />
-                          <BarFillGradient id="featureBlockedGrad" color="#fb923c" theme={theme} />
+                          <BarFillGradient id="fintechFeaturePassGrad" color={classicColor('emerald', theme)} theme={theme} />
+                          <BarFillGradient id="fintechFeatureFailGrad" color={classicColor('rose', theme)} theme={theme} />
+                          <BarFillGradient id="fintechFeatureBlockedGrad" color={classicColor('amber', theme)} theme={theme} />
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} />
-                        <XAxis dataKey="name" {...axisPreset()} />
-                        <YAxis {...axisPreset()} />
+                        <CartesianGrid {...gridPreset(theme)} />
+                        <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
+                        <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Legend {...legendPreset} />
-                        <Bar dataKey="passFeatures" name="Passed" stackId="a" fill="url(#featurePassGrad)" isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
-                        <Bar dataKey="failFeatures" name="Failed" stackId="a" fill="url(#featureFailGrad)" isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
-                        <Bar dataKey="blockedFeatures" name="Blocked" stackId="a" fill="url(#featureBlockedGrad)" radius={[6, 6, 0, 0]} isAnimationActive={chartAnimationEnabled} animationDuration={1400} animationEasing="ease-out" />
+                        <Bar dataKey="passFeatures" name="Passed" stackId="a" fill="url(#fintechFeaturePassGrad)" barSize={26} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Bar dataKey="failFeatures" name="Failed" stackId="a" fill="url(#fintechFeatureFailGrad)" barSize={26} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Bar dataKey="blockedFeatures" name="Blocked" stackId="a" fill="url(#fintechFeatureBlockedGrad)" radius={BAR_RADIUS} barSize={26} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -3677,7 +3728,7 @@ Do not return markdown wraps, only raw JSON text.
           </motion.section>
         )}
 
-        {/* ── SECTION 6: WEEKLY ANCHORED CHARTS ── */}
+        {/* ── SECTION 6: WEEKLY ANCHORED CHARTS (Soft Modern Fintech) ── */}
         <motion.section
           variants={sectionVariants}
           initial="hidden"
@@ -3687,186 +3738,208 @@ Do not return markdown wraps, only raw JSON text.
           className="flex flex-col gap-6"
           style={{ display: vis.show_weeklyCharts === false ? 'none' : undefined }}
         >
-          <div className="flex items-center gap-2">
-            <LayoutGrid className="w-5 h-5 text-indigo-400" />
-            <h2 className="text-2xl font-extrabold font-clash">Weekly Charts & Distribution</h2>
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-xl bg-[#DDF53A] flex items-center justify-center">
+              <LayoutGrid className="w-4 h-4 text-[#111111]" />
+            </span>
+            <h2 className={`text-2xl font-semibold tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>Weekly Charts & Distribution</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-            {/* 1. Work Distribution (Pie) - Interactive Modal */}
+            {/* 1. Work Distribution (Soft Olive & Terracotta Doughnut) */}
             <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-45px" }}
-              transition={{ duration: 0.5 }}
+              transition={{ duration: 0.45 }}
               onClick={() => setShowWorkDistributionModal(true)}
-              className={`p-6 rounded-2xl border cursor-pointer group relative overflow-hidden backdrop-blur-2xl transition-all duration-300 hover:scale-[1.01] ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30 hover:shadow-[0_12px_40px_rgba(59,130,246,0.12)]' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-[0_12px_40px_rgba(15,23,42,0.08)]'}`}
+              className={`p-6 cursor-pointer group relative flex flex-col justify-between ${classicCardClass(theme, true)}`}
             >
-              {/* Specular top highlight */}
-              <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent pointer-events-none z-20" />
+              <ClassicCardHeader
+                eyebrow="Workload Mix"
+                title="Work Distribution"
+                theme={theme}
+                right={
+                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 transition-opacity ${
+                    theme === 'dark' ? 'bg-white/[0.08] text-[#D4D4CE]' : 'bg-[#F2F2F0] text-[#3A3A36]'
+                  }`}>
+                    Expand
+                  </span>
+                }
+              />
 
-              {/* Hover Glow Effect */}
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-              {/* Click Indicator */}
-              <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 backdrop-blur-md">
-                  <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider">Click to Expand</span>
-                  <svg className="w-3 h-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </div>
-              </div>
-
-              <span className="text-xs font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400 mb-4 block relative z-10">Work Distribution</span>
-              <div className="relative h-64 flex justify-center items-center">
+              <div className="relative h-52 flex justify-center items-center">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart key={`pie-work-${renderKey}`}>
                     <Pie
                       data={workDistributionData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={62}
-                      outerRadius={88}
+                      innerRadius={56}
+                      outerRadius={80}
                       paddingAngle={4}
                       cornerRadius={8}
                       stroke="none"
                       dataKey="value"
                       isAnimationActive={chartAnimationEnabled}
-                      animationBegin={100}
-                      animationDuration={1400}
+                      animationBegin={80}
+                      animationDuration={1000}
                       animationEasing="ease-out"
                     >
                       {workDistributionData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.hex} style={glowStyle(entry.hex, theme)} />
+                        <Cell key={`cell-${index}`} fill={entry.hex} />
                       ))}
                     </Pie>
                     <Tooltip content={<PremiumTooltip theme={theme} />} />
-                    <Legend {...legendPreset} />
                   </PieChart>
                 </ResponsiveContainer>
-                {/* Center KPI Ring Metric */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-7">
-                  <span className={`text-2xl font-black tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className={`text-3xl font-bold tabular-nums tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
                     <CountUpNumber end={totalWorkUnits} />
                   </span>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-white/45' : 'text-slate-500'}`}>
-                    Tasks
+                  <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+                    Total Tasks
                   </span>
                 </div>
+              </div>
+
+              <div className="mt-3">
+                <ClassicTabularLegend
+                  theme={theme}
+                  items={workDistributionData.map(item => ({
+                    label: item.name,
+                    value: item.value,
+                    percent: totalWorkUnits > 0 ? (item.value / totalWorkUnits) * 100 : 0,
+                    color: item.hex,
+                  }))}
+                />
               </div>
             </motion.div>
 
-            {/* 2. Production Issues Comparison (Bar) - Interactive Modal */}
+            {/* 2. Production Issues Comparison (Soft Rounded Grouped Bars with Lime Highlight) */}
             <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-45px" }}
-              transition={{ duration: 0.5, delay: 0.1 }}
+              transition={{ duration: 0.45, delay: 0.08 }}
               onClick={() => setShowProductionIssuesModal(true)}
-              className={`p-6 rounded-2xl border cursor-pointer group relative overflow-hidden backdrop-blur-2xl transition-all duration-300 hover:scale-[1.01] ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30 hover:shadow-[0_12px_40px_rgba(59,130,246,0.12)]' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-[0_12px_40px_rgba(15,23,42,0.08)]'}`}
+              className={`p-6 cursor-pointer group relative flex flex-col justify-between ${classicCardClass(theme, true)}`}
             >
-              {/* Specular top highlight */}
-              <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent pointer-events-none z-20" />
-
-              {/* Hover Glow Effect */}
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-              {/* Click Indicator */}
-              <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 backdrop-blur-md">
-                  <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider">Click to Expand</span>
-                  <svg className="w-3 h-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </div>
-              </div>
-
-              <span className="text-xs font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400 mb-4 block relative z-10">Production Issue Categories</span>
-              <div className="h-64">
+              <ClassicCardHeader
+                eyebrow="Production Health"
+                title="Production Issue Categories"
+                theme={theme}
+                legend={[
+                  { label: 'Last Week', color: '#DDF53A' },
+                  { label: 'MTD', color: classicColor('emerald', theme) },
+                ]}
+                right={
+                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 transition-opacity ${
+                    theme === 'dark' ? 'bg-white/[0.08] text-[#D4D4CE]' : 'bg-[#F2F2F0] text-[#3A3A36]'
+                  }`}>
+                    Expand
+                  </span>
+                }
+              />
+              <div className="h-64 mt-1">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart key={`bar-prod-${renderKey}`} data={prodIssuesData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                  <BarChart key={`bar-prod-${renderKey}`} data={prodIssuesData} margin={{ top: 10, right: 8, left: -18, bottom: 16 }} barGap={6}>
                     <defs>
-                      <BarFillGradient id="prodIssuesLastWeekGrad" color="#d4af37" theme={theme} />
-                      <BarFillGradient id="prodIssuesMtdGrad" color="#3b82f6" theme={theme} />
+                      <BarFillGradient id="fintechProdLastWeekGrad" color="#DDF53A" theme={theme} />
+                      <BarFillGradient id="fintechProdMtdGrad" color={classicColor('emerald', theme)} theme={theme} />
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} />
-                    <XAxis dataKey="category" {...axisPreset()} />
-                    <YAxis {...axisPreset()} />
-                    <Tooltip content={<PremiumTooltip theme={theme} />} />
-                    <Legend {...legendPreset} />
-                    <Bar dataKey="lastWeek" name="Last Week" fill="url(#prodIssuesLastWeekGrad)" radius={[8, 8, 2, 2]} isAnimationActive={chartAnimationEnabled} animationBegin={100} animationDuration={1400} animationEasing="ease-out" />
-                    <Bar dataKey="mtd" name="MTD" fill="url(#prodIssuesMtdGrad)" radius={[8, 8, 2, 2]} isAnimationActive={chartAnimationEnabled} animationBegin={100} animationDuration={1400} animationEasing="ease-out" />
+                    <CartesianGrid {...gridPreset(theme)} />
+                    <XAxis
+                      dataKey="category"
+                      {...axisPreset({
+                        interval: 0,
+                        fontSize: 10,
+                        tickFormatter: (val: string) =>
+                          val === 'Total Production Issues'
+                            ? 'Prod Issues'
+                            : val === 'Fixes for Validation'
+                              ? 'Fixes Valid.'
+                              : val === 'Escaped Defects'
+                                ? 'Escaped'
+                                : val,
+                      }, theme)}
+                    />
+                    <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
+                    <Tooltip content={<PremiumTooltip theme={theme} />} cursor={{ fill: theme === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(17,17,17,0.03)' }} />
+                    <Bar dataKey="lastWeek" name="Last Week" fill="url(#fintechProdLastWeekGrad)" stroke={theme === 'light' ? 'rgba(17,17,17,0.12)' : 'none'} strokeWidth={1} radius={BAR_RADIUS} barSize={22} isAnimationActive={chartAnimationEnabled} animationBegin={80} animationDuration={1000} animationEasing="ease-out" />
+                    <Bar dataKey="mtd" name="MTD" fill="url(#fintechProdMtdGrad)" radius={BAR_RADIUS} barSize={22} isAnimationActive={chartAnimationEnabled} animationBegin={80} animationDuration={1000} animationEasing="ease-out" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </motion.div>
 
-            {/* 3. Defect Status (Doughnut) - Interactive Modal */}
+            {/* 3. Defect Status (Coordinated Olive/Terracotta/Pink Doughnut) */}
             <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-45px" }}
-              transition={{ duration: 0.5, delay: 0.2 }}
+              transition={{ duration: 0.45, delay: 0.16 }}
               onClick={() => setShowDefectModal(true)}
-              className={`p-6 rounded-2xl border cursor-pointer group relative overflow-hidden backdrop-blur-2xl transition-all duration-300 hover:scale-[1.01] ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30 hover:shadow-[0_12px_40px_rgba(59,130,246,0.12)]' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-[0_12px_40px_rgba(15,23,42,0.08)]'}`}
+              className={`p-6 cursor-pointer group relative flex flex-col justify-between md:col-span-2 lg:col-span-1 ${classicCardClass(theme, true)}`}
             >
-              {/* Specular top highlight */}
-              <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 dark:via-white/15 to-transparent pointer-events-none z-20" />
-
-              {/* Hover Glow Effect */}
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-              {/* Click Indicator */}
-              <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 backdrop-blur-md">
-                  <span className="text-[9px] font-bold text-indigo-400 uppercase tracking-wider">Click to Expand</span>
-                  <svg className="w-3 h-3 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </div>
-              </div>
-
-              <span className="text-xs font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-400 mb-4 block relative z-10">Defect Status Breakdown</span>
-              <div className="relative h-64 flex justify-center items-center">
+              <ClassicCardHeader
+                eyebrow="Defect Telemetry"
+                title="Defect Status Breakdown"
+                theme={theme}
+                right={
+                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 transition-opacity ${
+                    theme === 'dark' ? 'bg-white/[0.08] text-[#D4D4CE]' : 'bg-[#F2F2F0] text-[#3A3A36]'
+                  }`}>
+                    Expand
+                  </span>
+                }
+              />
+              <div className="relative h-52 flex justify-center items-center">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart key={`pie-defect-${renderKey}`}>
                     <Pie
                       data={defectStatusData}
                       cx="50%"
                       cy="50%"
-                      innerRadius={62}
-                      outerRadius={88}
+                      innerRadius={56}
+                      outerRadius={80}
                       paddingAngle={4}
                       cornerRadius={8}
                       stroke="none"
                       dataKey="value"
                       isAnimationActive={chartAnimationEnabled}
-                      animationBegin={100}
-                      animationDuration={1400}
+                      animationBegin={80}
+                      animationDuration={1000}
                       animationEasing="ease-out"
                     >
                       {defectStatusData.map((entry: { name: string; value: number; hex: string }, index: number) => (
-                        <Cell key={`cell-${index}`} fill={entry.hex} style={glowStyle(entry.hex, theme)} />
+                        <Cell key={`cell-${index}`} fill={entry.hex} />
                       ))}
                     </Pie>
                     <Tooltip content={<PremiumTooltip theme={theme} />} />
-                    <Legend {...legendPreset} />
                   </PieChart>
                 </ResponsiveContainer>
-                {/* Center KPI Ring Metric */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-7">
-                  <span className={`text-2xl font-black tracking-tight ${theme === 'dark' ? 'text-white' : 'text-slate-900'}`}>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className={`text-3xl font-bold tabular-nums tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
                     <CountUpNumber end={totalDefects} />
                   </span>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-white/45' : 'text-slate-500'}`}>
+                  <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
                     Defects
                   </span>
                 </div>
+              </div>
+
+              <div className="mt-3">
+                <ClassicTabularLegend
+                  theme={theme}
+                  items={defectStatusData.slice(0, 5).map((item: { name: string; value: number; hex: string }) => ({
+                    label: item.name,
+                    value: item.value,
+                    percent: totalDefects > 0 ? (item.value / totalDefects) * 100 : 0,
+                    color: item.hex,
+                  }))}
+                />
               </div>
             </motion.div>
 
@@ -3890,20 +3963,16 @@ Do not return markdown wraps, only raw JSON text.
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {(() => {
-              const releaseCount = data.releaseItems?.length || 0
-              const resolvedCount =
-                data.supportTickets?.filter(t => isResolvedSupportStatus(t?.status)).length || 0
-
               const palette = theme === 'dark'
                 ? {
-                    sky: { railGrad: 'bg-gradient-to-b from-sky-300/60 via-sky-400 to-sky-300/60', text: 'text-sky-300', soft: 'bg-sky-400/10', ring: 'border-sky-400/30', aurora: 'from-sky-400/30', sheen: 'via-white/10' },
-                    emerald: { railGrad: 'bg-gradient-to-b from-emerald-300/60 via-emerald-400 to-emerald-300/60', text: 'text-emerald-300', soft: 'bg-emerald-400/10', ring: 'border-emerald-400/30', aurora: 'from-emerald-400/30', sheen: 'via-white/10' },
-                    violet: { railGrad: 'bg-gradient-to-b from-violet-300/60 via-violet-400 to-violet-300/60', text: 'text-violet-300', soft: 'bg-violet-400/10', ring: 'border-violet-400/30', aurora: 'from-violet-400/30', sheen: 'via-white/10' },
+                    olive: { bar: 'bg-[#9EB078]', text: 'text-[#B4C68E]', soft: 'bg-[#9EB078]/15', ring: 'border-[#9EB078]/30' },
+                    terracotta: { bar: 'bg-[#E48E70]', text: 'text-[#F2A68C]', soft: 'bg-[#E48E70]/15', ring: 'border-[#E48E70]/30' },
+                    pink: { bar: 'bg-[#E2ABB5]', text: 'text-[#EABAC3]', soft: 'bg-[#E2ABB5]/15', ring: 'border-[#E2ABB5]/30' },
                   }
                 : {
-                    sky: { railGrad: 'bg-gradient-to-b from-sky-400 via-sky-600 to-sky-400', text: 'text-sky-700', soft: 'bg-sky-50', ring: 'border-sky-200', aurora: 'from-sky-400/25', sheen: 'via-slate-900/[0.05]' },
-                    emerald: { railGrad: 'bg-gradient-to-b from-emerald-400 via-emerald-600 to-emerald-400', text: 'text-emerald-700', soft: 'bg-emerald-50', ring: 'border-emerald-200', aurora: 'from-emerald-400/25', sheen: 'via-slate-900/[0.05]' },
-                    violet: { railGrad: 'bg-gradient-to-b from-violet-400 via-violet-600 to-violet-400', text: 'text-violet-700', soft: 'bg-violet-50', ring: 'border-violet-200', aurora: 'from-violet-400/25', sheen: 'via-slate-900/[0.05]' },
+                    olive: { bar: 'bg-[#7C8B5C]', text: 'text-[#4C5A32]', soft: 'bg-[#EEF2E4]', ring: 'border-[#7C8B5C]/25' },
+                    terracotta: { bar: 'bg-[#D47A5B]', text: 'text-[#9B492D]', soft: 'bg-[#FAEDE8]', ring: 'border-[#D47A5B]/25' },
+                    pink: { bar: 'bg-[#D69CA6]', text: 'text-[#844B56]', soft: 'bg-[#F7EBEE]', ring: 'border-[#D69CA6]/30' },
                   }
 
               const groups = [
@@ -3911,19 +3980,19 @@ Do not return markdown wraps, only raw JSON text.
                   role: 'Feature Testing Team',
                   icon: Zap,
                   members: data.newFeatureTeam || [],
-                  accent: palette.sky,
+                  accent: palette.olive,
                 },
                 {
                   role: 'Production Support Team',
                   icon: Wrench,
                   members: data.supportTeam || [],
-                  accent: palette.emerald,
+                  accent: palette.terracotta,
                 },
                 {
                   role: 'Automation Testing Team',
                   icon: Code2,
                   members: data.automationTeam || [],
-                  accent: palette.violet,
+                  accent: palette.pink,
                 },
               ]
 
@@ -3934,84 +4003,57 @@ Do not return markdown wraps, only raw JSON text.
                 return (
                   <motion.div
                     key={group.role}
-                    initial={{ opacity: 0, y: 18 }}
+                    initial={{ opacity: 0, y: 14 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: '-40px' }}
-                    transition={{ duration: 0.45, delay: Math.min(idx * 0.08, 0.24) }}
-                    className={`group relative overflow-hidden rounded-[26px] border p-5 flex flex-col min-h-[210px] transition-all duration-300 ${
-                      theme === 'dark'
-                        ? 'bg-gradient-to-br from-[#1a2133]/90 to-[#0b0f1a]/90 border-white/[0.06] backdrop-blur-xl shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:border-white/[0.14] hover:shadow-[0_10px_36px_rgba(0,0,0,0.35)]'
-                        : 'bg-gradient-to-br from-white via-white to-slate-50 border-slate-200/70 shadow-md hover:shadow-xl hover:border-slate-300/80'
-                    }`}
+                    transition={{ duration: 0.4, delay: Math.min(idx * 0.06, 0.2) }}
+                    className={`group relative overflow-hidden p-6 flex flex-col min-h-[210px] ${classicCardClass(theme)}`}
                   >
-                    {/* Accent rail — gradient pans vertically */}
-                    <div className={`team-card-rail absolute left-0 top-0 bottom-0 w-1 ${group.accent.railGrad} opacity-80 group-hover:opacity-100 transition-opacity`} />
+                    <div className={`absolute left-0 top-6 bottom-6 w-1 rounded-r-full ${group.accent.bar}`} />
 
-                    {/* Drifting aurora gradients (two desynchronised phases) */}
-                    <div className={`team-card-aurora absolute -top-16 -right-12 w-44 h-44 rounded-full blur-3xl pointer-events-none bg-gradient-to-br ${group.accent.aurora} to-transparent`} />
-                    <div
-                      className={`team-card-aurora absolute -bottom-20 -left-14 w-44 h-44 rounded-full blur-3xl pointer-events-none bg-gradient-to-tr ${group.accent.aurora} to-transparent`}
-                      style={{ animationDelay: '-8.5s', animationDuration: '21s' }}
-                    />
-
-                    {/* Slow gradient sheen sweep */}
-                    <div
-                      className={`team-card-sheen absolute top-0 left-0 h-full w-1/2 pointer-events-none bg-gradient-to-r from-transparent ${group.accent.sheen} to-transparent`}
-                      style={{ ['--sheen-delay' as string]: `${idx * 2.4}s` } as React.CSSProperties}
-                    />
-
-                    {/* Headcount watermark */}
-                    {count > 0 && (
-                      <span
-                        aria-hidden
-                        className={`absolute -right-1 -bottom-3 text-[88px] leading-none font-clash font-black select-none pointer-events-none transition-transform duration-500 group-hover:scale-105 ${
-                          theme === 'dark' ? 'text-white/[0.04]' : 'text-slate-900/[0.04]'
-                        }`}
-                      >
-                        {String(count).padStart(2, '0')}
-                      </span>
-                    )}
-
-                    <div className="relative z-10 flex flex-col gap-4">
-                      {/* Role header - Premium layout with icon and title inline */}
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${group.accent.soft} ${group.accent.ring}`}>
-                          <Icon className={`w-5 h-5 ${group.accent.text}`} />
+                    <div className="relative z-10 flex flex-col gap-4 pl-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border shrink-0 ${group.accent.soft} ${group.accent.ring}`}>
+                            <Icon className={`w-4 h-4 ${group.accent.text}`} />
+                          </div>
+                          <div className="flex flex-col">
+                            <h3 className={`text-[15px] font-semibold leading-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                              {group.role}
+                            </h3>
+                            <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+                              {count} {count === 1 ? 'Member' : 'Members'}
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex flex-col">
-                          <h3 className={`text-[15px] font-extrabold leading-tight ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>
-                            {group.role}
-                          </h3>
-                          <span className={`text-[10px] font-semibold uppercase tracking-wider ${group.accent.text}`}>
-                            {count} {count === 1 ? 'Member' : 'Members'}
-                          </span>
-                        </div>
+                        <span className={`text-2xl font-bold tabular-nums ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                          {String(count).padStart(2, '0')}
+                        </span>
                       </div>
 
-                      {/* Members */}
                       {count > 0 ? (
                         <ul className="flex flex-col gap-1.5 list-none m-0 p-0">
                           {group.members.map(member => (
                             <li
                               key={member}
-                              className={`flex items-center gap-2.5 px-2 py-1.5 rounded-xl border transition-colors ${
+                              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl border transition-colors ${
                                 theme === 'dark'
-                                  ? 'bg-white/[0.03] border-white/[0.05] hover:bg-white/[0.07]'
-                                  : 'bg-slate-50 border-slate-200/70 hover:bg-slate-100'
+                                  ? 'bg-[#1E201E] border-white/[0.06] hover:bg-white/[0.05]'
+                                  : 'bg-[#F7F7F5] border-black/[0.05] hover:bg-[#EFEFEA]'
                               }`}
                             >
-                              <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black border shrink-0 ${group.accent.soft} ${group.accent.ring} ${group.accent.text}`}>
+                              <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold border shrink-0 ${group.accent.soft} ${group.accent.ring} ${group.accent.text}`}>
                                 {String(member || '?').trim().charAt(0).toUpperCase() || '?'}
                               </span>
-                              <span className={`text-xs font-semibold truncate ${theme === 'dark' ? 'text-white/85' : 'text-slate-700'}`}>
+                              <span className={`text-xs font-medium truncate ${theme === 'dark' ? 'text-[#E5E5E0]' : 'text-[#222220]'}`}>
                                 {member}
                               </span>
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <div className={`rounded-xl border border-dashed px-3 py-5 text-center ${theme === 'dark' ? 'border-white/10' : 'border-slate-200'}`}>
-                          <span className={`text-[11px] font-semibold ${theme === 'dark' ? 'text-white/30' : 'text-slate-400'}`}>
+                        <div className={`rounded-xl border border-dashed px-3 py-5 text-center ${theme === 'dark' ? 'border-white/10' : 'border-black/10'}`}>
+                          <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
                             No resources assigned
                           </span>
                         </div>

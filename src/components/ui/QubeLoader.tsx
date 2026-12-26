@@ -75,7 +75,7 @@ export const QubeLoader: React.FC<QubeLoaderProps> = ({
         <div
           className="absolute inset-0 rounded-full blur-xl pointer-events-none opacity-40 dark:opacity-60"
           style={{
-            background: 'radial-gradient(circle, rgba(99, 102, 241, 0.45) 0%, rgba(147, 51, 234, 0.25) 45%, transparent 75%)',
+            background: 'radial-gradient(circle, rgba(120, 152, 186, 0.42) 0%, rgba(20, 43, 74, 0.22) 45%, transparent 75%)',
             transform: 'scale(1.5)',
           }}
         />
@@ -92,7 +92,7 @@ export const QubeLoader: React.FC<QubeLoaderProps> = ({
           className="relative z-10 flex items-center justify-center"
         >
           <MorphingInfinity
-            className={cn(s.box, 'text-accent drop-shadow-[0_0_14px_rgba(99,102,241,0.55)]')}
+            className={cn(s.box, 'text-accent drop-shadow-[0_0_12px_rgba(120,152,186,0.45)]')}
           />
         </motion.div>
       </div>
@@ -105,7 +105,7 @@ export const QubeLoader: React.FC<QubeLoaderProps> = ({
               initial={{ opacity: 0.8 }}
               animate={{ opacity: [0.75, 1, 0.75] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-              className="bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400 bg-clip-text text-transparent drop-shadow-sm font-black"
+              className="bg-gradient-to-r from-[#142B4A] via-[#4A6F98] to-[#7898BA] dark:from-[#9EB8D4] dark:via-[#7898BA] dark:to-[#E2E8F0] bg-clip-text text-transparent drop-shadow-sm font-black"
               style={{ fontSize: effectiveSize === 'lg' || effectiveSize === 'xl' ? '1.15rem' : '0.92rem' }}
             >
               {wordmark}
@@ -175,7 +175,7 @@ export const QubeLoader: React.FC<QubeLoaderProps> = ({
         <div
           className="absolute inset-0 pointer-events-none opacity-30 dark:opacity-50"
           style={{
-            background: 'radial-gradient(circle 600px at center, rgba(99, 102, 241, 0.12), transparent 70%)',
+            background: 'radial-gradient(circle 600px at center, rgba(120, 152, 186, 0.14), transparent 70%)',
           }}
         />
         {content}

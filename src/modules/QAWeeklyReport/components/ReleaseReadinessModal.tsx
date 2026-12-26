@@ -5,6 +5,8 @@ import React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Gauge, CheckCircle, Bug } from 'lucide-react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { useTheme } from '@/context/ThemeContext'
+import { ClassicArcGauge, classicColor, classicSubPanelClass } from './report-preview/chartTheme'
 
 interface ReleaseReadinessModalProps {
   isOpen: boolean
@@ -27,6 +29,8 @@ export function ReleaseReadinessModal({
   projectName
 }: ReleaseReadinessModalProps) {
   useBodyScrollLock(isOpen)
+  const { isDark } = useTheme()
+  const chartTheme = isDark ? ('dark' as const) : ('light' as const)
 
   // Escape to close (backdrop click and the X button already close it)
   React.useEffect(() => {
@@ -148,68 +152,38 @@ export function ReleaseReadinessModal({
                   <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
                     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,330px)_minmax(0,1fr)] gap-5 lg:gap-6 items-start">
 
-                      {/* ── Left column: score, calculation, ranges ── */}
+                      {/* ── Left column: Classic Viewer Arc Gauge, calculation, ranges ── */}
                       <div className="flex flex-col gap-4">
                         {/* Score Display */}
                         <motion.div
-                          initial={{ opacity: 0, scale: 0.9 }}
+                          initial={{ opacity: 0, scale: 0.95 }}
                           animate={{ opacity: 1, scale: 1 }}
-                          transition={{ delay: 0.2 }}
-                          className="bg-surface-elevated/40 backdrop-blur-sm rounded-2xl border border-border/30 p-5"
+                          transition={{ delay: 0.15 }}
+                          className={`p-5 ${classicSubPanelClass(chartTheme)}`}
                         >
                           <div className="relative flex flex-col items-center py-2">
-                            {/* Circular Progress */}
-                            <div className="relative w-44 h-44 sm:w-48 sm:h-48">
-                              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                                {/* Background circle */}
-                                <circle
-                                  cx="50" cy="50" r="42"
-                                  fill="none"
-                                  stroke="rgba(255,255,255,0.06)"
-                                  strokeWidth="8"
-                                />
-                                {/* Progress circle */}
-                                <motion.circle
-                                  cx="50" cy="50" r="42"
-                                  fill="none"
-                                  stroke="url(#readinessGradient)"
-                                  strokeWidth="8"
-                                  strokeLinecap="round"
-                                  strokeDasharray={2 * Math.PI * 42}
-                                  initial={{ strokeDashoffset: 2 * Math.PI * 42 }}
-                                  animate={{ strokeDashoffset: 2 * Math.PI * 42 * (1 - finalScore / 100) }}
-                                  transition={{ duration: 1.5, ease: 'easeOut', delay: 0.3 }}
-                                  style={{ filter: `drop-shadow(0 0 8px ${scoreColors.glow})` }}
-                                />
-                                <defs>
-                                  <linearGradient id="readinessGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                                    <stop offset="0%" stopColor={finalScore >= 85 ? '#10b981' : finalScore >= 70 ? '#f59e0b' : '#ef4444'} />
-                                    <stop offset="100%" stopColor={finalScore >= 85 ? '#34d399' : finalScore >= 70 ? '#fbbf24' : '#f87171'} />
-                                  </linearGradient>
-                                </defs>
-                              </svg>
-
-                              {/* Score text */}
-                              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <motion.span
-                                  initial={{ opacity: 0, scale: 0.5 }}
-                                  animate={{ opacity: 1, scale: 1 }}
-                                  transition={{ delay: 0.5 }}
-                                  className={`text-5xl font-black ${scoreColors.text}`}
-                                >
-                                  {finalScore}%
-                                </motion.span>
-                                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-text-muted mt-1">
-                                  Readiness
-                                </span>
-                              </div>
-                            </div>
+                            <ClassicArcGauge
+                              value={finalScore}
+                              max={100}
+                              centerLabel={`${finalScore}%`}
+                              centerSublabel="Readiness"
+                              color={
+                                finalScore >= 85
+                                  ? isDark ? '#DDF53A' : '#7C8B5C'
+                                  : finalScore >= 70
+                                    ? classicColor('amber', chartTheme)
+                                    : classicColor('rose', chartTheme)
+                              }
+                              theme={chartTheme}
+                              size={196}
+                              strokeWidth={15}
+                            />
 
                             {/* Status Badge */}
                             <motion.div
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
-                              transition={{ delay: 0.7 }}
+                              transition={{ delay: 0.45 }}
                               className={`mt-5 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border text-center ${finalScore >= 85 ? 'bg-green-500/10 text-green-400 border-green-500/30' :
                                   finalScore >= 70 ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' :
                                     'bg-red-500/10 text-red-400 border-red-500/30'
@@ -300,12 +274,13 @@ export function ReleaseReadinessModal({
                           </div>
 
                           {/* Progress bar */}
-                          <div className="h-2 bg-white/5 rounded-full overflow-hidden mb-2">
+                          <div className={`h-2 rounded-full overflow-hidden mb-2 ${isDark ? 'bg-white/[0.08]' : 'bg-[#EAEAE6]'}`}>
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${passRate}%` }}
                               transition={{ duration: 0.8, delay: 0.4 }}
-                              className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-400"
+                              className="h-full rounded-full"
+                              style={{ backgroundColor: isDark ? '#DDF53A' : '#7C8B5C' }}
                             />
                           </div>
 
@@ -340,12 +315,13 @@ export function ReleaseReadinessModal({
                           </div>
 
                           {/* Progress bar */}
-                          <div className="h-2 bg-white/5 rounded-full overflow-hidden mb-2">
+                          <div className={`h-2 rounded-full overflow-hidden mb-2 ${isDark ? 'bg-white/[0.08]' : 'bg-[#EAEAE6]'}`}>
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{ width: `${openBugsFactor}%` }}
                               transition={{ duration: 0.8, delay: 0.5 }}
-                              className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-400"
+                              className="h-full rounded-full"
+                              style={{ backgroundColor: classicColor('violet', chartTheme) }}
                             />
                           </div>
 

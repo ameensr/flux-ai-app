@@ -141,25 +141,25 @@ export const ProjectPulseWidget: React.FC = () => {
   return (
     <GlassCard
       hoverEffect={false}
-      className="p-5 sm:p-6 flex flex-col justify-between h-full relative overflow-hidden border border-border/60 bg-card/60 backdrop-blur-xl"
+      className="p-5 sm:p-6 flex flex-col justify-between h-full relative overflow-hidden"
     >
-      {/* Subtle background ambient warmth */}
+      {/* Subtle silver-blue ambient sheen */}
       <div
-        className="absolute w-72 h-72 rounded-full blur-3xl pointer-events-none opacity-[0.06] -top-20 -right-20"
-        style={{ background: 'radial-gradient(circle, var(--accent, #6366f1) 0%, transparent 70%)' }}
+        className="absolute w-72 h-72 rounded-full blur-3xl pointer-events-none opacity-20 -top-20 -right-20"
+        style={{ background: 'radial-gradient(circle, rgba(120, 152, 186, 0.35) 0%, transparent 70%)' }}
       />
 
       <div className="space-y-5 relative z-10">
         {/* ── Minimal Header ────────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-border/40">
+        <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-border/70">
           <div className="flex items-center gap-2.5 min-w-0">
-            {/* Minimal pulse icon with gentle breathing micro-animation */}
             <motion.div
-              animate={{ scale: [1, 1.08, 1] }}
+              animate={{ scale: [1, 1.06, 1] }}
               transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              className="w-7 h-7 rounded-lg bg-accent/10 border border-accent/20 flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{ background: 'rgba(120, 152, 186, 0.14)', border: '1px solid rgba(120, 152, 186, 0.25)' }}
             >
-              <Activity className="w-3.5 h-3.5 text-accent" />
+              <Activity className="w-4 h-4 text-accent" />
             </motion.div>
 
             <div className="min-w-0">

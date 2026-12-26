@@ -5,8 +5,8 @@ import React, { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, TrendingUp, TrendingDown, Minus, AlertCircle, CheckCircle, Clock, Ban, PauseCircle } from 'lucide-react'
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts'
-import { PremiumTooltip, glowStyle } from './report-preview/chartTheme'
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { PremiumTooltip, classicSubPanelClass, ClassicCardHeader, ClassicTabularLegend, classicColor } from './report-preview/chartTheme'
 import { useTheme } from '@/context/ThemeContext'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import type { ReleaseBugAnalytics } from './ReleaseBugStatus/types'
@@ -27,16 +27,16 @@ interface DefectStatusModalProps {
   projectName: string
 }
 
-// Status color mapping for Task-Wise Status
+// Soft Modern Fintech status color mapping for Task-Wise Status
 function getStatusColor(status: string, idx: number): string {
   const s = (status || '').toLowerCase()
-  if (['closed', 'done', 'completed', 'resolved', 'verified'].some(v => s.includes(v))) return '#10b981'
-  if (['open', 'new', 'active'].some(v => s.includes(v))) return '#3b82f6'
-  if (['in progress', 'in-progress', 'wip'].some(v => s.includes(v))) return '#8b5cf6'
-  if (['blocked', 'failed', 'rejected'].some(v => s.includes(v))) return '#ef4444'
-  if (['deferred', 'on hold', 'pending'].some(v => s.includes(v))) return '#f59e0b'
-  if (['fixed', 'ready'].some(v => s.includes(v))) return '#06b6d4'
-  const palette = ['#6366f1', '#ec4899', '#14b8a6', '#f97316', '#84cc16']
+  if (['closed', 'done', 'completed', 'resolved', 'verified'].some(v => s.includes(v))) return '#7C8B5C'
+  if (['open', 'new', 'active'].some(v => s.includes(v))) return '#D69CA6'
+  if (['in progress', 'in-progress', 'wip'].some(v => s.includes(v))) return '#D4925A'
+  if (['blocked', 'failed', 'rejected'].some(v => s.includes(v))) return '#C85E47'
+  if (['deferred', 'on hold', 'pending'].some(v => s.includes(v))) return '#D47A5B'
+  if (['fixed', 'ready'].some(v => s.includes(v))) return '#9EB078'
+  const palette = ['#7C8B5C', '#D47A5B', '#D69CA6', '#8C8C87', '#9EB078']
   return palette[idx % palette.length]
 }
 
@@ -77,21 +77,22 @@ export function DefectStatusModal({
    * 2. Task-Wise Status overall status (if available)
    * 3. Fallback to manual defect entry data
    */
+  const chartTheme = isDark ? 'dark' as const : 'light' as const
   const chartData = metrics ? [
-    { name: 'Active (New / In Progress)', value: metrics.activeBugs, hex: '#f87171', icon: AlertCircle },
-    { name: 'Resolved (Ready for QA)', value: metrics.resolvedBugs, hex: '#fb923c', icon: Clock },
-    { name: 'Closed', value: metrics.completedBugs, hex: '#10b981', icon: CheckCircle },
-    ...(metrics.deferredBugs > 0 ? [{ name: 'Deferred', value: metrics.deferredBugs, hex: '#eab308', icon: PauseCircle }] : []),
-    ...(metrics.invalidBugs > 0 ? [{ name: 'Invalid/Won\'t Fix', value: metrics.invalidBugs, hex: '#64748b', icon: Ban }] : [])
+    { name: 'Active (New / In Progress)', value: metrics.activeBugs, hex: classicColor('rose', chartTheme), icon: AlertCircle },
+    { name: 'Resolved (Ready for QA)', value: metrics.resolvedBugs, hex: classicColor('amber', chartTheme), icon: Clock },
+    { name: 'Closed', value: metrics.completedBugs, hex: classicColor('emerald', chartTheme), icon: CheckCircle },
+    ...(metrics.deferredBugs > 0 ? [{ name: 'Deferred', value: metrics.deferredBugs, hex: classicColor('violet', chartTheme), icon: PauseCircle }] : []),
+    ...(metrics.invalidBugs > 0 ? [{ name: 'Invalid/Won\'t Fix', value: metrics.invalidBugs, hex: classicColor('slate', chartTheme), icon: Ban }] : [])
   ] : hasTaskWiseData ? taskWiseStatus.overallStatus.map((item, idx) => ({
     name: item.status,
     value: item.count,
     hex: getStatusColor(item.status, idx),
     icon: getStatusIcon(item.status)
   })) : [
-    { name: 'Open Defects', value: fallbackData?.open || 0, hex: '#f87171', icon: AlertCircle },
-    { name: 'Fixed Defects', value: fallbackData?.fixed || 0, hex: '#fb923c', icon: Clock },
-    { name: 'Closed Defects', value: fallbackData?.closed || 0, hex: '#10b981', icon: CheckCircle }
+    { name: 'Open Defects', value: fallbackData?.open || 0, hex: classicColor('rose', chartTheme), icon: AlertCircle },
+    { name: 'Fixed Defects', value: fallbackData?.fixed || 0, hex: classicColor('amber', chartTheme), icon: Clock },
+    { name: 'Closed Defects', value: fallbackData?.closed || 0, hex: classicColor('emerald', chartTheme), icon: CheckCircle }
   ]
 
   // Prefer the parser's authoritative count so the centre figure always matches
@@ -101,7 +102,6 @@ export function DefectStatusModal({
   const dataSourceLabel = hasReleaseBugData ? 'Release Bug Status Analytics' : hasTaskWiseData ? 'Task-Wise Status Analytics' : 'Manual Entry Data'
   const uploadedFileName = hasReleaseBugData ? releaseBugStatus.uploadedFileName : hasTaskWiseData ? taskWiseStatus.uploadedFileName : null
   const uploadedAt = hasReleaseBugData ? releaseBugStatus.uploadedAt : hasTaskWiseData ? taskWiseStatus.uploadedAt : null
-  const chartTheme = isDark ? 'dark' as const : 'light' as const
 
   const modalContent = (
     <AnimatePresence>
@@ -231,39 +231,52 @@ export function DefectStatusModal({
                     </motion.div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      {/* Left Column: Chart */}
+                      {/* Left Column: Classic Viewer Doughnut Chart */}
                       <motion.div
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.3 }}
-                        className="bg-surface-elevated/50 backdrop-blur-sm rounded-xl p-6 border border-border/30"
+                        transition={{ delay: 0.25 }}
+                        className={`p-6 ${classicSubPanelClass(chartTheme)}`}
                       >
-                        <h3 className="text-lg font-semibold text-text-primary mb-4">Distribution Chart</h3>
-                        <ResponsiveContainer width="100%" height={280}>
-                          <PieChart>
-                            <Pie
-                              data={chartData}
-                              cx="50%"
-                              cy="50%"
-                              innerRadius={60}
-                              outerRadius={90}
-                              paddingAngle={3}
-                              cornerRadius={6}
-                              stroke="none"
-                              dataKey="value"
-                              animationBegin={100}
-                              animationDuration={800}
-                            >
-                              {chartData.map((entry, idx) => (
-                                <Cell key={idx} fill={entry.hex} style={glowStyle(entry.hex, chartTheme)} />
-                              ))}
-                            </Pie>
-                            <Tooltip content={<PremiumTooltip theme={chartTheme} />} />
-                          </PieChart>
-                        </ResponsiveContainer>
-                        <div className="text-center mt-2">
-                          <div className="text-3xl font-bold text-text-primary">{totalDefects}</div>
-                          <div className="text-sm text-text-muted">Total Defects</div>
+                        <ClassicCardHeader eyebrow="Statistics" title="Distribution Chart" theme={chartTheme} />
+                        <div className="relative h-56 flex items-center justify-center">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                              <Pie
+                                data={chartData}
+                                cx="50%"
+                                cy="50%"
+                                innerRadius={58}
+                                outerRadius={84}
+                                paddingAngle={4}
+                                cornerRadius={6}
+                                stroke="none"
+                                dataKey="value"
+                                animationBegin={80}
+                                animationDuration={800}
+                              >
+                                {chartData.map((entry, idx) => (
+                                  <Cell key={idx} fill={entry.hex} />
+                                ))}
+                              </Pie>
+                              <Tooltip content={<PremiumTooltip theme={chartTheme} />} />
+                            </PieChart>
+                          </ResponsiveContainer>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <div className={`text-2xl font-extrabold tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>{totalDefects}</div>
+                            <div className={`text-[11px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-400'}`}>Total Defects</div>
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <ClassicTabularLegend
+                            theme={chartTheme}
+                            items={chartData.map(item => ({
+                              label: item.name,
+                              value: item.value,
+                              percent: totalDefects > 0 ? (item.value / totalDefects) * 100 : 0,
+                              color: item.hex,
+                            }))}
+                          />
                         </div>
                       </motion.div>
 

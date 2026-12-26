@@ -26,7 +26,7 @@ interface TicketBowlHeaderProps {
   canExport: boolean
 }
 
-const toolbarButton = 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border/60 bg-surface px-2.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+const toolbarButton = 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-xs font-medium text-text-secondary transition-colors hover:bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA]'
 
 export function TicketBowlHeader({
   projects, selectedProjectId, onSelectProject, opProjects, showOpProjectSelector,
@@ -40,33 +40,33 @@ export function TicketBowlHeader({
     : 'Never'
 
   return (
-    <header className="overflow-hidden rounded-xl border border-border/60 bg-surface/80 shadow-xs backdrop-blur-md">
-      <div className="flex flex-col gap-4 px-4 py-4 xl:flex-row xl:items-center xl:justify-between">
+    <header className="glass-panel overflow-hidden rounded-[24px] shadow-sm">
+      <div className="flex flex-col gap-4 px-5 py-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-accent/20 bg-accent/10 text-accent">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface-secondary text-accent">
             <Ticket className="h-4 w-4" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-base font-bold tracking-tight text-text-primary sm:text-lg">Ticket Bowl</h1>
-              <span className="rounded-md border border-border/50 bg-surface-secondary/70 px-2 py-0.5 text-[10px] font-medium text-text-muted">QA handoffs</span>
+              <span className="rounded-full border border-border bg-surface-secondary px-2.5 py-0.5 text-[10px] font-semibold text-text-secondary">QA handoffs</span>
             </div>
             <p className="mt-0.5 text-xs text-text-muted">Track forwarded tickets, testing progress, and handoff history.</p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex h-8 min-w-0 items-center gap-2 rounded-lg border border-border/60 bg-surface px-2.5 text-xs text-text-muted">
+          <label className="flex h-9 min-w-0 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-xs text-text-muted shadow-xs">
             <FolderKanban className="h-3.5 w-3.5 shrink-0 text-accent" />
             <span className="sr-only">Project</span>
-            <select value={selectedProjectId} onChange={e => onSelectProject(e.target.value)} className="max-w-[175px] cursor-pointer truncate bg-transparent font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <select value={selectedProjectId} onChange={e => onSelectProject(e.target.value)} className="max-w-[175px] cursor-pointer truncate bg-transparent font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA]">
               {projects.map(project => <option key={project.id} value={project.id} className="bg-surface">{project.name}</option>)}
             </select>
           </label>
           {showOpProjectSelector && (
-            <label className="flex h-8 min-w-0 items-center gap-2 rounded-lg border border-border/60 bg-surface px-2.5 text-xs text-text-muted">
+            <label className="flex h-9 min-w-0 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-xs text-text-muted shadow-xs">
               <span>OpenProject</span>
-              <select value={selectedOpProjectId ?? ''} onFocus={onOpenOpProjects} onChange={e => onSelectOpProject(e.target.value ? Number(e.target.value) : null)} className="max-w-[165px] cursor-pointer truncate bg-transparent font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <select value={selectedOpProjectId ?? ''} onFocus={onOpenOpProjects} onChange={e => onSelectOpProject(e.target.value ? Number(e.target.value) : null)} className="max-w-[165px] cursor-pointer truncate bg-transparent font-medium text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA]">
                 <option value="" className="bg-surface">All projects</option>
                 {selectedOpProjectId && !opProjects.some(project => project.id === selectedOpProjectId) && (
                   <option value={selectedOpProjectId} className="bg-surface">Project #{selectedOpProjectId}</option>
@@ -79,7 +79,7 @@ export function TicketBowlHeader({
           {canSync && (syncing ? (
             <SyncProgressIndicator progress={syncProgress || null} syncing={syncing} onCancel={onCancelSync} cancelling={cancelling} />
           ) : (
-            <button type="button" onClick={onSync} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+            <button type="button" onClick={onSync} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#142B4A] dark:bg-[#7898BA] px-4 text-xs font-semibold text-[#FFFFFF] dark:text-[#09111C] shadow-sm transition-colors hover:bg-[#0E1F36] dark:hover:bg-[#90AFCE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] focus-visible:ring-offset-2 cursor-pointer">
               <RefreshCw className="h-3.5 w-3.5" /> Sync Data
             </button>
           ))}

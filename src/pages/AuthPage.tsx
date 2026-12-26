@@ -43,119 +43,106 @@ function LuxuryChromeBackground() {
 
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
-      {/* 1. Base Canvas Tuned to App Theme Tokens (--bg: #090D1A dark, #F4F6FB light) */}
+      {/* 1. Base Canvas Tuned to NexoraPay Fintech Tokens (--bg: #090F18 dark, #F2F5F8 light) */}
       <div
         className="absolute inset-0 transition-colors duration-700"
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse 100% 85% at 50% 20%, #0d1424 0%, #090D1A 55%, #050811 100%)'
-            : 'radial-gradient(ellipse 100% 85% at 50% 20%, #FFFFFF 0%, #F4F6FB 55%, #E9EEF7 100%)',
+            ? 'radial-gradient(ellipse 100% 85% at 50% 20%, #101A28 0%, #090F18 55%, #060B12 100%)'
+            : 'radial-gradient(ellipse 100% 85% at 50% 20%, #FFFFFF 0%, #F2F5F8 58%, #E6ECF3 100%)',
         }}
       />
 
-      {/* 2. Enterprise SaaS Tech Lattice Grid with Radial Feather Mask */}
+      {/* 2. Subtle Enterprise Lattice Grid with Radial Feather Mask */}
       <div
         className="absolute inset-0 transition-opacity duration-700"
         style={{
-          opacity: isDark ? 0.35 : 0.45,
+          opacity: isDark ? 0.3 : 0.4,
           backgroundImage: isDark
-            ? 'radial-gradient(rgba(99, 102, 241, 0.15) 1px, transparent 1px)'
-            : 'radial-gradient(rgba(99, 102, 241, 0.12) 1px, transparent 1px)',
+            ? 'radial-gradient(rgba(120, 152, 186, 0.16) 1px, transparent 1px)'
+            : 'radial-gradient(rgba(20, 43, 74, 0.10) 1px, transparent 1px)',
           backgroundSize: '28px 28px',
           maskImage: 'radial-gradient(ellipse 75% 65% at 50% 45%, #000 20%, transparent 80%)',
           WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 45%, #000 20%, transparent 80%)',
         }}
       />
 
-      {/* 3. Atmospheric Ambient Auroras (Exact Match with DashboardLayout System) */}
-      {/* Top-center ambient violet / indigo glow */}
+      {/* 3. Atmospheric Silver-Blue Auroras */}
       <motion.div
         className="absolute -top-[25%] left-[20%] w-[55vw] h-[45vw] rounded-full blur-[130px] transition-opacity duration-700"
         animate={reduced ? undefined : {
           scale: [1, 1.05, 1],
-          opacity: isDark ? [0.22, 0.28, 0.22] : [0.12, 0.16, 0.12],
+          opacity: isDark ? [0.22, 0.28, 0.22] : [0.22, 0.28, 0.22],
         }}
         transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
         style={{
-          background: 'radial-gradient(circle, #6366F1 0%, #4F46E5 40%, transparent 70%)',
-          opacity: isDark ? 0.25 : 0.14,
+          background: 'radial-gradient(circle, rgba(120, 152, 186, 0.35) 0%, rgba(20, 43, 74, 0.22) 45%, transparent 72%)',
         }}
       />
 
-      {/* Top-right subtle cyan / sky accent */}
       <motion.div
         className="absolute -top-[15%] right-[5%] w-[42vw] h-[36vw] rounded-full blur-[110px] transition-opacity duration-700"
         animate={reduced ? undefined : {
           scale: [1, 1.04, 1],
-          opacity: isDark ? [0.16, 0.22, 0.16] : [0.10, 0.14, 0.10],
+          opacity: isDark ? [0.16, 0.22, 0.16] : [0.18, 0.24, 0.18],
         }}
         transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
         style={{
-          background: 'radial-gradient(circle, #06B6D4 0%, #3B82F6 45%, transparent 70%)',
-          opacity: isDark ? 0.18 : 0.12,
+          background: 'radial-gradient(circle, rgba(167, 186, 208, 0.32) 0%, rgba(120, 152, 186, 0.18) 50%, transparent 74%)',
         }}
       />
 
-      {/* Bottom-left warm deep violet / rose reflection */}
       <motion.div
         className="absolute bottom-[2%] -left-[10%] w-[48vw] h-[42vw] rounded-full blur-[140px] transition-opacity duration-700"
         animate={reduced ? undefined : {
           scale: [1, 1.06, 1],
-          opacity: isDark ? [0.12, 0.18, 0.12] : [0.08, 0.11, 0.08],
+          opacity: isDark ? [0.12, 0.18, 0.12] : [0.12, 0.16, 0.12],
         }}
         transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
         style={{
-          background: 'radial-gradient(circle, #8B5CF6 0%, #EC4899 35%, transparent 70%)',
-          opacity: isDark ? 0.15 : 0.09,
+          background: 'radial-gradient(circle, rgba(20, 43, 74, 0.28) 0%, rgba(120, 152, 186, 0.14) 45%, transparent 72%)',
         }}
       />
 
       {/* 4. Minimalist Precision Telemetry & Concentric Glass Orbital Rings (Top Right) */}
       <div className="absolute -top-32 -right-32 sm:-top-24 sm:-right-24 w-[480px] h-[480px] sm:w-[640px] sm:h-[640px] pointer-events-none">
-        {/* Outer Ring */}
         <motion.div
-          className="absolute inset-0 rounded-full border border-dashed border-indigo-500/15 dark:border-indigo-400/20"
+          className="absolute inset-0 rounded-full border border-dashed border-[#142B4A]/15 dark:border-[#7898BA]/20"
           animate={reduced ? undefined : { rotate: 360 }}
           transition={{ duration: 90, repeat: Infinity, ease: "linear" }}
         />
-        {/* Middle Ring with Gradient Stroke Accent */}
         <motion.div
-          className="absolute inset-12 sm:inset-16 rounded-full border border-slate-300/40 dark:border-white/10"
+          className="absolute inset-12 sm:inset-16 rounded-full border border-slate-300/50 dark:border-white/10"
           style={{
             background: isDark
-              ? 'radial-gradient(circle, rgba(99,102,241,0.03) 0%, transparent 70%)'
-              : 'radial-gradient(circle, rgba(99,102,241,0.02) 0%, transparent 70%)',
+              ? 'radial-gradient(circle, rgba(120,152,186,0.04) 0%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(20,43,74,0.03) 0%, transparent 70%)',
           }}
           animate={reduced ? undefined : { rotate: -360 }}
           transition={{ duration: 75, repeat: Infinity, ease: "linear" }}
         >
-          {/* Subtle micro orbital satellite node */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-accent/60 shadow-[0_0_10px_rgba(99,102,241,0.8)]" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#7898BA]/80 shadow-[0_0_10px_rgba(120,152,186,0.7)]" />
         </motion.div>
-        {/* Inner Fine Ring */}
-        <div className="absolute inset-28 sm:inset-36 rounded-full border border-indigo-500/10 dark:border-cyan-400/15" />
+        <div className="absolute inset-28 sm:inset-36 rounded-full border border-[#7898BA]/15 dark:border-[#7898BA]/15" />
       </div>
 
       {/* 5. Minimalist Glass Concentric Halo (Bottom Left) */}
       <div className="absolute -bottom-40 -left-40 sm:-bottom-32 sm:-left-32 w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] pointer-events-none">
-        {/* Outer Ring */}
         <motion.div
-          className="absolute inset-0 rounded-full border border-dashed border-indigo-500/10 dark:border-white/10"
+          className="absolute inset-0 rounded-full border border-dashed border-[#142B4A]/12 dark:border-white/10"
           animate={reduced ? undefined : { rotate: -360 }}
           transition={{ duration: 110, repeat: Infinity, ease: "linear" }}
         />
-        {/* Inner Ring */}
         <motion.div
-          className="absolute inset-14 sm:inset-20 rounded-full border border-purple-500/15 dark:border-purple-400/20"
+          className="absolute inset-14 sm:inset-20 rounded-full border border-[#7898BA]/20 dark:border-[#7898BA]/20"
           animate={reduced ? undefined : { rotate: 360 }}
           transition={{ duration: 85, repeat: Infinity, ease: "linear" }}
         >
-          {/* Micro node */}
-          <div className="absolute bottom-0 right-1/2 translate-x-1/2 translate-y-1/2 w-2 h-2 rounded-full bg-purple-400/60 shadow-[0_0_10px_rgba(168,85,247,0.8)]" />
+          <div className="absolute bottom-0 right-1/2 translate-x-1/2 translate-y-1/2 w-2 h-2 rounded-full bg-[#7898BA]/70 shadow-[0_0_10px_rgba(120,152,186,0.7)]" />
         </motion.div>
       </div>
 
-      {/* 6. Subtle Floating AI Sparkles / Starlight Glimmers */}
+      {/* 6. Subtle Floating Starlight Glimmers */}
       {sparkles.map((s) => (
         <motion.div
           key={s.id}
@@ -165,10 +152,10 @@ function LuxuryChromeBackground() {
             top: s.y,
             width: s.size,
             height: s.size,
-            background: isDark ? '#ffffff' : '#6366F1',
+            background: isDark ? '#DCE6F2' : '#7898BA',
             boxShadow: isDark
-              ? '0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(99, 102, 241, 0.5)'
-              : '0 0 8px rgba(99, 102, 241, 0.6)',
+              ? '0 0 10px rgba(220, 230, 242, 0.7), 0 0 18px rgba(120, 152, 186, 0.4)'
+              : '0 0 8px rgba(120, 152, 186, 0.55)',
           }}
           animate={reduced ? undefined : {
             scale: [0.8, 1.3, 0.8],
@@ -831,7 +818,7 @@ export const AuthPage = () => {
                       {isLogin && (
                         <motion.div
                           layoutId="auth-active-tab-glow"
-                          className="absolute bottom-0 left-0 w-11 h-1 rounded-full bg-gradient-to-r from-accent via-indigo-400 to-accent-hover shadow-[0_0_14px_rgba(99,102,241,0.7)]"
+                          className="absolute bottom-0 left-0 w-11 h-1 rounded-full bg-gradient-to-r from-[#142B4A] via-[#5E82AA] to-[#7898BA] shadow-[0_2px_10px_rgba(20,43,74,0.3)]"
                           transition={{ type: "spring", stiffness: 450, damping: 30 }}
                         />
                       )}
@@ -857,7 +844,7 @@ export const AuthPage = () => {
                       {!isLogin && (
                         <motion.div
                           layoutId="auth-active-tab-glow"
-                          className="absolute bottom-0 left-0 w-11 h-1 rounded-full bg-gradient-to-r from-accent via-indigo-400 to-accent-hover shadow-[0_0_14px_rgba(99,102,241,0.7)]"
+                          className="absolute bottom-0 left-0 w-11 h-1 rounded-full bg-gradient-to-r from-[#142B4A] via-[#5E82AA] to-[#7898BA] shadow-[0_2px_10px_rgba(20,43,74,0.3)]"
                           transition={{ type: "spring", stiffness: 450, damping: 30 }}
                         />
                       )}
@@ -902,7 +889,7 @@ export const AuthPage = () => {
                             style={{
                               background: fieldError.email
                                 ? 'linear-gradient(135deg, #ef4444, #f87171, #ef4444)'
-                                : 'linear-gradient(135deg, var(--accent), #818cf8, #a5b4fc, var(--accent))',
+                                : 'linear-gradient(135deg, #142B4A, #7898BA, #142B4A)',
                               backgroundSize: '200% 200%',
                             }}
                             initial={{ opacity: 0 }}
@@ -932,7 +919,7 @@ export const AuthPage = () => {
                               fieldError.email
                                 ? "border-red-500/60 focus:border-red-500 shadow-[0_0_0_3px_rgba(239,68,68,0.15)]"
                                 : focusedField === 'email'
-                                  ? "border-accent shadow-[0_0_0_3px_rgba(99,102,241,0.18),0_0_20px_rgba(99,102,241,0.15)] bg-white dark:bg-white/[0.08]"
+                                  ? "border-[#7898BA] shadow-[0_0_0_3px_rgba(120,152,186,0.22),0_4px_16px_rgba(20,43,74,0.08)] bg-white dark:bg-white/[0.08]"
                                   : "border-black/[0.08] dark:border-white/10 hover:border-black/20 dark:hover:border-white/20"
                             )}
                           />
@@ -971,7 +958,7 @@ export const AuthPage = () => {
                             style={{
                               background: fieldError.password
                                 ? 'linear-gradient(135deg, #ef4444, #f87171, #ef4444)'
-                                : 'linear-gradient(135deg, var(--accent), #818cf8, #a5b4fc, var(--accent))',
+                                : 'linear-gradient(135deg, #142B4A, #7898BA, #142B4A)',
                               backgroundSize: '200% 200%',
                             }}
                             initial={{ opacity: 0 }}
@@ -1001,7 +988,7 @@ export const AuthPage = () => {
                               fieldError.password
                                 ? "border-red-500/60 focus:border-red-500 shadow-[0_0_0_3px_rgba(239,68,68,0.15)]"
                                 : focusedField === 'password'
-                                  ? "border-accent shadow-[0_0_0_3px_rgba(99,102,241,0.18),0_0_20px_rgba(99,102,241,0.15)] bg-white dark:bg-white/[0.08]"
+                                  ? "border-[#7898BA] shadow-[0_0_0_3px_rgba(120,152,186,0.22),0_4px_16px_rgba(20,43,74,0.08)] bg-white dark:bg-white/[0.08]"
                                   : "border-black/[0.08] dark:border-white/10 hover:border-black/20 dark:hover:border-white/20"
                             )}
                           />
@@ -1070,7 +1057,7 @@ export const AuthPage = () => {
                         type="submit"
                         tabIndex={5}
                         disabled={isLoading}
-                        className="w-full h-12 rounded-2xl bg-gradient-to-r from-accent via-indigo-500 to-accent text-white font-montreal font-semibold text-sm shadow-[0_4px_20px_rgba(99,102,241,0.35)] hover:shadow-[0_6px_25px_rgba(99,102,241,0.5)] hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full h-12 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] font-semibold text-sm shadow-[0_10px_24px_-6px_rgba(20,43,74,0.38)] hover:bg-[#0E1F36] dark:hover:bg-[#90AFCE] hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
                       >
                         {isLoading ? (
                           <div className="flex items-center justify-center gap-2">

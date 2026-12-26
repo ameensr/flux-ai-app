@@ -154,7 +154,7 @@ export function ProjectHub() {
         {canCreate && (
           <button
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-accent-gold text-black hover:opacity-90 transition-all font-black uppercase tracking-wider"
+            className="flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] hover:bg-[#0E1F36] dark:hover:bg-[#90AFCE] shadow-sm transition-all text-xs font-semibold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             New Project
@@ -191,7 +191,7 @@ export function ProjectHub() {
               </div>
               <button
                 onClick={handleSearch}
-                className="px-4 py-2.5 rounded-xl bg-accent-gold text-black hover:opacity-90 transition-all font-bold text-sm uppercase tracking-wider"
+                className="px-5 py-2.5 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] hover:bg-[#0E1F36] dark:hover:bg-[#90AFCE] transition-all font-semibold text-xs cursor-pointer shadow-xs"
               >
                 Search
               </button>
@@ -264,7 +264,7 @@ export function ProjectHub() {
               border: `2px dashed var(--border)`
             }}
           >
-            <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-purple-500/10 flex items-center justify-center">
+            <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#142B4A]/10 to-[#7898BA]/15 flex items-center justify-center">
               <FolderKanban className="w-10 h-10" style={{ color: 'var(--accent)' }} />
             </div>
             <h3 className="text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
@@ -280,7 +280,7 @@ export function ProjectHub() {
             {canCreate && !searchQuery && statusFilter.length === 0 && (
               <button
                 onClick={() => setShowCreateModal(true)}
-                className="px-6 py-2.5 rounded-xl bg-accent-gold text-black hover:opacity-90 transition-all font-bold text-sm uppercase tracking-wider"
+                className="px-6 py-2.5 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-[#FFFFFF] dark:text-[#09111C] hover:bg-[#0E1F36] dark:hover:bg-[#90AFCE] transition-all font-semibold text-xs cursor-pointer shadow-sm"
               >
                 <Plus className="w-4 h-4 inline mr-2" />
                 Create First Project

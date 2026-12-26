@@ -15,6 +15,7 @@ import type {
   ProjectFilters,
   ProjectStats
 } from './types'
+import { cacheProjectBoardroomConfig, resolveBoardroomAnimationEnabled } from './projectConfig'
 
 // ══════════════════════════════════════════════════════════════════════════════
 // Projects CRUD
@@ -67,11 +68,15 @@ export async function fetchProjects(filters?: ProjectFilters): Promise<ProjectWi
       throw new Error(error.message || 'Failed to fetch projects')
     }
 
-    return (data || []).map(project => ({
-      ...project,
-      members: project.members || [],
-      member_count: project.members?.length || 0
-    })) as ProjectWithMembers[]
+    return (data || []).map(project => {
+      const mapped = {
+        ...project,
+        members: project.members || [],
+        member_count: project.members?.length || 0
+      } as ProjectWithMembers
+      cacheProjectBoardroomConfig(mapped.id, mapped.name, resolveBoardroomAnimationEnabled(mapped))
+      return mapped
+    })
   } catch (err: any) {
     console.error('[fetchProjects] Exception:', err)
     throw err
@@ -99,11 +104,17 @@ export async function fetchProjectById(projectId: string): Promise<ProjectWithMe
   if (error) throw error
   if (!data) throw new Error('Project not found')
 
-  return {
+  const projectWithMembers = {
     ...data,
     members: data.members || [],
     member_count: data.members?.length || 0
   } as ProjectWithMembers
+  cacheProjectBoardroomConfig(
+    projectWithMembers.id,
+    projectWithMembers.name,
+    resolveBoardroomAnimationEnabled(projectWithMembers),
+  )
+  return projectWithMembers
 }
 
 export async function createProject(input: CreateProjectInput): Promise<Project> {
