@@ -19,9 +19,15 @@ import { usePandaConfigStore } from './pandaConfig'
 
 interface PandaSpeechBubbleProps {
   className?: string
+  compact?: boolean
+  variant?: 'default' | 'wave'
 }
 
-export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({ className }) => {
+export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({
+  className,
+  compact = false,
+  variant = 'default',
+}) => {
   const globalConfig = usePandaConfigStore(s => s.config)
   const messagesConfig = usePandaMessagesStore(s => s.config)
   const [message, setMessage] = useState<SmartMessage | null>(null)
@@ -113,23 +119,36 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({ className 
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -10, scale: 0.95 }}
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className={cn('relative max-w-xs w-full', className)}
+          className={cn('relative w-full', compact ? 'max-w-[276px]' : 'max-w-xs', className)}
         >
           {/* Speech bubble */}
           <div
-            className="rounded-2xl p-4 relative"
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              boxShadow: 'var(--shadow)',
-            }}
+            className={cn(
+              'relative backdrop-blur-md',
+              compact ? 'rounded-2xl px-4 py-2.5 pr-7' : 'rounded-2xl p-4'
+            )}
+            style={
+              variant === 'wave'
+                ? {
+                    background: 'rgba(255, 255, 255, 0.10)',
+                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                    boxShadow: '0 12px 30px rgba(4, 10, 20, 0.24)',
+                  }
+                : {
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    boxShadow: 'var(--shadow)',
+                  }
+            }
           >
             {/* Close button */}
             <button
               onClick={handleDismiss}
-              className="absolute top-2 right-2 p-1 rounded-lg transition-all"
-              style={{ color: 'var(--text-muted)' }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'var(--hover)' }}
+              className="absolute top-1.5 right-1.5 p-1 rounded-full transition-all cursor-pointer"
+              style={{ color: variant === 'wave' ? 'rgba(232,240,250,0.65)' : 'var(--text-muted)' }}
+              onMouseEnter={e => {
+                e.currentTarget.style.background = variant === 'wave' ? 'rgba(255,255,255,0.12)' : 'var(--hover)'
+              }}
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
               aria-label="Dismiss"
             >
@@ -137,10 +156,25 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({ className 
             </button>
 
             {/* Bubble tail (pointing down toward panda) */}
-            <div
-              className="absolute -bottom-2 left-6 w-4 h-4 rotate-45"
-              style={{ background: 'var(--surface)', borderRight: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}
-            />
+            {variant === 'wave' ? (
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="7"
+                viewBox="0 0 14 7"
+                className="absolute -bottom-[7px] left-1/2 -translate-x-1/2 pointer-events-none"
+              >
+                <path d="M1 0 L7 6 L13 0" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+              </svg>
+            ) : (
+              <div
+                className={cn(
+                  'absolute rotate-45',
+                  compact ? '-bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3' : '-bottom-2 left-6 w-4 h-4'
+                )}
+                style={{ background: 'var(--surface)', borderRight: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}
+              />
+            )}
 
             <AnimatePresence mode="wait">
               {!showReply ? (
@@ -152,22 +186,61 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({ className 
                   transition={{ duration: 0.2 }}
                 >
                   {/* Message */}
-                  <p className="text-sm font-medium pr-5 mb-3" style={{ color: 'var(--text-primary)' }}>
+                  <p
+                    className={cn(
+                      'font-medium leading-snug',
+                      compact ? 'text-xs mb-2 text-center' : 'text-sm pr-5 mb-3'
+                    )}
+                    style={{ color: variant === 'wave' ? '#F1F6FC' : 'var(--text-primary)' }}
+                  >
                     <span className="mr-1.5">{message.emoji}</span>
                     {message.text}
                   </p>
 
                   {/* Interactive buttons */}
                   {responses && (
-                    <div className="flex flex-col gap-1.5">
+                    <div className={cn(compact ? 'flex flex-wrap items-center justify-center gap-1.5' : 'flex flex-col gap-1.5')}>
                       {responses.options.map((opt, i) => (
                         <button
                           key={i}
                           onClick={() => handleResponse(opt)}
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all text-left w-full"
-                          style={{ background: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
-                          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.color = 'var(--text-primary)' }}
-                          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.color = 'var(--text-secondary)' }}
+                          className={cn(
+                            'flex items-center gap-1.5 font-medium transition-all cursor-pointer',
+                            compact
+                              ? 'px-2.5 py-1 rounded-full text-[11px]'
+                              : 'px-3 py-2 rounded-xl text-xs text-left w-full'
+                          )}
+                          style={
+                            variant === 'wave'
+                              ? {
+                                  background: 'rgba(255, 255, 255, 0.12)',
+                                  border: '1px solid rgba(255, 255, 255, 0.20)',
+                                  color: '#E8F0FA',
+                                }
+                              : {
+                                  background: 'var(--hover)',
+                                  border: '1px solid var(--border)',
+                                  color: 'var(--text-secondary)',
+                                }
+                          }
+                          onMouseEnter={e => {
+                            if (variant === 'wave') {
+                              e.currentTarget.style.background = 'rgba(168, 198, 228, 0.26)'
+                              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.38)'
+                            } else {
+                              e.currentTarget.style.borderColor = 'var(--accent)'
+                              e.currentTarget.style.color = 'var(--text-primary)'
+                            }
+                          }}
+                          onMouseLeave={e => {
+                            if (variant === 'wave') {
+                              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)'
+                              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.20)'
+                            } else {
+                              e.currentTarget.style.borderColor = 'var(--border)'
+                              e.currentTarget.style.color = 'var(--text-secondary)'
+                            }
+                          }}
                         >
                           <span>{opt.emoji}</span>
                           <span>{opt.label}</span>
@@ -178,7 +251,10 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({ className 
 
                   {/* If no interactive responses, just show dismiss hint */}
                   {!responses && (
-                    <p className="text-[10px] mt-2" style={{ color: 'var(--text-muted)' }}>
+                    <p
+                      className={cn('text-[10px] mt-1.5', compact && 'text-center')}
+                      style={{ color: variant === 'wave' ? 'rgba(226,236,248,0.68)' : 'var(--text-muted)' }}
+                    >
                       Tap to dismiss
                     </p>
                   )}
@@ -192,7 +268,10 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({ className 
                   transition={{ duration: 0.3 }}
                 >
                   {/* Panda's reply */}
-                  <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  <p
+                    className={cn('font-medium', compact ? 'text-xs text-center' : 'text-sm')}
+                    style={{ color: variant === 'wave' ? '#F1F6FC' : 'var(--text-primary)' }}
+                  >
                     🐼 {selectedResponse}
                   </p>
                 </motion.div>

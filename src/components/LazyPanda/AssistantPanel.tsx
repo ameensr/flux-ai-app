@@ -30,31 +30,75 @@ const DAILY_QUOTES = [
 
 // ── Today's Highlights ────────────────────────────────────────────────────────
 
-function TodaysHighlights() {
+export function TodaysHighlights({ variant = 'default' }: { variant?: 'default' | 'wave' }) {
   const eventConfig = useEventGreetingsStore(s => s.config)
-  const activeEvents = eventConfig.events.filter(e => isEventActiveToday(e)).slice(0, 3)
+  const activeEvents = eventConfig.events.filter(e => isEventActiveToday(e)).slice(0, 2)
 
   if (activeEvents.length === 0) return null
+
+  const isWave = variant === 'wave'
+
+  if (isWave) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4, duration: 0.4 }}
+        className="w-full flex flex-wrap items-center justify-center gap-1.5"
+      >
+        {activeEvents.map(event => (
+          <div
+            key={event.id}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full backdrop-blur-md text-[11px]"
+            style={{
+              background: 'rgba(255,255,255,0.09)',
+              border: '1px solid rgba(255,255,255,0.16)',
+              color: '#E8F0FA',
+            }}
+            title={event.message}
+          >
+            <span>{event.emoji}</span>
+            <span className="font-medium truncate max-w-[200px]">{event.name}</span>
+          </div>
+        ))}
+      </motion.div>
+    )
+  }
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.6, duration: 0.5 }}
+      transition={{ delay: 0.45, duration: 0.45 }}
       className="w-full rounded-2xl p-4"
       style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
     >
-      <div className="flex items-center gap-2 mb-3">
+      <div className="flex items-center gap-2 mb-2">
         <Calendar className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-        <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Today's Highlights</span>
+        <span
+          className="text-[10px] font-bold uppercase tracking-widest"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Today's Highlights
+        </span>
       </div>
-      <div className="space-y-2.5">
+      <div className="space-y-1.5">
         {activeEvents.map(event => (
-          <div key={event.id} className="flex items-start gap-2.5">
-            <span className="text-sm shrink-0 mt-0.5">{event.emoji}</span>
+          <div key={event.id} className="flex items-start gap-2">
+            <span className="text-xs shrink-0 mt-0.5">{event.emoji}</span>
             <div className="min-w-0">
-              <span className="text-xs font-semibold block truncate" style={{ color: 'var(--text-primary)' }}>{event.name}</span>
-              <span className="text-[10px] line-clamp-1" style={{ color: 'var(--text-muted)' }}>{event.message}</span>
+              <span
+                className="text-xs font-semibold block truncate"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {event.name}
+              </span>
+              <span
+                className="text-[10px] line-clamp-1"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {event.message}
+              </span>
             </div>
           </div>
         ))}
@@ -65,25 +109,75 @@ function TodaysHighlights() {
 
 // ── Daily Quote ───────────────────────────────────────────────────────────────
 
-function DailyQuote() {
+export function DailyQuote({ variant = 'default' }: { variant?: 'default' | 'wave' }) {
   const quote = useMemo(() => {
     const dayIndex = Math.floor(Date.now() / 86400000) % DAILY_QUOTES.length
     return DAILY_QUOTES[dayIndex]
   }, [])
 
+  const isWave = variant === 'wave'
+
+  if (isWave) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.5, duration: 0.4 }}
+        className="w-full rounded-2xl px-3.5 py-2 backdrop-blur-md flex items-center gap-2.5"
+        style={{
+          background: 'rgba(255, 255, 255, 0.08)',
+          border: '1px solid rgba(255, 255, 255, 0.14)',
+        }}
+        aria-label="Daily Thought"
+      >
+        <span
+          className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+          style={{
+            background: 'rgba(168, 198, 228, 0.18)',
+            color: '#C7DCF2',
+          }}
+        >
+          <Lightbulb className="w-3.5 h-3.5" />
+        </span>
+        <div className="min-w-0 text-left">
+          <span
+            className="block text-[9px] font-bold uppercase tracking-[0.14em]"
+            style={{ color: '#A8C6E4' }}
+          >
+            Daily Thought
+          </span>
+          <p
+            className="text-[11px] italic leading-snug line-clamp-2"
+            style={{ color: 'rgba(236, 243, 252, 0.90)' }}
+          >
+            "{quote}"
+          </p>
+        </div>
+      </motion.div>
+    )
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.8, duration: 0.5 }}
+      transition={{ delay: 0.55, duration: 0.45 }}
       className="w-full rounded-2xl p-4"
       style={{ background: 'var(--card-bg)', border: '1px solid var(--border)' }}
     >
-      <div className="flex items-center gap-2 mb-2.5">
+      <div className="flex items-center gap-2 mb-1.5">
         <Lightbulb className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-        <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Daily Thought</span>
+        <span
+          className="text-[10px] font-bold uppercase tracking-widest"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          Daily Thought
+        </span>
       </div>
-      <p className="text-xs italic leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+      <p
+        className="text-xs italic leading-relaxed"
+        style={{ color: 'var(--text-secondary)' }}
+      >
         "{quote}"
       </p>
     </motion.div>

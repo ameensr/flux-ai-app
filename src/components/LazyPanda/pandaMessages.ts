@@ -117,6 +117,13 @@ export const INTERACTIVE_RESPONSES: Record<string, { question: string; options: 
       { label: 'Need more coffee...', emoji: '☕', reply: 'Same here. Coffee loading... ███░░ 60%' },
     ],
   },
+  general: {
+    question: 'Ready to ship quality today?',
+    options: [
+      { label: 'Shipping fast!', emoji: '🚀', reply: 'Love that momentum! Keep quality high. 💪' },
+      { label: 'Hunting bugs...', emoji: '🔍', reply: "Sharp eyes! You'll squash every single one. 🐞" },
+    ],
+  },
 }
 
 // ── Default Config ────────────────────────────────────────────────────────────
@@ -124,7 +131,7 @@ export const INTERACTIVE_RESPONSES: Record<string, { question: string; options: 
 export const DEFAULT_MESSAGES_CONFIG: SmartMessagesConfig = {
   enabled: true,
   activeDays: { saturday: true, sunday: true },
-  frequency: 'once_per_day',
+  frequency: 'every_login',
   randomize: true,
   lateNightEnabled: true,
   earlyMorningEnabled: true,

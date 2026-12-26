@@ -16,9 +16,15 @@ import { usePandaConfigStore } from './pandaConfig'
 
 interface EventGreetingBubbleProps {
   className?: string
+  compact?: boolean
+  variant?: 'default' | 'wave'
 }
 
-export const EventGreetingBubble: React.FC<EventGreetingBubbleProps> = ({ className }) => {
+export const EventGreetingBubble: React.FC<EventGreetingBubbleProps> = ({
+  className,
+  compact = false,
+  variant = 'default',
+}) => {
   const globalConfig = usePandaConfigStore(s => s.config)
   const eventConfig = useEventGreetingsStore(s => s.config)
   const [event, setEvent] = useState<GreetingEvent | null>(null)
@@ -82,22 +88,35 @@ export const EventGreetingBubble: React.FC<EventGreetingBubbleProps> = ({ classN
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.95 }}
           transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          className={cn('relative max-w-xs w-full', className)}
+          className={cn('relative w-full', compact ? 'max-w-[276px]' : 'max-w-xs', className)}
         >
           <div
-            className="rounded-2xl p-4 relative"
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              boxShadow: 'var(--shadow)',
-            }}
+            className={cn(
+              'relative backdrop-blur-md',
+              compact ? 'rounded-2xl px-4 py-2.5 pr-7' : 'rounded-2xl p-4'
+            )}
+            style={
+              variant === 'wave'
+                ? {
+                    background: 'rgba(255, 255, 255, 0.10)',
+                    border: '1px solid rgba(255, 255, 255, 0.18)',
+                    boxShadow: '0 12px 30px rgba(4, 10, 20, 0.24)',
+                  }
+                : {
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    boxShadow: 'var(--shadow)',
+                  }
+            }
           >
             {/* Close button */}
             <button
               onClick={handleDismiss}
-              className="absolute top-2 right-2 p-1 rounded-lg transition-all"
-              style={{ color: 'var(--text-muted)' }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'var(--hover)' }}
+              className="absolute top-1.5 right-1.5 p-1 rounded-full transition-all cursor-pointer"
+              style={{ color: variant === 'wave' ? 'rgba(232,240,250,0.65)' : 'var(--text-muted)' }}
+              onMouseEnter={e => {
+                e.currentTarget.style.background = variant === 'wave' ? 'rgba(255,255,255,0.12)' : 'var(--hover)'
+              }}
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
               aria-label="Dismiss"
             >
@@ -105,10 +124,25 @@ export const EventGreetingBubble: React.FC<EventGreetingBubbleProps> = ({ classN
             </button>
 
             {/* Bubble tail */}
-            <div
-              className="absolute -bottom-2 left-8 w-4 h-4 rotate-45"
-              style={{ background: 'var(--surface)', borderRight: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}
-            />
+            {variant === 'wave' ? (
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="7"
+                viewBox="0 0 14 7"
+                className="absolute -bottom-[7px] left-1/2 -translate-x-1/2 pointer-events-none"
+              >
+                <path d="M1 0 L7 6 L13 0" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+              </svg>
+            ) : (
+              <div
+                className={cn(
+                  'absolute rotate-45',
+                  compact ? '-bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3' : '-bottom-2 left-8 w-4 h-4'
+                )}
+                style={{ background: 'var(--surface)', borderRight: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}
+              />
+            )}
 
             <AnimatePresence mode="wait">
               {!showReply ? (
@@ -120,24 +154,41 @@ export const EventGreetingBubble: React.FC<EventGreetingBubbleProps> = ({ classN
                   transition={{ duration: 0.2 }}
                 >
                   {/* Message */}
-                  <p className="text-sm font-medium pr-5 mb-3" style={{ color: 'var(--text-primary)' }}>
-                    <span className="mr-1.5 text-base">{event.emoji}</span>
+                  <p
+                    className={cn(
+                      'font-medium leading-snug',
+                      compact ? 'text-xs mb-2 text-center' : 'text-sm pr-5 mb-3'
+                    )}
+                    style={{ color: variant === 'wave' ? '#F1F6FC' : 'var(--text-primary)' }}
+                  >
+                    <span className="mr-1.5">{event.emoji}</span>
                     {event.message}
                   </p>
 
                   {/* Action buttons */}
                   {event.actions.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className={cn('flex flex-wrap gap-1.5', compact && 'justify-center')}>
                       {event.actions.map((action, i) => (
                         <button
                           key={i}
                           onClick={() => handleAction(action)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all"
-                          style={{
-                            background: i === 0 ? 'rgba(99,102,241,0.12)' : 'var(--hover)',
-                            color: i === 0 ? 'var(--accent)' : 'var(--text-secondary)',
-                            border: `1px solid ${i === 0 ? 'rgba(99,102,241,0.25)' : 'var(--border)'}`,
-                          }}
+                          className={cn(
+                            'flex items-center gap-1 font-medium transition-all cursor-pointer',
+                            compact ? 'px-2.5 py-1 rounded-full text-[11px]' : 'px-3 py-1.5 rounded-xl text-xs'
+                          )}
+                          style={
+                            variant === 'wave'
+                              ? {
+                                  background: i === 0 ? 'rgba(168, 198, 228, 0.22)' : 'rgba(255, 255, 255, 0.12)',
+                                  color: '#E8F0FA',
+                                  border: `1px solid ${i === 0 ? 'rgba(168, 198, 228, 0.36)' : 'rgba(255, 255, 255, 0.20)'}`,
+                                }
+                              : {
+                                  background: i === 0 ? 'rgba(120,152,186,0.16)' : 'var(--hover)',
+                                  color: i === 0 ? 'var(--accent)' : 'var(--text-secondary)',
+                                  border: `1px solid ${i === 0 ? 'rgba(120,152,186,0.32)' : 'var(--border)'}`,
+                                }
+                          }
                           onMouseEnter={e => { e.currentTarget.style.opacity = '0.85' }}
                           onMouseLeave={e => { e.currentTarget.style.opacity = '1' }}
                         >
@@ -157,7 +208,10 @@ export const EventGreetingBubble: React.FC<EventGreetingBubbleProps> = ({ classN
                   transition={{ duration: 0.3 }}
                 >
                   {/* Panda's reply */}
-                  <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  <p
+                    className={cn('font-medium', compact ? 'text-xs text-center' : 'text-sm')}
+                    style={{ color: variant === 'wave' ? '#F1F6FC' : 'var(--text-primary)' }}
+                  >
                     🐼 {replyMessage}
                   </p>
                 </motion.div>
