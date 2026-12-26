@@ -8,7 +8,7 @@ import {
   AlertTriangle, HelpCircle, Activity, Maximize2,
   Minimize2, RefreshCw, X, ChevronRight, ChevronLeft, Sun, Moon,
   BookOpen, Star, Sparkles, FileText, LayoutGrid, Users, History, CheckCheck,
-  ArrowRightLeft, GitCompare, Palette, Lock, Unlock,
+  ArrowRightLeft, ArrowUp, ArrowDown, Equal, GitCompare, Palette, Lock, Unlock,
   Code2, ChevronDown, ChevronUp, Info, CalendarDays, UserRound, Target, BarChart3
 } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
@@ -3961,102 +3961,336 @@ Do not return markdown wraps, only raw JSON text.
             <h2 className="text-2xl font-extrabold font-clash">Team Resource Allocation</h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
             {(() => {
+              const featureMembers: string[] = data.newFeatureTeam || []
+              const supportMembers: string[] = data.supportTeam || []
+              const automationMembers: string[] = data.automationTeam || []
+              const uniqueTotalSet = new Set(
+                [...featureMembers, ...supportMembers, ...automationMembers]
+                  .map(m => String(m || '').trim())
+                  .filter(Boolean)
+              )
+              const uniqueTotalCount = uniqueTotalSet.size
+              const totalAssignments = featureMembers.length + supportMembers.length + automationMembers.length
+
+              const prevUniqueCount = prevReport
+                ? new Set(
+                    [
+                      ...(prevReport.newFeatureTeam || []),
+                      ...(prevReport.supportTeam || []),
+                      ...(prevReport.automationTeam || []),
+                    ]
+                      .map((m: string) => String(m || '').trim())
+                      .filter(Boolean)
+                  ).size
+                : undefined
+              const prevFeatureCount = prevReport ? (prevReport.newFeatureTeam?.length ?? 0) : undefined
+              const prevSupportCount = prevReport ? (prevReport.supportTeam?.length ?? 0) : undefined
+              const prevAutomationCount = prevReport ? (prevReport.automationTeam?.length ?? 0) : undefined
+
               const palette = theme === 'dark'
                 ? {
-                    olive: { bar: 'bg-[#9EB078]', text: 'text-[#B4C68E]', soft: 'bg-[#9EB078]/15', ring: 'border-[#9EB078]/30' },
-                    terracotta: { bar: 'bg-[#E48E70]', text: 'text-[#F2A68C]', soft: 'bg-[#E48E70]/15', ring: 'border-[#E48E70]/30' },
-                    pink: { bar: 'bg-[#E2ABB5]', text: 'text-[#EABAC3]', soft: 'bg-[#E2ABB5]/15', ring: 'border-[#E2ABB5]/30' },
+                    olive: {
+                      dot: '#9EB078',
+                      text: 'text-[#B4C68E]',
+                      soft: 'bg-[#9EB078]/15',
+                      ring: 'border-[#9EB078]/30',
+                      wash: 'radial-gradient(circle at 90% 10%, rgba(158,176,120,0.16) 0%, transparent 58%)',
+                    },
+                    terracotta: {
+                      dot: '#E48E70',
+                      text: 'text-[#F2A68C]',
+                      soft: 'bg-[#E48E70]/15',
+                      ring: 'border-[#E48E70]/30',
+                      wash: 'radial-gradient(circle at 90% 10%, rgba(228,142,112,0.16) 0%, transparent 58%)',
+                    },
+                    pink: {
+                      dot: '#E2ABB5',
+                      text: 'text-[#EABAC3]',
+                      soft: 'bg-[#E2ABB5]/15',
+                      ring: 'border-[#E2ABB5]/30',
+                      wash: 'radial-gradient(circle at 90% 10%, rgba(226,171,181,0.16) 0%, transparent 58%)',
+                    },
                   }
                 : {
-                    olive: { bar: 'bg-[#7C8B5C]', text: 'text-[#4C5A32]', soft: 'bg-[#EEF2E4]', ring: 'border-[#7C8B5C]/25' },
-                    terracotta: { bar: 'bg-[#D47A5B]', text: 'text-[#9B492D]', soft: 'bg-[#FAEDE8]', ring: 'border-[#D47A5B]/25' },
-                    pink: { bar: 'bg-[#D69CA6]', text: 'text-[#844B56]', soft: 'bg-[#F7EBEE]', ring: 'border-[#D69CA6]/30' },
+                    olive: {
+                      dot: '#7C8B5C',
+                      text: 'text-[#4C5A32]',
+                      soft: 'bg-[#EEF2E4]',
+                      ring: 'border-[#7C8B5C]/25',
+                      wash: 'radial-gradient(circle at 90% 10%, rgba(124,139,92,0.14) 0%, transparent 58%)',
+                    },
+                    terracotta: {
+                      dot: '#D47A5B',
+                      text: 'text-[#9B492D]',
+                      soft: 'bg-[#FAEDE8]',
+                      ring: 'border-[#D47A5B]/25',
+                      wash: 'radial-gradient(circle at 90% 10%, rgba(212,122,91,0.13) 0%, transparent 58%)',
+                    },
+                    pink: {
+                      dot: '#D69CA6',
+                      text: 'text-[#844B56]',
+                      soft: 'bg-[#F7EBEE]',
+                      ring: 'border-[#D69CA6]/30',
+                      wash: 'radial-gradient(circle at 90% 10%, rgba(214,156,166,0.15) 0%, transparent 58%)',
+                    },
                   }
 
-              const groups = [
+              const cards = [
                 {
-                  role: 'Feature Testing Team',
-                  icon: Zap,
-                  members: data.newFeatureTeam || [],
+                  key: 'total',
+                  role: 'Total QA Team',
+                  icon: Users,
+                  count: uniqueTotalCount,
+                  prevCount: prevUniqueCount,
+                  featured: true,
+                  members: [] as string[],
+                  subtitleText:
+                    prevUniqueCount !== undefined
+                      ? `Previous: ${prevUniqueCount}`
+                      : `${totalAssignments} active ${totalAssignments === 1 ? 'assignment' : 'assignments'}`,
                   accent: palette.olive,
                 },
                 {
+                  key: 'feature',
+                  role: 'Feature Testing Team',
+                  icon: Zap,
+                  count: featureMembers.length,
+                  prevCount: prevFeatureCount,
+                  featured: false,
+                  members: featureMembers,
+                  subtitleText:
+                    prevFeatureCount !== undefined
+                      ? `Previous: ${prevFeatureCount}`
+                      : totalAssignments > 0
+                        ? `${Math.round((featureMembers.length / totalAssignments) * 100)}% of placements`
+                        : 'Assigned feature QA',
+                  accent: palette.olive,
+                },
+                {
+                  key: 'support',
                   role: 'Production Support Team',
                   icon: Wrench,
-                  members: data.supportTeam || [],
+                  count: supportMembers.length,
+                  prevCount: prevSupportCount,
+                  featured: false,
+                  members: supportMembers,
+                  subtitleText:
+                    prevSupportCount !== undefined
+                      ? `Previous: ${prevSupportCount}`
+                      : totalAssignments > 0
+                        ? `${Math.round((supportMembers.length / totalAssignments) * 100)}% of placements`
+                        : 'Assigned support QA',
                   accent: palette.terracotta,
                 },
                 {
+                  key: 'automation',
                   role: 'Automation Testing Team',
                   icon: Code2,
-                  members: data.automationTeam || [],
+                  count: automationMembers.length,
+                  prevCount: prevAutomationCount,
+                  featured: false,
+                  members: automationMembers,
+                  subtitleText:
+                    prevAutomationCount !== undefined
+                      ? `Previous: ${prevAutomationCount}`
+                      : totalAssignments > 0
+                        ? `${Math.round((automationMembers.length / totalAssignments) * 100)}% of placements`
+                        : 'Assigned automation QA',
                   accent: palette.pink,
                 },
               ]
 
-              return groups.map((group, idx) => {
-                const Icon = group.icon
-                const count = group.members.length
+              return cards.map((card, idx) => {
+                const Icon = card.icon
+                const hasPrev = card.prevCount !== undefined
+                const trendDir: 'up' | 'down' | 'eq' = hasPrev
+                  ? card.count > (card.prevCount ?? 0)
+                    ? 'up'
+                    : card.count < (card.prevCount ?? 0)
+                      ? 'down'
+                      : 'eq'
+                  : 'eq'
+
+                const TrendIcon = trendDir === 'up' ? ArrowUp : trendDir === 'down' ? ArrowDown : Equal
+
+                if (card.featured) {
+                  return (
+                    <motion.div
+                      key={card.key}
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: '-40px' }}
+                      transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                      whileHover={{ y: -3 }}
+                      style={{
+                        background:
+                          theme === 'dark'
+                            ? 'radial-gradient(ellipse 85% 65% at 88% 10%, rgba(221,245,58,0.22) 0%, transparent 56%), radial-gradient(ellipse 75% 65% at 15% 88%, rgba(124,139,92,0.42) 0%, transparent 62%), linear-gradient(135deg, #121512 0%, #1C211A 52%, #101210 100%)'
+                            : 'radial-gradient(ellipse 85% 65% at 88% 10%, rgba(221,245,58,0.30) 0%, transparent 56%), radial-gradient(ellipse 75% 65% at 15% 88%, rgba(124,139,92,0.48) 0%, transparent 62%), linear-gradient(135deg, #181D18 0%, #273024 52%, #151915 100%)',
+                        boxShadow:
+                          theme === 'dark'
+                            ? '0 16px 38px rgba(0,0,0,0.45), inset 0 1px 0 rgba(221,245,58,0.22)'
+                            : '0 18px 40px rgba(17,17,17,0.14), inset 0 1px 0 rgba(255,255,255,0.20)',
+                        borderColor: theme === 'dark' ? 'rgba(221,245,58,0.20)' : 'rgba(221,245,58,0.28)',
+                      }}
+                      className="group relative overflow-hidden rounded-[28px] border p-6 sm:p-7 flex flex-col justify-between min-h-[210px] transition-all duration-300"
+                    >
+                      <div className="relative z-10 flex flex-col gap-3">
+                        {/* Top row: Icon + Title */}
+                        <div className="flex items-center gap-2.5">
+                          <Icon className="w-4 h-4 shrink-0" style={{ color: '#DDF53A' }} strokeWidth={2} />
+                          <h3 className="text-sm sm:text-[15px] font-semibold tracking-tight" style={{ color: '#FAF8F3' }}>
+                            {card.role}
+                          </h3>
+                        </div>
+
+                        {/* Middle row: Expressive Count + Circular Trend Pill */}
+                        <div className="flex items-center gap-3 mt-1">
+                          <span
+                            className="text-4xl sm:text-[46px] font-bold tracking-tight tabular-nums leading-none"
+                            style={{ color: '#FAF8F3' }}
+                          >
+                            {card.count}
+                          </span>
+                          <span
+                            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105"
+                            style={{
+                              backgroundColor: trendDir === 'up' ? 'rgba(221,245,58,0.20)' : 'rgba(255,255,255,0.16)',
+                              border: `1px solid ${trendDir === 'up' ? 'rgba(221,245,58,0.45)' : 'rgba(255,255,255,0.25)'}`,
+                              color: trendDir === 'up' ? '#DDF53A' : '#FAF8F3',
+                            }}
+                            aria-hidden="true"
+                          >
+                            <TrendIcon className="w-4 h-4" strokeWidth={2.25} />
+                          </span>
+                        </div>
+
+                        {/* Supporting row: Previous / Active placements */}
+                        <p className="text-xs font-medium" style={{ color: 'rgba(240,236,226,0.78)' }}>
+                          {card.subtitleText}
+                        </p>
+                      </div>
+
+                      {/* Bottom compact breakdown bar across the 3 teams */}
+                      <div
+                        className="relative z-10 mt-4 pt-3.5 flex flex-wrap items-center gap-2 border-t"
+                        style={{ borderColor: 'rgba(255,255,255,0.12)' }}
+                      >
+                        <span
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
+                          style={{ backgroundColor: 'rgba(255,255,255,0.10)', color: '#FAF8F3' }}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#DDF53A' }} />
+                          Feature {featureMembers.length}
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
+                          style={{ backgroundColor: 'rgba(255,255,255,0.10)', color: '#FAF8F3' }}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#E48E70' }} />
+                          Support {supportMembers.length}
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
+                          style={{ backgroundColor: 'rgba(255,255,255,0.10)', color: '#FAF8F3' }}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#E2ABB5' }} />
+                          Automation {automationMembers.length}
+                        </span>
+                      </div>
+                    </motion.div>
+                  )
+                }
 
                 return (
                   <motion.div
-                    key={group.role}
+                    key={card.key}
                     initial={{ opacity: 0, y: 14 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, margin: '-40px' }}
-                    transition={{ duration: 0.4, delay: Math.min(idx * 0.06, 0.2) }}
-                    className={`group relative overflow-hidden p-6 flex flex-col min-h-[210px] ${classicCardClass(theme)}`}
+                    transition={{ duration: 0.42, delay: Math.min(idx * 0.06, 0.2), ease: [0.16, 1, 0.3, 1] }}
+                    whileHover={{ y: -3 }}
+                    style={{
+                      backgroundImage: card.accent.wash,
+                    }}
+                    className={`group relative overflow-hidden rounded-[28px] p-6 sm:p-7 flex flex-col justify-between min-h-[210px] border backdrop-blur-xl transition-all duration-300 ${
+                      theme === 'dark'
+                        ? 'bg-[#161716]/90 border-white/[0.08] shadow-[0_8px_28px_rgba(0,0,0,0.30)] hover:border-white/[0.16]'
+                        : 'bg-[#FAF9F7]/92 border-black/[0.06] shadow-[0_6px_24px_rgba(17,17,17,0.04)] hover:border-black/[0.12] hover:shadow-[0_12px_30px_rgba(17,17,17,0.07)]'
+                    }`}
                   >
-                    <div className={`absolute left-0 top-6 bottom-6 w-1 rounded-r-full ${group.accent.bar}`} />
+                    <div className="relative z-10 flex flex-col gap-3">
+                      {/* Top row: Icon + Category Title */}
+                      <div className="flex items-center gap-2.5">
+                        <Icon className={`w-4 h-4 shrink-0 ${card.accent.text}`} strokeWidth={2} />
+                        <h3 className={`text-sm sm:text-[15px] font-semibold tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                          {card.role}
+                        </h3>
+                      </div>
 
-                    <div className="relative z-10 flex flex-col gap-4 pl-2">
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border shrink-0 ${group.accent.soft} ${group.accent.ring}`}>
-                            <Icon className={`w-4 h-4 ${group.accent.text}`} />
-                          </div>
-                          <div className="flex flex-col">
-                            <h3 className={`text-[15px] font-semibold leading-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
-                              {group.role}
-                            </h3>
-                            <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
-                              {count} {count === 1 ? 'Member' : 'Members'}
-                            </span>
-                          </div>
-                        </div>
-                        <span className={`text-2xl font-bold tabular-nums ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
-                          {String(count).padStart(2, '0')}
+                      {/* Middle row: Large Expressive Count + Circular Trend Pill */}
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className={`text-4xl sm:text-[46px] font-bold tracking-tight tabular-nums leading-none ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                          {card.count}
+                        </span>
+                        <span
+                          className={`w-8 h-8 rounded-full flex items-center justify-center border shrink-0 transition-transform duration-300 group-hover:scale-105 ${
+                            trendDir === 'up'
+                              ? theme === 'dark'
+                                ? 'bg-[#DDF53A]/15 border-[#DDF53A]/35 text-[#DDF53A]'
+                                : 'bg-[#EEF2E4] border-[#7C8B5C]/30 text-[#4C5A32]'
+                              : trendDir === 'down'
+                                ? theme === 'dark'
+                                  ? 'bg-[#E48E70]/15 border-[#E48E70]/35 text-[#F2A68C]'
+                                  : 'bg-[#FAEDE8] border-[#D47A5B]/30 text-[#9B492D]'
+                                : theme === 'dark'
+                                  ? 'bg-white/[0.08] border-white/[0.14] text-[#D4D4CE]'
+                                  : 'bg-black/[0.06] border-black/[0.10] text-[#3A3A36]'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          <TrendIcon className="w-4 h-4" strokeWidth={2.25} />
                         </span>
                       </div>
 
-                      {count > 0 ? (
-                        <ul className="flex flex-col gap-1.5 list-none m-0 p-0">
-                          {group.members.map(member => (
+                      {/* Supporting row: Previous comparison / roster share */}
+                      <p className={`text-xs font-medium ${theme === 'dark' ? 'text-[#9A9A92]' : 'text-[#6E6E67]'}`}>
+                        {card.subtitleText}
+                      </p>
+                    </div>
+
+                    {/* Assigned Team Members list */}
+                    <div
+                      className={`relative z-10 mt-4 pt-3.5 border-t ${
+                        theme === 'dark' ? 'border-white/[0.07]' : 'border-black/[0.06]'
+                      }`}
+                    >
+                      {card.members.length > 0 ? (
+                        <ul className="flex flex-wrap gap-1.5 list-none m-0 p-0">
+                          {card.members.map(member => (
                             <li
                               key={member}
-                              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl border transition-colors ${
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium transition-colors ${
                                 theme === 'dark'
-                                  ? 'bg-[#1E201E] border-white/[0.06] hover:bg-white/[0.05]'
-                                  : 'bg-[#F7F7F5] border-black/[0.05] hover:bg-[#EFEFEA]'
+                                  ? 'bg-[#1E201E] border-white/[0.08] text-[#E5E5E0] hover:bg-white/[0.06]'
+                                  : 'bg-white/90 border-black/[0.07] text-[#222220] hover:bg-[#F2F2F0]'
                               }`}
                             >
-                              <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold border shrink-0 ${group.accent.soft} ${group.accent.ring} ${group.accent.text}`}>
+                              <span
+                                className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold border shrink-0 ${card.accent.soft} ${card.accent.ring} ${card.accent.text}`}
+                              >
                                 {String(member || '?').trim().charAt(0).toUpperCase() || '?'}
                               </span>
-                              <span className={`text-xs font-medium truncate ${theme === 'dark' ? 'text-[#E5E5E0]' : 'text-[#222220]'}`}>
-                                {member}
-                              </span>
+                              <span className="truncate max-w-[160px]">{member}</span>
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <div className={`rounded-xl border border-dashed px-3 py-5 text-center ${theme === 'dark' ? 'border-white/10' : 'border-black/10'}`}>
-                          <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
-                            No resources assigned
-                          </span>
-                        </div>
+                        <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+                          No resources assigned
+                        </span>
                       )}
                     </div>
                   </motion.div>

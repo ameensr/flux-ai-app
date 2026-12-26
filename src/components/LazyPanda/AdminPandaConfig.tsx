@@ -469,7 +469,7 @@ export function AdminPandaConfig() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.1)' }}>
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'rgba(120,152,186,0.14)', border: '1px solid var(--border)' }}>
             <PawPrint className="w-5 h-5" style={{ color: 'var(--accent)' }} />
           </div>
           <div>

@@ -13,7 +13,6 @@ import {
 
 // ── Brand ────────────────────────────────────────────────────────────────────
 import { BRAND } from '@/lib/brand'
-import { Logo } from '@/components/ui/Logo'
 import { AnnouncementsWidget } from '@/modules/Announcements/AnnouncementsWidget'
 import { ProjectPulseWidget } from '@/modules/ProjectPulse/ProjectPulseWidget'
 
@@ -215,27 +214,6 @@ export const Dashboard = () => {
     >
       {/* Header */}
       <header className="mb-6 sm:mb-8">
-        <motion.div
-          initial={{ opacity: 0, x: -16 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="flex flex-wrap items-center gap-3 mb-3"
-        >
-          <Logo size="small" animate={false} />
-          <div
-            className="px-3.5 py-1.5 rounded-full flex items-center gap-2 backdrop-blur-md"
-            style={{
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              boxShadow: 'var(--shadow-sm)',
-            }}
-          >
-            <span className="w-2 h-2 rounded-full bg-[#2F7A5D] dark:bg-[#4EAD87] animate-pulse" />
-            <span className="text-[11px] font-semibold tracking-wide text-text-secondary">
-              System Operational
-            </span>
-          </div>
-        </motion.div>
-
         <div className="flex flex-col gap-5 sm:gap-6 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0">
             <h1 className="text-[clamp(1.85rem,4.5vw,2.85rem)] font-bold text-text-primary mb-1.5 leading-tight tracking-tight break-words">
