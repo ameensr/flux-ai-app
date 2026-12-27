@@ -1,13 +1,12 @@
 // src/modules/QAWeeklyReport/components/TeamCapacity/TeamCapacityUpload.tsx
-// Simple Team Capacity Upload - QA-focused (not performance evaluation)
+// Team Capacity Upload — sculptural minimal design matching QA Report studio sections.
 
 import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Upload, Trash2, AlertTriangle, X, CheckCircle,
-  FileSpreadsheet, RefreshCw, Users, Clock, Gauge
+  FileSpreadsheet, RefreshCw,
 } from 'lucide-react'
-import { GlassCard } from '@/components/ui/GlassCard'
 import { useToast } from '@/hooks/use-toast'
 import { parseTeamCapacityExcel, validateCapacityData } from '../../utils/capacityParser'
 import {
@@ -28,10 +27,26 @@ interface TeamCapacityUploadProps {
   onChange: (data: TeamCapacityData | null) => void
 }
 
+function EditorialStat({ label, value, valueColor }: { label: string; value: number | string; valueColor?: string }) {
+  return (
+    <div className="leading-none">
+      <span
+        className="block text-[22px] font-light tracking-[-0.03em] tabular-nums text-[#142B4A] dark:text-white"
+        style={valueColor ? { color: valueColor } : undefined}
+      >
+        {value}
+      </span>
+      <span className="mt-1 block text-[9.5px] font-medium uppercase tracking-[0.12em] text-[#94A3B8] dark:text-slate-500">
+        {label}
+      </span>
+    </div>
+  )
+}
+
 export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploadProps) {
   const { toast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const cardRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLElement>(null)
   const dropZoneRef = useRef<HTMLDivElement>(null)
   const replaceBtnRef = useRef<HTMLButtonElement>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -52,14 +67,9 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
   const avgUtil = displayData?.stats.average_utilization_percent ?? displayData?.stats.estimated_capacity_percent ?? 0
   const utilColor = avgUtil >= 95 ? '#10b981' : avgUtil >= 80 ? '#22c55e' : avgUtil >= 60 ? '#f59e0b' : '#3b82f6'
 
-  const ACCEPTED_TYPES = [
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/vnd.ms-excel',
-  ]
   const ACCEPTED_EXT = ['.xlsx', '.xls']
 
   const processFile = useCallback(async (file: File) => {
-    // Validate
     const ext = '.' + file.name.split('.').pop()?.toLowerCase()
     if (!ACCEPTED_EXT.includes(ext)) {
       setError('Unsupported file type. Please upload .xlsx or .xls')
@@ -74,7 +84,6 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
 
     setError(null)
     setIsProcessing(true)
-    // Tells Team Resource Allocation to show "Fetching employees…".
     emitCapacityFetchSignal({ kind: 'fetch-start', fileName: file.name })
 
     try {
@@ -126,7 +135,7 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) processFile(file)
-    e.target.value = '' // reset
+    e.target.value = ''
   }, [processFile])
 
   const handleRemove = () => {
@@ -138,7 +147,6 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
     fileInputRef.current?.click()
   }, [])
 
-  // "Go to Upload" from Team Resource Allocation → reveal + highlight this card.
   useEffect(() => {
     return subscribeCapacityFetchSignal(signal => {
       if (signal.kind !== 'focus-upload') return
@@ -159,21 +167,20 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
   }, [])
 
   return (
-    <GlassCard
+    <section
       ref={cardRef}
-      hoverEffect={false}
       id="team-capacity-overview"
-      style={
-        highlight
-          ? {
-            borderColor: 'var(--accent)',
-            boxShadow: '0 0 0 3px rgba(99,102,241,0.22)',
-            transition: 'box-shadow 0.3s ease, border-color 0.3s ease',
-          }
-          : { transition: 'box-shadow 0.3s ease, border-color 0.3s ease' }
-      }
+      aria-label="Team Capacity Overview"
+      className={cn(
+        'relative overflow-hidden rounded-[26px] border border-[#E5EAF0] dark:border-white/[0.08] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/85 dark:from-[#121B2B] dark:via-[#0F172A] dark:to-[#0B111E] px-5 py-5 sm:px-6 sm:py-5 shadow-[0_14px_34px_-16px_rgba(20,43,74,0.12)] dark:shadow-[0_18px_36px_-16px_rgba(0,0,0,0.65)] flex flex-col gap-4 transition-all',
+        highlight && 'border-[#7898BA] ring-4 ring-[#7898BA]/20'
+      )}
     >
-      {/* Always-mounted file input so "Replace File" works once data is loaded */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-12 -right-10 h-36 w-36 rounded-full bg-[#7898BA]/[0.12] blur-2xl dark:bg-[#7898BA]/[0.14]"
+      />
+
       <input
         ref={fileInputRef}
         type="file"
@@ -182,17 +189,21 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
         onChange={handleFileSelect}
       />
 
-      {/* Section Header */}
-      <div className="flex items-center justify-between gap-3 mb-5 flex-wrap">
+      {/* Minimal Editorial Header */}
+      <div className="relative flex items-start justify-between gap-3 pb-3.5 border-b border-[#E5EAF0]/90 dark:border-white/[0.07] flex-wrap">
         <div>
-          <h3 className="text-base font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-            <Users className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7B8492] dark:text-slate-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7898BA]" />
+            Weekly Hours • Capacity
+          </span>
+          <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white">
             Team Capacity Overview
           </h3>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-[11.5px] mt-0.5 text-[#64748B] dark:text-slate-400">
             Upload team hours to track QA testing capacity and availability for the week.
           </p>
         </div>
+
         {capacityData && (
           <div className="flex items-center gap-2">
             <button
@@ -201,8 +212,7 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
               onClick={openFilePicker}
               disabled={isProcessing}
               title="Upload a new Team Capacity Overview file"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
-              style={{ background: 'rgba(99,102,241,0.12)', color: 'var(--accent)', border: '1px solid rgba(99,102,241,0.30)' }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-white/[0.05] text-[#142B4A] dark:text-slate-200 hover:border-[#7898BA] hover:bg-[#F2F6FA] dark:hover:bg-white/10 transition-all disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] cursor-pointer"
             >
               {isProcessing ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
               Replace File
@@ -210,8 +220,7 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
             <button
               type="button"
               onClick={handleRemove}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
-              style={{ background: 'var(--hover)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-white/[0.04] text-[11px] font-medium text-[#64748B] hover:text-rose-600 hover:border-rose-200 dark:text-slate-400 dark:hover:text-rose-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] cursor-pointer"
             >
               <Trash2 className="w-3 h-3" /> Remove
             </button>
@@ -219,7 +228,7 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
         )}
       </div>
 
-      {/* Upload Area (shown when no data) */}
+      {/* Serene Minimal Dropzone */}
       {!displayData && (
         <div
           ref={dropZoneRef}
@@ -238,41 +247,44 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
             }
           }}
           className={cn(
-            'relative border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold',
-            isDragging ? 'border-accent bg-accent/5 scale-[1.01]' : 'border-border hover:border-accent/40 hover:bg-hover',
+            'relative border border-dashed rounded-2xl p-8 flex flex-col items-center justify-center gap-3 cursor-pointer transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA]',
+            isDragging
+              ? 'border-[#7898BA] bg-[#EEF3F9]/80 dark:bg-[#7898BA]/10'
+              : 'border-[#D5DFEC] dark:border-white/[0.12] bg-[#F8FAFC]/70 dark:bg-white/[0.02] hover:border-[#7898BA] hover:bg-[#F4F7FA]/80 dark:hover:bg-white/[0.035]',
             isProcessing && 'pointer-events-none opacity-60'
           )}
         >
           {isProcessing ? (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center gap-3">
-              <RefreshCw className="w-8 h-8 animate-spin" style={{ color: 'var(--accent)' }} />
-              <span className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Processing team data...</span>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center gap-2.5">
+              <RefreshCw className="w-7 h-7 animate-spin text-[#142B4A] dark:text-[#7898BA]" />
+              <span className="text-xs font-medium text-[#64748B] dark:text-slate-300">Processing team data…</span>
             </motion.div>
           ) : (
             <>
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.1)' }}>
-                <Upload className="w-6 h-6" style={{ color: 'var(--accent)' }} />
+              <div className="w-11 h-11 rounded-2xl flex items-center justify-center bg-[#142B4A]/[0.06] dark:bg-[#7898BA]/15 text-[#142B4A] dark:text-[#9EB8D4]">
+                <Upload className="w-5 h-5" />
               </div>
               <div className="text-center">
-                <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Drag & Drop Team Hours File
+                <p className="text-[13px] font-semibold text-[#111827] dark:text-white">
+                  Drag &amp; Drop Team Hours File
                 </p>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  or click to <span style={{ color: 'var(--accent)' }}>Browse Excel File</span>
+                <p className="text-[11.5px] mt-0.5 text-[#64748B] dark:text-slate-400">
+                  or click to <span className="font-semibold text-[#142B4A] dark:text-[#9EB8D4]">Browse Excel File</span>
                 </p>
               </div>
-              <div className="flex items-center gap-2 mt-2">
+              <div className="flex items-center gap-1.5 mt-1">
                 {ACCEPTED_EXT.map(ext => (
-                  <span key={ext} className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase" style={{ background: 'var(--hover)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
+                  <span
+                    key={ext}
+                    className="px-2.5 py-0.5 rounded-full text-[9.5px] font-semibold uppercase tracking-wider border border-[#E5EAF0] dark:border-white/10 bg-white dark:bg-white/[0.04] text-[#7B8492] dark:text-slate-400"
+                  >
                     {ext}
                   </span>
                 ))}
               </div>
-              <div className="mt-3 text-center">
-                <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                  Expected columns: Employee Name, Logged Hours, Leave Hours, Effective Work, Available, Utilization Percentage
-                </p>
-              </div>
+              <p className="mt-1 text-[10.5px] text-center text-[#94A3B8] dark:text-slate-500 max-w-md">
+                Expected columns: Employee Name, Logged Hours, Leave Hours, Effective Work, Available, Utilization Percentage
+              </p>
             </>
           )}
         </div>
@@ -282,91 +294,78 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
       <AnimatePresence>
         {error && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="flex items-center gap-2 mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20"
+            className="flex items-center gap-2 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20"
           >
-            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-            <span className="text-xs text-red-400">{error}</span>
-            <button onClick={() => setError(null)} className="ml-auto text-red-400"><X className="w-3 h-3" /></button>
+            <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+            <span className="text-xs text-rose-600 dark:text-rose-400">{error}</span>
+            <button type="button" onClick={() => setError(null)} className="ml-auto text-rose-500 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Capacity Data Display (simple summary) */}
+      {/* Capacity Data Display */}
       <AnimatePresence>
         {displayData && (
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-4"
+            className="space-y-4"
           >
-            {/* File info */}
-            <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: 'var(--hover)', border: '1px solid var(--border)' }}>
-              <FileSpreadsheet className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl border border-[#E5EAF0] dark:border-white/[0.08] bg-[#F8FAFC]/85 dark:bg-white/[0.03]">
+              <FileSpreadsheet className="w-4.5 h-4.5 text-[#142B4A] dark:text-[#9EB8D4] shrink-0" style={{ width: 18, height: 18 }} />
               <div className="flex-1 min-w-0">
-                <span className="text-xs font-semibold block truncate" style={{ color: 'var(--text-primary)' }}>
+                <span className="text-xs font-semibold block truncate text-[#111827] dark:text-white">
                   {displayData.file_name}
                 </span>
-                <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                <span className="text-[10.5px] text-[#7B8492] dark:text-slate-400">
                   {displayData.members.length} team members
                   {displayData.period_start && ` · Period: ${displayData.period_start}`}
                 </span>
               </div>
-              <CheckCircle className="w-4 h-4 text-green-400 shrink-0" />
+              <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
             </div>
 
-            {/* Team utilization KPIs */}
-            <div className="grid grid-cols-2 gap-3 mt-4">
-              <QuickStatCard
-                label="Avg Utilization"
-                value={`${avgUtil}%`}
-                icon={<Gauge className="w-4 h-4" />}
-                color="text-emerald-400"
-                valueColor={utilColor}
-              />
-              <QuickStatCard
+            {/* Editorial Summary Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 py-3 border-y border-[#EEF2F6] dark:border-white/[0.06]">
+              <EditorialStat label="Avg Utilization" value={`${avgUtil}%`} valueColor={utilColor} />
+              <EditorialStat
                 label="Total Logged"
                 value={`${displayData.stats.total_logged_hours ?? displayData.stats.average_hours * displayData.stats.total_members}h`}
-                icon={<Clock className="w-4 h-4" />}
-                color="text-blue-400"
               />
+              <EditorialStat label="Total Team" value={displayData.stats.total_members} />
+              <EditorialStat label="Available" value={displayData.stats.available} />
+              <EditorialStat label="Leave Hours" value={`${displayData.stats.total_leave_hours ?? 0}h`} />
             </div>
 
-            <p className="mt-3 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-[10.5px] text-[#94A3B8] dark:text-slate-500">
               Utilization % from Excel when present, else (Logged ÷ Available) × 100
             </p>
 
-            {/* Employee utilization table */}
+            {/* Hairline-Divided Member Utilization Table */}
             {membersWithUtil.length > 0 && (
-              <div
-                className="mt-4 rounded-xl overflow-hidden border"
-                style={{ borderColor: 'var(--border)' }}
-              >
-                <div
-                  className="grid grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr] gap-2 px-3 py-2 text-[10px] font-bold uppercase tracking-wider"
-                  style={{ background: 'var(--hover)', color: 'var(--text-muted)' }}
-                >
+              <div className="rounded-2xl border border-[#E5EAF0] dark:border-white/[0.08] bg-white/80 dark:bg-[#0B111E]/55 overflow-hidden">
+                <div className="grid grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr] gap-2 px-3.5 py-2.5 bg-[#F6F8FB]/90 dark:bg-white/[0.03] border-b border-[#E5EAF0] dark:border-white/[0.07] text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7B8492] dark:text-slate-400">
                   <span>Employee</span>
                   <span className="text-right">Logged</span>
                   <span className="text-right">Available</span>
                   <span className="text-right">Util %</span>
                 </div>
-                <div className="max-h-56 overflow-y-auto">
+                <div className="max-h-56 overflow-y-auto divide-y divide-[#EEF2F6] dark:divide-white/[0.05]">
                   {membersWithUtil.map(m => (
                     <div
                       key={m.id}
-                      className="grid grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr] gap-2 px-3 py-2 text-xs border-t"
-                      style={{ borderColor: 'var(--border)' }}
+                      className="grid grid-cols-[1.4fr_0.7fr_0.7fr_0.7fr] gap-2 px-3.5 py-2 text-xs hover:bg-[#F8FAFC] dark:hover:bg-white/[0.025] transition-colors"
                     >
-                      <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
+                      <span className="truncate font-medium text-[#111827] dark:text-slate-100">
                         {m.name}
                       </span>
-                      <span className="text-right tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                      <span className="text-right tabular-nums text-[#64748B] dark:text-slate-400">
                         {m.logged_hours}h
                       </span>
-                      <span className="text-right tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                      <span className="text-right tabular-nums text-[#64748B] dark:text-slate-400">
                         {m.available_hours}h
                       </span>
                       <span
@@ -380,61 +379,9 @@ export function TeamCapacityUpload({ capacityData, onChange }: TeamCapacityUploa
                 </div>
               </div>
             )}
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4">
-              <QuickStatCard
-                label="Total Team"
-                value={displayData.stats.total_members}
-                icon={<Users className="w-4 h-4" />}
-                color="text-blue-400"
-              />
-              <QuickStatCard
-                label="Available"
-                value={displayData.stats.available}
-                icon={<CheckCircle className="w-4 h-4" />}
-                color="text-green-400"
-              />
-              <QuickStatCard
-                label="Total Leave Hours"
-                value={`${displayData.stats.total_leave_hours ?? 0}h`}
-                icon={<Clock className="w-4 h-4" />}
-                color="text-yellow-400"
-              />
-            </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </GlassCard>
+    </section>
   )
 }
-
-interface QuickStatCardProps {
-  label: string
-  value: number | string
-  icon: React.ReactNode
-  color: string
-  sub?: string
-  valueColor?: string
-}
-
-function QuickStatCard({ label, value, icon, color, sub, valueColor }: QuickStatCardProps) {
-  return (
-    <div className="p-3 rounded-xl" style={{ background: 'var(--hover)', border: '1px solid var(--border)' }}>
-      <div className="flex items-center gap-2 mb-1">
-        <div className={color}>{icon}</div>
-        <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-          {label}
-        </span>
-      </div>
-      <div className="text-xl font-bold tabular-nums" style={{ color: valueColor ?? 'var(--text-primary)' }}>
-        {value}
-      </div>
-      {sub && (
-        <div className="text-[10px] truncate mt-0.5" style={{ color: 'var(--text-muted)' }}>
-          {sub}
-        </div>
-      )}
-    </div>
-  )
-}
-

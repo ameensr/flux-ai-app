@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
 import ReactDOM from 'react-dom'
-import { GlassCard } from '@/components/ui/GlassCard'
 import { useQAReportStore } from '../store'
 import type { ReleaseItem } from '../types'
 import { isPassStatus } from '../types'
@@ -32,8 +31,8 @@ const newItem = (): ReleaseItem => ({
   status: 'Not Started', priority: 'Medium', remarks: '',
 })
 
-const sel = 'bg-transparent border-none focus:outline-none text-sm text-white w-full'
-const cell = 'px-3 py-2 border-b border-white/5'
+const sel = 'bg-transparent border-none focus:outline-none text-[12.5px] text-[#111827] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 w-full'
+const cell = 'px-3 py-2.5'
 
 export const ReleaseTable: React.FC = () => {
   const { form, setForm } = useQAReportStore()
@@ -51,11 +50,9 @@ export const ReleaseTable: React.FC = () => {
   const columnButtonRef = useRef<HTMLButtonElement>(null)
   const { can } = usePermissions()
 
-  // Project-scoped dropdown options from Project Hub centralized config
   const [statusOptions, setStatusOptions] = useState<string[]>([])
   const [priorityOptions, setPriorityOptions] = useState<string[]>([])
 
-  // Fetch project-scoped dropdowns whenever the selected project changes
   useEffect(() => {
     if (!form.projectId) {
       setStatusOptions([])
@@ -93,7 +90,6 @@ export const ReleaseTable: React.FC = () => {
   const visibleColumnsList = orderedVisibleColumns(columnSchema)
   const visibleColumns = visibilityMapFromSchema(columnSchema)
 
-  // Calculate dropdown position when menu opens
   useEffect(() => {
     if (showColumnMenu && columnButtonRef.current) {
       const rect = columnButtonRef.current.getBoundingClientRect()
@@ -104,27 +100,22 @@ export const ReleaseTable: React.FC = () => {
     }
   }, [showColumnMenu])
 
-  // Get status options: project-scoped only, no fallback
-  // Get priority options: project-scoped only, no fallback
-
-  // Helper function to get priority color
   const getPriorityColor = (priority: string) => {
     const normalizedPriority = priority.toLowerCase()
-    if (normalizedPriority.includes('critical')) return 'text-red-500'
-    if (normalizedPriority.includes('high')) return 'text-orange-400'
-    if (normalizedPriority.includes('medium')) return 'text-yellow-400'
-    if (normalizedPriority.includes('low')) return 'text-green-400'
-    return 'text-text-secondary'
+    if (normalizedPriority.includes('critical')) return 'text-rose-600 dark:text-rose-400 font-semibold'
+    if (normalizedPriority.includes('high')) return 'text-amber-600 dark:text-amber-400 font-semibold'
+    if (normalizedPriority.includes('medium')) return 'text-[#142B4A] dark:text-[#9EB8D4] font-medium'
+    if (normalizedPriority.includes('low')) return 'text-emerald-600 dark:text-emerald-400 font-medium'
+    return 'text-[#64748B] dark:text-slate-400'
   }
 
-  // Helper function to get status color
   const getStatusColor = (status: string) => {
     const normalizedStatus = status.toLowerCase()
-    if (normalizedStatus.includes('pass')) return 'text-green-400'
-    if (normalizedStatus.includes('fail')) return 'text-red-400'
-    if (normalizedStatus.includes('blocked')) return 'text-orange-400'
-    if (normalizedStatus.includes('progress')) return 'text-yellow-400'
-    return 'text-text-muted'
+    if (normalizedStatus.includes('pass')) return 'text-emerald-600 dark:text-emerald-400 font-semibold'
+    if (normalizedStatus.includes('fail')) return 'text-rose-600 dark:text-rose-400 font-semibold'
+    if (normalizedStatus.includes('blocked')) return 'text-amber-600 dark:text-amber-400 font-semibold'
+    if (normalizedStatus.includes('progress')) return 'text-[#142B4A] dark:text-[#9EB8D4] font-medium'
+    return 'text-[#64748B] dark:text-slate-400'
   }
 
   const filtered = items.filter(i => {
@@ -138,9 +129,6 @@ export const ReleaseTable: React.FC = () => {
   const update = (id: string, patch: Partial<ReleaseItem>) =>
     setForm({ releaseItems: items.map(i => i.id === id ? { ...i, ...patch } : i) })
 
-  // Dedicated setter for dynamic "Create New" columns — merges into the
-  // existing customFields object instead of replacing it, so editing one
-  // custom column never clobbers another custom column's value on the row.
   const updateCustomField = (id: string, key: string, value: string) =>
     setForm({ releaseItems: items.map(i => i.id === id ? { ...i, customFields: { ...i.customFields, [key]: value } } : i) })
 
@@ -179,15 +167,6 @@ export const ReleaseTable: React.FC = () => {
   }
 
   const importFromDailyReport = async () => {
-    // ⚠️ CRITICAL: The Daily Update Report module tracks its OWN selected
-    // project (`useDailyReportStore.selectedProjectId`), completely
-    // independent of this QA Weekly Report's `form.projectId`. If the user
-    // previously viewed /daily-report for a different project (or never
-    // synced the two), importing without reconciling them would silently
-    // pull another project's rows/columns into THIS report. Always scope
-    // the import to the QA report's own project — never the Daily Report
-    // module's currently-selected one — by re-selecting it there first
-    // (which also correctly (re)loads project membership/role before rows).
     if (!form.projectId) {
       toast({ variant: 'destructive', title: 'No project selected', description: 'Select a project for this QA report before importing from Daily Update Report.' })
       return
@@ -256,78 +235,110 @@ export const ReleaseTable: React.FC = () => {
   const passRate = items.length ? Math.round(items.filter(i => isPassStatus(i.status)).length / items.length * 100) : 0
 
   return (
-    <GlassCard hoverEffect={false} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        {/* Row 1: label + pass rate + search + utility actions */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-3">
-            <span className="label-xs">Release Testing Log</span>
+    <section
+      aria-label="Release Testing Log"
+      className="relative overflow-hidden rounded-[26px] border border-[#E5EAF0] dark:border-white/[0.08] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/85 dark:from-[#121B2B] dark:via-[#0F172A] dark:to-[#0B111E] px-5 py-5 sm:px-6 sm:py-5 shadow-[0_14px_34px_-16px_rgba(20,43,74,0.12)] dark:shadow-[0_18px_36px_-16px_rgba(0,0,0,0.65)] flex flex-col gap-4"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-12 -right-10 h-36 w-36 rounded-full bg-[#7898BA]/[0.12] blur-2xl dark:bg-[#7898BA]/[0.14]"
+      />
+
+      {/* Minimal Editorial Header & Action Strip */}
+      <div className="relative flex flex-col gap-3 pb-3.5 border-b border-[#E5EAF0]/90 dark:border-white/[0.07]">
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div className="flex items-end gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7B8492] dark:text-slate-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7898BA]" />
+                Release QA Matrix
+              </span>
+              <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white">
+                Release Testing Log
+              </h3>
+            </div>
+
             {items.length > 0 && visibleColumns.status !== false && (
               <span
-                className="text-[10px] font-bold text-green-400 cursor-help"
-                title={`Base on completed status: ${items.filter(i => isPassStatus(i.status)).length} passed out of ${items.length} total items`}
+                className="mb-0.5 inline-flex items-center rounded-full border border-emerald-200/80 dark:border-emerald-500/20 bg-emerald-50/70 dark:bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300 cursor-help"
+                title={`Based on completed status: ${items.filter(i => isPassStatus(i.status)).length} passed out of ${items.length} total items`}
               >
                 {passRate}% Pass Rate
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-xl border border-white/10">
-              <Search className="w-3 h-3 text-text-muted" />
-              <input className="bg-transparent text-xs text-white focus:outline-none w-28 placeholder:text-text-muted" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} />
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-white/[0.04] focus-within:border-[#7898BA] transition-colors">
+              <Search className="w-3.5 h-3.5 text-[#94A3B8]" />
+              <input
+                className="bg-transparent text-[12px] text-[#111827] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 focus:outline-none w-28 sm:w-32"
+                placeholder="Search items…"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
             </div>
+
             <button
+              type="button"
               onClick={addRow}
-              className="flex items-center justify-center w-8 h-8 rounded-xl bg-accent-gold/10 border border-accent-gold/20 text-accent-gold hover:bg-accent-gold/20 transition-all"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-white dark:text-[#0B111E] hover:opacity-90 transition-all cursor-pointer"
               title="Add new row"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-3.5 h-3.5" />
             </button>
             <button
+              type="button"
               onClick={deleteSelected}
-              className="flex items-center justify-center w-8 h-8 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-[#64748B] hover:text-rose-600 hover:border-rose-200 dark:text-slate-400 dark:hover:text-rose-400 transition-colors cursor-pointer"
               title="Delete selected rows"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
             <button
+              type="button"
               onClick={duplicate}
               disabled={selected.size === 0}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-text-secondary hover:text-white transition-all disabled:opacity-30"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-[11px] font-medium text-[#5E6B7D] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#142B4A] dark:hover:text-white transition-colors disabled:opacity-35 cursor-pointer"
               title="Duplicate selected rows"
             >
               <Copy className="w-3 h-3" /> Dupe
             </button>
             <button
+              type="button"
               onClick={exportCSV}
-              className="flex items-center justify-center w-8 h-8 rounded-xl bg-white/5 border border-white/10 text-text-secondary hover:text-white transition-all"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-[#5E6B7D] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#142B4A] dark:hover:text-white transition-colors cursor-pointer"
               title="Export to CSV"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" />
             </button>
             <button
               ref={columnButtonRef}
+              type="button"
               onClick={() => setShowColumnMenu(!showColumnMenu)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-text-secondary hover:text-white transition-all"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-[11px] font-medium text-[#5E6B7D] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#142B4A] dark:hover:text-white transition-colors cursor-pointer"
               title="Customize columns"
             >
               <Columns className="w-3 h-3" /> Columns
             </button>
           </div>
         </div>
-        {/* Row 2: import actions */}
-        <div className="flex items-center gap-2">
+
+        {/* Quiet Import Strip */}
+        <div className="flex items-center gap-2 flex-wrap">
           <button
+            type="button"
             onClick={importFromDailyReport}
             disabled={importing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-text-secondary hover:text-white transition-all disabled:opacity-50 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-[#F4F7FA]/90 dark:bg-white/[0.04] text-[11px] font-medium text-[#142B4A] dark:text-slate-300 hover:border-[#7898BA] transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
             title="Import data from Daily Update Report"
           >
-            <Upload className={`w-3 h-3 ${importing ? 'animate-spin' : ''}`} />
+            <Upload className={`w-3 h-3 text-[#7898BA] ${importing ? 'animate-spin' : ''}`} />
             {importing ? 'Loading…' : 'Import from DUP'}
           </button>
           {can('release-tracker', 'can_view') && (
             <button
+              type="button"
               onClick={() => {
                 if (!form.projectId) {
                   toast({ variant: 'destructive', title: 'No project selected', description: 'Select a project for this QA report before importing from QAOH.' })
@@ -336,10 +347,10 @@ export const ReleaseTable: React.FC = () => {
                 setShowQAOHModal(true)
               }}
               disabled={importingQAOH}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-bold text-text-secondary hover:text-white transition-all disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-[#F4F7FA]/90 dark:bg-white/[0.04] text-[11px] font-medium text-[#142B4A] dark:text-slate-300 hover:border-[#7898BA] transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
               title="Import data from QA Operations Hub — Release Task Register"
             >
-              <Upload className={`w-3 h-3 ${importingQAOH ? 'animate-spin' : ''}`} />
+              <Upload className={`w-3 h-3 text-[#7898BA] ${importingQAOH ? 'animate-spin' : ''}`} />
               {importingQAOH ? 'Loading…' : 'Import From QAOH'}
             </button>
           )}
@@ -351,11 +362,10 @@ export const ReleaseTable: React.FC = () => {
           <div className="fixed inset-0 z-[9998]" onClick={() => setShowColumnMenu(false)} />
           <div
             className={cn(
-              "fixed w-56 rounded-xl shadow-2xl z-[9999] backdrop-blur-xl",
-              "border max-h-80 overflow-y-auto",
+              "fixed w-56 rounded-2xl shadow-2xl z-[9999] backdrop-blur-xl border max-h-80 overflow-y-auto",
               isDark
-                ? "bg-[#1a1625] border-white/20"
-                : "bg-white border-gray-200"
+                ? "bg-[#111827]/95 border-white/15"
+                : "bg-white/95 border-[#E5EAF0]"
             )}
             style={{
               top: `${dropdownPosition.top}px`,
@@ -363,33 +373,34 @@ export const ReleaseTable: React.FC = () => {
             }}
           >
             <div className={cn(
-              "px-3 py-2 border-b sticky top-0 z-10",
-              isDark ? "bg-[#1a1625] border-white/10" : "bg-white border-gray-200"
+              "px-3.5 py-2.5 border-b sticky top-0 z-10",
+              isDark ? "bg-[#111827] border-white/10" : "bg-white border-[#E5EAF0]"
             )}>
               <p className={cn(
-                "text-[10px] font-bold uppercase tracking-wider",
-                isDark ? "text-white" : "text-gray-900"
-              )}>Show/Hide Columns</p>
+                "text-[10px] font-semibold uppercase tracking-[0.12em]",
+                isDark ? "text-slate-300" : "text-[#5E6B7D]"
+              )}>Visible Columns</p>
             </div>
             <div className="py-1">
               {columnSchema.map(col => (
                 <button
                   key={col.id}
+                  type="button"
                   onClick={() => toggleColumn(col.id)}
                   className={cn(
-                    "w-full px-3 py-2 text-left text-xs transition-all flex items-center justify-between group",
+                    "w-full px-3.5 py-2 text-left text-xs transition-all flex items-center justify-between cursor-pointer",
                     isDark
-                      ? "text-text-secondary hover:text-white hover:bg-white/5"
-                      : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                      ? "text-slate-300 hover:text-white hover:bg-white/5"
+                      : "text-[#334155] hover:text-[#111827] hover:bg-[#F4F7FA]"
                   )}
                 >
                   <span className="flex-1 truncate">{col.label}</span>
                   {visibleColumns[col.id] ? (
-                    <Eye className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
+                    <Eye className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
                   ) : (
                     <EyeOff className={cn(
                       "w-3.5 h-3.5 flex-shrink-0",
-                      isDark ? "text-text-muted" : "text-gray-400"
+                      isDark ? "text-slate-600" : "text-slate-300"
                     )} />
                   )}
                 </button>
@@ -400,23 +411,43 @@ export const ReleaseTable: React.FC = () => {
         document.body
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-white/10">
+      {/* Minimal Editorial Table */}
+      <div className="overflow-x-auto rounded-2xl border border-[#E5EAF0] dark:border-white/[0.08] bg-white/80 dark:bg-[#0B111E]/55">
         <table className="w-full text-sm min-w-[640px]">
           <thead>
-            <tr className="bg-white/5 text-left">
-              <th className="px-3 py-2 w-8"><input type="checkbox" className="accent-accent-gold" onChange={e => setSelected(e.target.checked ? new Set(items.map(i => i.id)) : new Set())} /></th>
+            <tr className="bg-[#F6F8FB]/90 dark:bg-white/[0.03] border-b border-[#E5EAF0] dark:border-white/[0.07] text-left">
+              <th className="px-3 py-2.5 w-8">
+                <input
+                  type="checkbox"
+                  className="accent-[#142B4A] dark:accent-[#7898BA] rounded"
+                  onChange={e => setSelected(e.target.checked ? new Set(items.map(i => i.id)) : new Set())}
+                />
+              </th>
               {visibleColumnsList.map(col => (
-                <th key={col.id} className="px-3 py-2 text-[10px] font-black uppercase tracking-widest text-text-muted font-bold">{col.label}</th>
+                <th key={col.id} className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7B8492] dark:text-slate-400">
+                  {col.label}
+                </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-[#EEF2F6] dark:divide-white/[0.05]">
             {filtered.length === 0 && (
-              <tr><td colSpan={visibleColumnsList.length + 1} className="text-center py-8 text-text-muted text-xs">No items. Click Add to create one.</td></tr>
+              <tr>
+                <td colSpan={visibleColumnsList.length + 1} className="text-center py-9 text-[#94A3B8] dark:text-slate-500 text-xs">
+                  No items logged. Click + to add a row or import above.
+                </td>
+              </tr>
             )}
             {filtered.map(item => (
-              <tr key={item.id} className={cn('hover:bg-white/[0.02] transition-colors', selected.has(item.id) && 'bg-accent-gold/5')}>
-                <td className={cell}><input type="checkbox" className="accent-accent-gold" checked={selected.has(item.id)} onChange={() => toggleSelect(item.id)} /></td>
+              <tr key={item.id} className={cn('hover:bg-[#F8FAFC] dark:hover:bg-white/[0.025] transition-colors', selected.has(item.id) && 'bg-[#EEF3F9]/75 dark:bg-[#7898BA]/10')}>
+                <td className={cell}>
+                  <input
+                    type="checkbox"
+                    className="accent-[#142B4A] dark:accent-[#7898BA] rounded"
+                    checked={selected.has(item.id)}
+                    onChange={() => toggleSelect(item.id)}
+                  />
+                </td>
                 {visibleColumnsList.map(col => {
                   if (col.kind === 'custom') {
                     return (
@@ -431,7 +462,7 @@ export const ReleaseTable: React.FC = () => {
                     )
                   }
                   if (col.id === 'taskId') {
-                    return <td key={col.id} className={cell}><input className={sel} value={item.taskId} onChange={e => update(item.id, { taskId: e.target.value })} placeholder="RT-001" /></td>
+                    return <td key={col.id} className={cell}><input className={`${sel} font-mono text-[12px]`} value={item.taskId} onChange={e => update(item.id, { taskId: e.target.value })} placeholder="RT-001" /></td>
                   }
                   if (col.id === 'featureName') {
                     return <td key={col.id} className={cell}><input className={sel} value={item.featureName} onChange={e => update(item.id, { featureName: e.target.value })} placeholder="Feature name" /></td>
@@ -442,7 +473,7 @@ export const ReleaseTable: React.FC = () => {
                   if (col.id === 'status') {
                     return (
                       <td key={col.id} className={cell}>
-                        <select className={`${sel} field-input py-0.5 px-1 text-xs ${getStatusColor(item.status)}`} value={item.status} onChange={e => update(item.id, { status: e.target.value as any })}>
+                        <select className={`w-full rounded-lg border border-[#E5EAF0] dark:border-white/10 bg-[#F8FAFC] dark:bg-[#111827] px-2 py-1 text-[11.5px] focus:border-[#7898BA] focus:outline-none ${getStatusColor(item.status)}`} value={item.status} onChange={e => update(item.id, { status: e.target.value as any })}>
                           {statusOptions.length > 0
                             ? statusOptions.map(s => <option key={s} value={s}>{s}</option>)
                             : <option value={item.status}>{item.status || '—'}</option>
@@ -454,7 +485,7 @@ export const ReleaseTable: React.FC = () => {
                   if (col.id === 'priority') {
                     return (
                       <td key={col.id} className={cell}>
-                        <select className={`${sel} field-input py-0.5 px-1 text-xs ${getPriorityColor(item.priority)}`} value={item.priority} onChange={e => update(item.id, { priority: e.target.value as any })}>
+                        <select className={`w-full rounded-lg border border-[#E5EAF0] dark:border-white/10 bg-[#F8FAFC] dark:bg-[#111827] px-2 py-1 text-[11.5px] focus:border-[#7898BA] focus:outline-none ${getPriorityColor(item.priority)}`} value={item.priority} onChange={e => update(item.id, { priority: e.target.value as any })}>
                           {priorityOptions.length > 0
                             ? priorityOptions.map(p => <option key={p} value={p}>{p}</option>)
                             : <option value={item.priority}>{item.priority || '—'}</option>
@@ -473,7 +504,10 @@ export const ReleaseTable: React.FC = () => {
           </tbody>
         </table>
       </div>
-      <p className="text-[11px] text-text-muted">{items.length} item{items.length !== 1 ? 's' : ''} • {visibleColumnsList.length} of {columnSchema.length} columns visible</p>
+
+      <p className="text-[11px] tabular-nums text-[#7B8492] dark:text-slate-400">
+        {items.length} item{items.length !== 1 ? 's' : ''} · {visibleColumnsList.length} of {columnSchema.length} columns visible
+      </p>
 
       <ColumnMappingModal
         open={showMappingModal}
@@ -506,6 +540,6 @@ export const ReleaseTable: React.FC = () => {
           }
         }}
       />
-    </GlassCard>
+    </section>
   )
 }

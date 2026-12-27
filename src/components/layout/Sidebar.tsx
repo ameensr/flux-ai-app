@@ -122,14 +122,14 @@ export const Sidebar = () => {
 
   const visibleEntries: NavEntry[] = permissionsLoaded
     ? (ALL_NAV_CONFIG.map(entry => {
-        if (entry.type === 'item') {
-          return canView(entry.moduleKey) ? entry : null
-        } else {
-          const visibleSubs = entry.items.filter(sub => canView(sub.moduleKey))
-          if (visibleSubs.length === 0) return null
-          return { ...entry, items: visibleSubs }
-        }
-      }).filter(Boolean) as NavEntry[])
+      if (entry.type === 'item') {
+        return canView(entry.moduleKey) ? entry : null
+      } else {
+        const visibleSubs = entry.items.filter(sub => canView(sub.moduleKey))
+        if (visibleSubs.length === 0) return null
+        return { ...entry, items: visibleSubs }
+      }
+    }).filter(Boolean) as NavEntry[])
     : ALL_NAV_CONFIG
 
   const mainEntries = visibleEntries.filter(
@@ -151,17 +151,17 @@ export const Sidebar = () => {
     .toUpperCase() || '?'
   const roleLabel = profile
     ? (({
-        super_admin: 'Super Admin',
-        admin: 'Administrator',
-        pro: 'Pro',
-        free: 'Free',
-        manager: 'Manager',
-        qa_lead: 'QA Lead',
-        qa_engineer: 'QA Engineer',
-        developer: 'Developer',
-        standard: 'Standard',
-        guest: 'Guest',
-      } as Record<string, string>)[profile.role]
+      super_admin: 'Super Admin',
+      admin: 'Administrator',
+      pro: 'Pro',
+      free: 'Free',
+      manager: 'Manager',
+      qa_lead: 'QA Lead',
+      qa_engineer: 'QA Engineer',
+      developer: 'Developer',
+      standard: 'Standard',
+      guest: 'Guest',
+    } as Record<string, string>)[profile.role]
       || profile.role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))
     : ''
   const roleDot =

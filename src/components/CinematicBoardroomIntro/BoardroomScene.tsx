@@ -130,7 +130,7 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     });
     container.appendChild(labelLayer);
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(isDark ? '#090F18' : '#E9EFF6');
+    scene.background = new THREE.Color(isDark ? '#080A0D' : '#EAEEF3');
     const camera = new THREE.PerspectiveCamera(firstPerson ? 66 : 52, 1, .06, 80);
     const restoredCamera = lastCamera.current;
     lastCamera.current = null;
@@ -392,12 +392,12 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     const mat = (color: string, roughness = .8, metalness = .05) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     const stoneTexture = surfaceTexture('stone', isDark);
     const carpetTexture = surfaceTexture('carpet', isDark);
-    const wallMat = mat(isDark ? '#0F1826' : '#EDF2F7', .95);
+    const wallMat = mat(isDark ? '#0E1117' : '#EDF1F6', .95);
     const stone = new THREE.MeshPhysicalMaterial({ color: stoneTexture ? '#ffffff' : (isDark ? '#E4EAEF' : '#F8FAFC'), map: stoneTexture ?? undefined, roughness: .22, metalness: .02, clearcoat: .45, clearcoatRoughness: .14 });
-    const edge = mat(isDark ? '#1A2B42' : '#CBD5E1', .42, .35);
-    const dark = mat(isDark ? '#0C1524' : '#142B4A', .72);
-    const screen = new THREE.MeshBasicMaterial({ color: isDark ? '#090F18' : '#F2F5F8' });
-    const screenEdge = mat(isDark ? '#070C14' : '#142B4A', .28, .48);
+    const edge = mat(isDark ? '#1A1F29' : '#CBD5E1', .42, .35);
+    const dark = mat(isDark ? '#0B0E14' : '#142B4A', .72);
+    const screen = new THREE.MeshBasicMaterial({ color: isDark ? '#090B0E' : '#EFF2F6' });
+    const screenEdge = mat(isDark ? '#101319' : '#1E2430', .26, .52);
     if (carpetTexture) carpetTexture.repeat.set(roomWidth / 2.2, roomLength / 2.2);
     const floorMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: carpetTexture ?? undefined, roughness: 1 });
     const box = (w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number) => {
@@ -428,15 +428,39 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     roundBox(Math.min(1.08, room.width * .43), .014, room.length - .58, .01, mat(isDark ? '#1D3554' : '#DCE6F2', .82), 0, .84, 0);
     const brushedMetal = mat(isDark ? '#9EB8D4' : '#64748B', .3, .78);
     const insetDark = mat(isDark ? '#0D1726' : '#142B4A', .45, .35);
-    for (const z of [-room.length * .31, room.length * .31]) {
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .012, 24), brushedMetal);
+    for (const z of [-room.length * .31, 0, room.length * .31]) {
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .012, 24), brushedMetal);
       rim.position.set(0, .85, z); scene.add(rim);
+      const warmHalo = new THREE.Mesh(new THREE.RingGeometry(.145, .165, 24), new THREE.MeshBasicMaterial({ color: isDark ? '#E08E5C' : '#D97B48', side: THREE.DoubleSide, transparent: true, opacity: isDark ? .65 : .42 }));
+      warmHalo.rotation.x = -Math.PI / 2; warmHalo.position.set(0, .861, z); scene.add(warmHalo);
       const center = new THREE.Mesh(new THREE.CylinderGeometry(.125, .125, .014, 24), insetDark);
       center.position.set(0, .859, z); scene.add(center);
+      // Sleek low-profile conference microphone pod on each table inlay
+      const micBody = new THREE.Mesh(new THREE.CylinderGeometry(.055, .072, .022, 18), mat(isDark ? '#181C24' : '#334155', .32, .72));
+      micBody.position.set(0, .872, z); scene.add(micBody);
+      const micLed = new THREE.Mesh(new THREE.RingGeometry(.036, .044, 18), new THREE.MeshBasicMaterial({ color: isDark ? '#F1A068' : '#D97B48', side: THREE.DoubleSide }));
+      micLed.rotation.x = -Math.PI / 2; micLed.position.set(0, .884, z); scene.add(micLed);
     }
+    // Subtle minimalist glassware & executive folio details along the conference table
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: isDark ? '#CBD5E1' : '#E2E8F0', roughness: .08, metalness: .05, transparent: true, opacity: .48, clearcoat: .9 });
+    const folioMat = mat(isDark ? '#12151C' : '#1E293B', .55, .15);
+    const folioTrimMat = mat(isDark ? '#D97B48' : '#C86D44', .38, .65);
+    for (const z of [-room.length * .16, room.length * .16]) {
+      const carafe = new THREE.Mesh(new THREE.CylinderGeometry(.044, .054, .19, 16), glassMat);
+      carafe.position.set(.18, .935, z); scene.add(carafe);
+      const coaster = new THREE.Mesh(new THREE.CylinderGeometry(.068, .068, .006, 16), brushedMetal);
+      coaster.position.set(.18, .845, z); scene.add(coaster);
+      roundBox(.24, .012, .32, .004, folioMat, -.24, .848, z);
+      box(.016, .014, .30, folioTrimMat, -.13, .849, z);
+    }
+    // Sleek floating executive credenza console & copper plinth under the main display
+    roundBox(5.4, .38, .34, .035, mat(isDark ? '#101319' : '#1E2430', .45, .32), 0, .28, -roomLength / 2 + .28);
+    box(5.44, .018, .36, brushedMetal, 0, .475, -roomLength / 2 + .28);
+    box(5.1, .016, .04, new THREE.MeshBasicMaterial({ color: isDark ? '#E08E5C' : '#D97B48' }), 0, .085, -roomLength / 2 + .42);
     for (const x of [-room.width / 2 + .12, room.width / 2 - .12])
       box(.018, .018, room.length - .4, mat(isDark ? '#5B7FA6' : '#7898BA', .34, .45), x, .65, 0);
     const tvFrame = box(6.55, 2.48, .08, screenEdge, 0, 1.84, -roomLength / 2 + .18);
+    box(6.63, 2.56, .03, brushedMetal, 0, 1.84, -roomLength / 2 + .14);
     const tvScreen = box(6.34, 2.28, .09, screen, 0, 1.84, -roomLength / 2 + .25);
     // Presentation board content remains legible from every seat.
     const boardCanvas = document.createElement('canvas');
@@ -455,12 +479,12 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     const board = new THREE.Mesh(new THREE.PlaneGeometry(6.3, 2.24), new THREE.MeshBasicMaterial({ map: boardTexture }));
     board.position.set(0, 1.84, -roomLength / 2 + .305); scene.add(board);
     // Architectural acoustic panels, brushed silver reveals and balanced soft fixtures.
-    const panel = mat(isDark ? '#131E2E' : '#FFFFFF', .9);
-    const slat = mat(isDark ? '#1B2A40' : '#DCE5EF', .78);
-    const trim = mat(isDark ? '#6E8BA9' : '#94A8BF', .36, .62);
-    const sconce = new THREE.MeshBasicMaterial({ color: isDark ? '#E8F0FA' : '#FFFFFF' });
-    const warmStrip = new THREE.MeshBasicMaterial({ color: isDark ? '#B9CCE0' : '#DCE6F2' });
-    const blueAccent = new THREE.MeshBasicMaterial({ color: '#7898BA' });
+    const panel = mat(isDark ? '#11151D' : '#FFFFFF', .9);
+    const slat = mat(isDark ? '#171C26' : '#DCE3EC', .78);
+    const trim = mat(isDark ? '#586274' : '#94A3B8', .36, .62);
+    const sconce = new THREE.MeshBasicMaterial({ color: isDark ? '#F7EDE4' : '#FFFFFF' });
+    const warmStrip = new THREE.MeshBasicMaterial({ color: isDark ? '#D97B48' : '#DCE6F2' });
+    const blueAccent = new THREE.MeshBasicMaterial({ color: isDark ? '#D97B48' : '#C86D44' });
     for (const z of [-roomLength / 2, roomLength / 2]) {
       shellSurfaces.push(box(roomWidth, .12, .045, trim, 0, .18, z + (z < 0 ? .09 : -.09)));
       shellSurfaces.push(box(roomWidth, .025, .045, trim, 0, 2.97, z + (z < 0 ? .09 : -.09)));
@@ -498,16 +522,87 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
       }
     }
     shellSurfaces.push(box(roomWidth * .54, .018, .04, warmStrip, 0, 3.34, -roomLength * .25));
+    // Architectural track bars & SpotLights illuminating the screen stage and executive conference table
+    const spotHousingMat = mat(isDark ? '#181C24' : '#334155', .34, .74);
+    const spotTrimMat = mat(isDark ? '#D97B48' : '#94A3B8', .28, .82);
+    const spotLensMat = new THREE.MeshBasicMaterial({ color: isDark ? '#FFF2E6' : '#FFFFFF' });
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const addSpotLight = (
+      from: [number, number, number],
+      to: [number, number, number],
+      color: string,
+      intensity: number,
+      angle: number,
+      distance: number,
+      beamLength = 2.1,
+      beamOpacity = isDark ? .045 : .022,
+    ) => {
+      const origin = new THREE.Vector3(...from);
+      const aim = new THREE.Vector3(...to);
+      const dir = aim.clone().sub(origin).normalize();
+
+      const spot = new THREE.SpotLight(color, intensity, distance, angle, .68, 1.5);
+      spot.position.copy(origin);
+      spot.target.position.copy(aim);
+      scene.add(spot, spot.target);
+
+      const fixture = new THREE.Group();
+      fixture.position.copy(origin);
+      fixture.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .1, 10), spotTrimMat);
+      stem.position.y = .09;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(.048, .054, .14, 16), spotHousingMat);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(.056, .056, .016, 16), spotTrimMat);
+      collar.position.y = -.068;
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(.044, 16), spotLensMat);
+      lens.rotation.x = Math.PI / 2;
+      lens.position.y = -.077;
+      fixture.add(stem, body, collar, lens);
+      scene.add(fixture);
+      shellSurfaces.push(fixture);
+
+      // Soft translucent volumetric cone beneath the lens
+      const beamRadius = Math.tan(angle * .62) * beamLength;
+      const beamGeo = new THREE.ConeGeometry(beamRadius, beamLength, 20, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: beamOpacity,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: isDark ? THREE.AdditiveBlending : THREE.NormalBlending,
+      });
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.position.copy(origin).addScaledVector(dir, beamLength * .5 + .08);
+      beam.quaternion.setFromUnitVectors(upVec, dir.clone().negate());
+      scene.add(beam);
+      shellSurfaces.push(beam);
+    };
+
+    // Ceiling track rails for spotlights
+    shellSurfaces.push(box(4.4, .028, .045, spotHousingMat, 0, 3.37, -roomLength / 2 + 1.55));
+    shellSurfaces.push(box(.045, .028, room.length * .78, spotHousingMat, 0, 3.37, 0));
+
+    // Forward gallery SpotLights aimed toward left/right halves of presentation wall & copper stage
+    addSpotLight([-1.65, 3.24, -roomLength / 2 + 1.55], [-1.35, 1.82, -roomLength / 2 + .28], isDark ? '#F5D5BE' : '#FFF8F0', isDark ? 9.5 : 5.2, .46, 9, 2.25, isDark ? .038 : .018);
+    addSpotLight([1.65, 3.24, -roomLength / 2 + 1.55], [1.35, 1.82, -roomLength / 2 + .28], isDark ? '#F5D5BE' : '#FFF8F0', isDark ? 9.5 : 5.2, .46, 9, 2.25, isDark ? .038 : .018);
+
+    // Architectural overhead SpotLights along the central track focused onto the conference table
+    for (const z of [-room.length * .28, 0, room.length * .28]) {
+      addSpotLight([0, 3.24, z], [0, .84, z], isDark ? '#F8E6D6' : '#FFFFFF', isDark ? 8.2 : 4.5, .48, 7.5, 2.15, isDark ? .042 : .016);
+    }
+
     box(5.9, .025, .025, blueAccent, 0, 3.12, -roomLength / 2 + .31);
-    scene.add(new THREE.HemisphereLight(isDark ? '#DCE6F2' : '#FFFFFF', isDark ? '#101A28' : '#CBD5E1', isDark ? 1.28 : 1.72));
-    const key = new THREE.DirectionalLight(isDark ? '#F1F5F9' : '#FFFFFF', isDark ? 2.2 : 1.65); key.position.set(-3, 6, 3); scene.add(key);
-    const fill = new THREE.DirectionalLight('#7898BA', isDark ? .95 : .7); fill.position.set(3, 4, -4); scene.add(fill);
+    scene.add(new THREE.HemisphereLight(isDark ? '#DCE6F2' : '#FFFFFF', isDark ? '#101A28' : '#CBD5E1', isDark ? 1.15 : 1.65));
+    const key = new THREE.DirectionalLight(isDark ? '#F1F5F9' : '#FFFFFF', isDark ? 1.85 : 1.5); key.position.set(-3, 6, 3); scene.add(key);
+    const fill = new THREE.DirectionalLight('#7898BA', isDark ? .85 : .65); fill.position.set(3, 4, -4); scene.add(fill);
     for (const z of [-room.length / 3, room.length / 3]) {
-      const pool = new THREE.PointLight(isDark ? '#D8E5F2' : '#FFFFFF', isDark ? 2.8 : 2.1, 6, 2);
+      const pool = new THREE.PointLight(isDark ? '#D8E5F2' : '#FFFFFF', isDark ? 2.1 : 1.6, 6, 2);
       pool.position.set(0, 2.9, z);
       scene.add(pool);
     }
-    const screenGlow = new THREE.PointLight('#7898BA', isDark ? 2.6 : 1.2, 5.8, 2);
+    const screenGlow = new THREE.PointLight(isDark ? '#E08E5C' : '#D97B48', isDark ? 2.4 : 1.0, 5.8, 2);
     screenGlow.position.set(0, 2.75, -roomLength / 2 + .75);
     scene.add(screenGlow);
 
@@ -516,7 +611,7 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
     const armGeometry = new RoundedBoxGeometry(.12, .14, .53, 2, .045);
     const seatMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .82 });
     const backMaterial = mat('#ffffff', .83);
-    const armMaterial = mat(isDark ? '#19293F' : '#CBD5E1', .8);
+    const armMaterial = mat(isDark ? '#181C24' : '#CBD5E1', .8);
     const backInsetMaterial = mat('#ffffff', .91);
     const bases = new THREE.InstancedMesh(chairGeometry, seatMaterial, room.seats.length);
     const backs = new THREE.InstancedMesh(backGeometry, backMaterial, room.seats.length);
@@ -610,17 +705,17 @@ export default function BoardroomScene({ room, selectedId, hoveredId, recommende
         const badge = labelElements.get(seat.id);
         if (badge) badge.dataset.hovered = String(hovered);
         const color = hovered
-          ? '#7898BA'
+          ? '#D97B48'
           : seat.id === s.selectedId
-            ? (isDark ? '#7898BA' : '#142B4A')
+            ? (isDark ? '#D97B48' : '#142B4A')
             : s.recommendedIds.includes(seat.id)
               ? '#5E82AA'
               : seat.reserved
                 ? '#3E6089'
-                : (isDark ? '#253752' : '#CBD5E1');
+                : (isDark ? '#212733' : '#CBD5E1');
         bases.setColorAt(i, new THREE.Color(color));
-        backs.setColorAt(i, new THREE.Color(hovered ? (isDark ? '#4A6D94' : '#7898BA') : (isDark ? '#152234' : '#FFFFFF')));
-        backInsets.setColorAt(i, new THREE.Color(hovered ? '#9EB8D4' : (isDark ? '#1E304A' : '#E2E8F0')));
+        backs.setColorAt(i, new THREE.Color(hovered ? (isDark ? '#8C4C2C' : '#D97B48') : (isDark ? '#141820' : '#FFFFFF')));
+        backInsets.setColorAt(i, new THREE.Color(hovered ? '#F1A068' : (isDark ? '#1E2430' : '#E2E8F0')));
         const personIndex = participantIndex.get(seat.id);
         if (personIndex !== undefined) {
           const coat = new THREE.Color(seat.side === 'foot' ? '#142B4A' : shirtColors[i % shirtColors.length]);

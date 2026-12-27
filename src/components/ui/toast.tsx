@@ -14,7 +14,7 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      "fixed top-4 right-0 sm:top-6 sm:right-6 z-[100] flex max-h-screen w-full flex-col p-4 sm:p-0 pointer-events-none sm:max-w-[400px] gap-3",
+      "fixed top-3.5 right-3.5 sm:top-4 sm:right-5 z-[100] flex max-h-screen w-auto max-w-[calc(100vw-28px)] sm:max-w-[328px] flex-col gap-2 pointer-events-none",
       className
     )}
     {...props}
@@ -23,18 +23,18 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 const toastVariants = cva(
-  "group pointer-events-auto relative flex w-full items-start gap-3.5 overflow-hidden rounded-2xl border p-4 shadow-2xl backdrop-blur-3xl transition-all duration-300 data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-top-6",
+  "group pointer-events-auto relative flex w-fit min-w-[232px] max-w-full items-center gap-2.5 overflow-hidden rounded-[14px] border px-3 py-2.5 backdrop-blur-xl transition-all duration-200 data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-3",
   {
     variants: {
       variant: {
         default:
-          "border-indigo-500/20 dark:border-indigo-400/25 bg-white/90 dark:bg-slate-900/85 text-slate-900 dark:text-slate-100 shadow-[0_16px_36px_-8px_rgba(99,102,241,0.14),0_0_25px_rgba(99,102,241,0.12)]",
+          "border-[#E5EAF0] bg-white/95 text-[#111827] shadow-[0_10px_24px_-8px_rgba(20,43,74,0.14),0_2px_6px_rgba(20,43,74,0.05)] dark:border-white/[0.1] dark:bg-[#111622]/95 dark:text-[#F1F5F9] dark:shadow-[0_14px_28px_-8px_rgba(0,0,0,0.6)]",
         destructive:
-          "destructive group border-rose-500/30 dark:border-rose-400/30 bg-white/92 dark:bg-[#200a10]/90 text-rose-950 dark:text-rose-100 shadow-[0_16px_36px_-8px_rgba(244,63,94,0.16),0_0_25px_rgba(244,63,94,0.15)]",
+          "destructive group border-rose-200/80 bg-white/95 text-[#111827] shadow-[0_10px_24px_-8px_rgba(225,29,72,0.14),0_2px_6px_rgba(17,24,39,0.04)] dark:border-rose-500/25 dark:bg-[#181016]/95 dark:text-rose-50 dark:shadow-[0_14px_28px_-8px_rgba(0,0,0,0.6)]",
         success:
-          "group border-emerald-500/30 dark:border-emerald-400/30 bg-white/92 dark:bg-[#062016]/90 text-emerald-950 dark:text-emerald-100 shadow-[0_16px_36px_-8px_rgba(16,185,129,0.16),0_0_25px_rgba(16,185,129,0.15)]",
+          "group border-[#E2ECE8] bg-white/95 text-[#111827] shadow-[0_10px_24px_-8px_rgba(20,43,74,0.13),0_2px_6px_rgba(16,185,129,0.06)] dark:border-emerald-500/25 dark:bg-[#0D1714]/95 dark:text-emerald-50 dark:shadow-[0_14px_28px_-8px_rgba(0,0,0,0.6)]",
         warning:
-          "group border-amber-500/30 dark:border-amber-400/30 bg-white/92 dark:bg-[#241604]/90 text-amber-950 dark:text-amber-100 shadow-[0_16px_36px_-8px_rgba(245,158,11,0.16),0_0_25px_rgba(245,158,11,0.15)]",
+          "group border-amber-200/80 bg-white/95 text-[#111827] shadow-[0_10px_24px_-8px_rgba(217,119,6,0.13),0_2px_6px_rgba(17,24,39,0.04)] dark:border-amber-500/25 dark:bg-[#18140C]/95 dark:text-amber-50 dark:shadow-[0_14px_28px_-8px_rgba(0,0,0,0.6)]",
       },
     },
     defaultVariants: {
@@ -54,13 +54,6 @@ const Toast = React.forwardRef<
       className={cn(toastVariants({ variant }), className)}
       {...props}
     >
-      {/* Specular Top Rim Reflection Line */}
-      <div
-        className="absolute inset-x-0 top-0 h-[1px] pointer-events-none z-10"
-        style={{
-          background: "linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent)",
-        }}
-      />
       {children}
     </ToastPrimitives.Root>
   )
@@ -74,7 +67,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitives.Action
     ref={ref}
     className={cn(
-      "inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 dark:bg-white/5 px-3 text-xs font-semibold backdrop-blur-md transition-all hover:bg-white/20 active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent disabled:pointer-events-none disabled:opacity-50",
+      "inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-[#E5EAF0] dark:border-white/15 bg-slate-50 dark:bg-white/10 px-2.5 text-[11px] font-semibold text-[#142B4A] dark:text-slate-100 transition-colors hover:bg-slate-100 dark:hover:bg-white/15 active:scale-95 focus:outline-none focus:ring-2 focus:ring-[#7898BA] disabled:pointer-events-none disabled:opacity-50",
       className
     )}
     {...props}
@@ -89,7 +82,7 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className={cn(
-      "absolute right-2.5 top-2.5 rounded-lg p-1 text-slate-400 dark:text-slate-500 opacity-60 transition-all hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white active:scale-90 focus:opacity-100 focus:outline-none cursor-pointer",
+      "shrink-0 rounded-lg p-1 text-slate-400 dark:text-slate-500 opacity-70 transition-all hover:opacity-100 hover:bg-slate-100/80 dark:hover:bg-white/10 hover:text-slate-700 dark:hover:text-white active:scale-90 focus:opacity-100 focus:outline-none cursor-pointer",
       className
     )}
     toast-close=""
@@ -107,7 +100,7 @@ const ToastTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Title
     ref={ref}
-    className={cn("text-[13px] font-semibold tracking-tight leading-snug font-clash text-slate-900 dark:text-white", className)}
+    className={cn("text-[12.5px] font-semibold tracking-[-0.01em] leading-tight text-[#111827] dark:text-white", className)}
     {...props}
   />
 ))
@@ -119,7 +112,7 @@ const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn("text-xs leading-relaxed font-montreal text-slate-600 dark:text-slate-300/85 mt-0.5", className)}
+    className={cn("text-[11.5px] leading-[1.35] text-[#64748B] dark:text-slate-400", className)}
     {...props}
   />
 ))

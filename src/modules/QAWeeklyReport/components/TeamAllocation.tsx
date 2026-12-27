@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  X, Check, CheckCircle2, AlertTriangle, RefreshCw, Info, Plus,
-  Users, Sparkles, Headphones, Bot, UserPlus,
+  X, Check, CheckCircle2, AlertTriangle, RefreshCw, Info, Plus, UserPlus,
 } from 'lucide-react'
-import { GlassCard } from '@/components/ui/GlassCard'
 import { useQAReportStore } from '../store'
 import { AutoFetchEmployeesModal } from './AutoFetchEmployeesModal'
 import { getSectionVisibility } from './DashboardSectionToggles'
@@ -27,36 +25,10 @@ import {
   subscribeCapacityFetchSignal,
 } from '../utils/capacityFetchBus'
 
-const ACCENT_TINT = 'rgba(99,102,241,0.12)'
-const ACCENT_TINT_STRONG = 'rgba(99,102,241,0.18)'
-const ACCENT_LINE = 'rgba(99,102,241,0.38)'
-const ACCENT_RING = '0 0 0 3px rgba(99,102,241,0.15)'
-
-const CATEGORY_META: Record<
-  AllocationFieldKey,
-  { icon: typeof Sparkles; tint: string; line: string; soft: string; iconColor: string }
-> = {
-  newFeatureTeam: {
-    icon: Sparkles,
-    tint: 'rgba(245,158,11,0.14)',
-    line: 'rgba(245,158,11,0.42)',
-    soft: 'rgba(245,158,11,0.08)',
-    iconColor: '#d97706',
-  },
-  supportTeam: {
-    icon: Headphones,
-    tint: 'rgba(59,130,246,0.14)',
-    line: 'rgba(59,130,246,0.42)',
-    soft: 'rgba(59,130,246,0.08)',
-    iconColor: '#2563eb',
-  },
-  automationTeam: {
-    icon: Bot,
-    tint: 'rgba(168,85,247,0.14)',
-    line: 'rgba(168,85,247,0.42)',
-    soft: 'rgba(168,85,247,0.08)',
-    iconColor: '#9333ea',
-  },
+const CATEGORY_DOT: Record<AllocationFieldKey, string> = {
+  newFeatureTeam: 'bg-amber-500/80 dark:bg-amber-400/85',
+  supportTeam: 'bg-[#142B4A] dark:bg-[#7898BA]',
+  automationTeam: 'bg-violet-500/75 dark:bg-violet-400/85',
 }
 
 interface AllocationFieldProps {
@@ -80,8 +52,7 @@ function AllocationField({
   const [isOver, setIsOver] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const meta = CATEGORY_META[fieldKey]
-  const Icon = meta.icon
+  const dotClass = CATEGORY_DOT[fieldKey]
 
   const add = () => {
     const v = input.trim()
@@ -100,20 +71,16 @@ function AllocationField({
   }
 
   const active = isOver || isFocused
-  const borderColor = active
-    ? 'var(--accent)'
-    : dragActive || isOver
-      ? meta.line
-      : 'var(--border)'
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-2xl p-4 transition-colors"
-      style={{
-        background: isOver ? meta.soft : 'var(--input-bg)',
-        border: `1px ${dragActive && !isOver ? 'dashed' : 'solid'} ${borderColor}`,
-        boxShadow: active ? ACCENT_RING : 'none',
-      }}
+      className={`flex flex-col gap-2.5 py-3.5 first:pt-2 last:pb-0 transition-all ${
+        isOver
+          ? 'rounded-2xl bg-[#EEF3F9]/80 dark:bg-white/[0.05] px-3 -mx-3 ring-1 ring-[#7898BA]/50'
+          : dragActive
+            ? 'rounded-2xl px-3 -mx-3 border border-dashed border-[#7898BA]/40'
+            : ''
+      }`}
       onDragOver={e => {
         if (!acceptsDrag(e)) return
         e.preventDefault()
@@ -133,30 +100,18 @@ function AllocationField({
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-            style={{ background: meta.tint, color: 'var(--text-primary)' }}
-          >
-            <Icon className="h-3.5 w-3.5" style={{ color: meta.iconColor }} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[12px] font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-              {label}
-            </p>
-            <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-              {dragActive ? 'Drop to assign' : 'Type or drop names'}
-            </p>
-          </div>
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
+          <p className="text-[12.5px] font-medium text-[#1E293B] dark:text-slate-200 truncate">
+            {label}
+          </p>
+          {dragActive && (
+            <span className="text-[10px] font-medium text-[#7898BA]">
+              • Drop to assign
+            </span>
+          )}
         </div>
-        <span
-          className="text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-lg shrink-0"
-          style={{
-            color: tags.length ? 'var(--accent)' : 'var(--text-muted)',
-            background: tags.length ? ACCENT_TINT : 'transparent',
-            border: tags.length ? `1px solid ${ACCENT_LINE}` : '1px solid transparent',
-          }}
-        >
+        <span className="text-[11px] font-semibold tabular-nums text-[#64748B] dark:text-slate-400">
           {tags.length}
         </span>
       </div>
@@ -165,41 +120,32 @@ function AllocationField({
         onMouseDown={e => {
           if (e.target === e.currentTarget) inputRef.current?.focus()
         }}
-        className="flex flex-wrap items-center gap-1.5 min-h-[44px] px-2.5 py-2 rounded-xl cursor-text"
-        style={{
-          background: 'var(--card-bg)',
-          border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
-          transition: 'border-color 0.15s',
-        }}
+        className={`flex flex-wrap items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-2xl border bg-white/85 dark:bg-[#0B111E]/70 cursor-text transition-all ${
+          active
+            ? 'border-[#7898BA] ring-2 ring-[#7898BA]/15'
+            : 'border-[#E5EAF0] dark:border-white/[0.08] hover:border-[#CBD5E1] dark:hover:border-white/15'
+        }`}
       >
         {tags.map(t => (
           <span
             key={t}
-            className="inline-flex items-center gap-1 pl-2 pr-1 py-[3px] rounded-lg text-[11px] font-semibold max-w-full"
-            style={{
-              background: meta.tint,
-              border: `1px solid ${meta.line}`,
-              color: 'var(--text-primary)',
-            }}
+            className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-[3px] rounded-full border border-[#E5EAF0] dark:border-white/[0.1] bg-[#F8FAFC] dark:bg-white/[0.06] text-[11px] font-medium text-[#111827] dark:text-slate-100 max-w-full"
           >
+            <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
             <span className="truncate">{t}</span>
             <button
               type="button"
               onClick={() => onChange(tags.filter(x => x !== t))}
               aria-label={`Remove ${t} from ${label}`}
-              className="p-0.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
-              style={{ color: 'var(--accent)' }}
-              onMouseEnter={e => { e.currentTarget.style.background = ACCENT_TINT_STRONG }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+              className="p-0.5 rounded-full text-[#94A3B8] hover:text-[#142B4A] dark:hover:text-white hover:bg-[#E5EAF0]/70 dark:hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] cursor-pointer"
             >
-              <X className="w-3 h-3" />
+              <X className="w-2.5 h-2.5" />
             </button>
           </span>
         ))}
         <input
           ref={inputRef}
-          className="bg-transparent text-[13px] focus:outline-none flex-1 min-w-[120px] py-0.5"
-          style={{ color: 'var(--text-primary)' }}
+          className="bg-transparent text-[12.5px] text-[#111827] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 focus:outline-none flex-1 min-w-[130px] py-0.5"
           placeholder={tags.length ? 'Add another…' : 'Type a name and press Enter'}
           aria-label={`Add employee to ${label}`}
           value={input}
@@ -321,36 +267,32 @@ export const TeamAllocation: React.FC = () => {
       case 'loading':
         return {
           text: CAPACITY_FETCH_MESSAGES.loading,
-          tone: 'var(--accent)',
-          bg: ACCENT_TINT,
-          border: ACCENT_LINE,
+          toneClass: 'text-[#142B4A] dark:text-[#9EB8D4]',
+          boxClass: 'border-[#E5EAF0] bg-[#F8FAFC] dark:border-white/10 dark:bg-white/[0.04]',
           icon: <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />,
           dismissible: false,
         }
       case 'success':
         return {
           text: `${CAPACITY_FETCH_MESSAGES.success}${fetchState.count ? ` ${fetchState.count} employee${fetchState.count === 1 ? '' : 's'} available.` : ''}`,
-          tone: '#16a34a',
-          bg: 'rgba(34,197,94,0.12)',
-          border: 'rgba(34,197,94,0.38)',
+          toneClass: 'text-emerald-600 dark:text-emerald-400',
+          boxClass: 'border-emerald-200/80 bg-emerald-50/50 dark:border-emerald-500/20 dark:bg-emerald-500/[0.07]',
           icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />,
           dismissible: true,
         }
       case 'empty':
         return {
           text: CAPACITY_FETCH_MESSAGES.empty,
-          tone: '#d97706',
-          bg: 'rgba(245,158,11,0.12)',
-          border: 'rgba(245,158,11,0.38)',
+          toneClass: 'text-amber-600 dark:text-amber-400',
+          boxClass: 'border-amber-200/80 bg-amber-50/50 dark:border-amber-500/20 dark:bg-amber-500/[0.07]',
           icon: <AlertTriangle className="w-3.5 h-3.5 shrink-0" />,
           dismissible: true,
         }
       case 'error':
         return {
           text: CAPACITY_FETCH_MESSAGES.error,
-          tone: '#dc2626',
-          bg: 'rgba(239,68,68,0.12)',
-          border: 'rgba(239,68,68,0.38)',
+          toneClass: 'text-rose-600 dark:text-rose-400',
+          boxClass: 'border-rose-200/80 bg-rose-50/50 dark:border-rose-500/20 dark:bg-rose-500/[0.07]',
           icon: <AlertTriangle className="w-3.5 h-3.5 shrink-0" />,
           dismissible: true,
         }
@@ -360,99 +302,85 @@ export const TeamAllocation: React.FC = () => {
   })()
 
   return (
-    <GlassCard hoverEffect={false} className="flex flex-col gap-5">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="flex items-start gap-3 min-w-0">
-          <span
-            className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
-            style={{ background: ACCENT_TINT, border: `1px solid ${ACCENT_LINE}` }}
-          >
-            <Users className="h-4.5 w-4.5" style={{ color: 'var(--accent)', width: 18, height: 18 }} />
+    <section
+      aria-label="Team Resource Allocation"
+      className="relative overflow-hidden rounded-[26px] border border-[#E5EAF0] dark:border-white/[0.08] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/85 dark:from-[#121B2B] dark:via-[#0F172A] dark:to-[#0B111E] px-5 py-5 sm:px-6 sm:py-5 shadow-[0_14px_34px_-16px_rgba(20,43,74,0.12)] dark:shadow-[0_18px_36px_-16px_rgba(0,0,0,0.65)] flex flex-col gap-4"
+    >
+      {/* Subtle architectural corner light aura */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-12 -right-10 h-36 w-36 rounded-full bg-[#7898BA]/[0.12] blur-2xl dark:bg-[#7898BA]/[0.14]"
+      />
+
+      {/* Minimal Editorial Header */}
+      <div className="relative flex items-start justify-between gap-3 flex-wrap pb-4 border-b border-[#E5EAF0]/90 dark:border-white/[0.07]">
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7B8492] dark:text-slate-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7898BA]" />
+            Roster &amp; Allocation
           </span>
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-              Team Resource Allocation
-            </h3>
-            <p className="text-[11px] mt-1 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              Pull your team from Capacity Overview, then place people into feature, support, or automation.
-            </p>
-          </div>
+          <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white">
+            Team Resource Allocation
+          </h3>
+          <p className="text-[11.5px] mt-0.5 text-[#64748B] dark:text-slate-400">
+            Pull your team from Capacity Overview, then place people into feature, support, or automation.
+          </p>
         </div>
+
         <button
           type="button"
           onClick={() => setModalOpen(true)}
           aria-haspopup="dialog"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium tracking-wide transition-all active:scale-[0.98] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold focus-visible:ring-offset-1"
-          style={{
-            background: 'transparent',
-            color: 'var(--text-secondary)',
-            border: '1px solid var(--border)',
-          }}
-          onMouseEnter={e => {
-            e.currentTarget.style.borderColor = 'var(--accent)'
-            e.currentTarget.style.color = 'var(--accent)'
-            e.currentTarget.style.background = ACCENT_TINT
-          }}
-          onMouseLeave={e => {
-            e.currentTarget.style.borderColor = 'var(--border)'
-            e.currentTarget.style.color = 'var(--text-secondary)'
-            e.currentTarget.style.background = 'transparent'
-          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-white/[0.05] text-[#142B4A] dark:text-slate-200 hover:border-[#7898BA] hover:bg-[#F2F6FA] dark:hover:bg-white/10 transition-all active:scale-[0.98] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] cursor-pointer"
         >
           <UserPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
           Auto Fetch
         </button>
       </div>
 
-      {/* Summary strip */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {[
-          { label: 'In pool', value: pool.length },
-          { label: 'Assigned', value: assignedCount },
-          { label: 'Placements', value: totalAllocated },
-        ].map(stat => (
-          <div
-            key={stat.label}
-            className="rounded-2xl px-3 py-2.5 text-center"
-            style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}
-          >
-            <div className="text-lg font-black tabular-nums tracking-tight" style={{ color: 'var(--text-primary)' }}>
-              {stat.value}
-            </div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              {stat.label}
-            </div>
+      {/* Quiet Editorial Summary Strip */}
+      <div className="relative flex flex-col gap-2.5 pb-3 border-b border-[#EEF2F6] dark:divide-white/[0.06] dark:border-white/[0.06]">
+        <div className="flex items-end justify-between gap-4">
+          <div className="flex items-baseline gap-6 sm:gap-8">
+            {[
+              { label: 'In pool', value: pool.length },
+              { label: 'Assigned', value: assignedCount },
+              { label: 'Placements', value: totalAllocated },
+            ].map(stat => (
+              <div key={stat.label} className="leading-none">
+                <span className="block text-[22px] font-light tracking-[-0.03em] tabular-nums text-[#142B4A] dark:text-white">
+                  {stat.value}
+                </span>
+                <span className="mt-1 block text-[9.5px] font-medium uppercase tracking-[0.12em] text-[#94A3B8] dark:text-slate-500">
+                  {stat.label}
+                </span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {pool.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Coverage
-            </span>
-            <span className="text-[11px] font-bold tabular-nums" style={{ color: 'var(--accent)' }}>
-              {coveragePct}%
-            </span>
-          </div>
-          <div
-            className="h-1.5 w-full overflow-hidden rounded-full"
-            style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}
-          >
+          {pool.length > 0 && (
+            <div className="text-right leading-none">
+              <span className="text-[13px] font-semibold tabular-nums text-[#142B4A] dark:text-[#9EB8D4]">
+                {coveragePct}%
+              </span>
+              <span className="mt-0.5 block text-[9.5px] font-medium uppercase tracking-[0.12em] text-[#94A3B8] dark:text-slate-500">
+                Coverage
+              </span>
+            </div>
+          )}
+        </div>
+
+        {pool.length > 0 && (
+          <div className="h-[2px] w-full overflow-hidden rounded-full bg-[#EEF2F6] dark:bg-white/[0.06]">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${coveragePct}%` }}
               transition={{ duration: 0.45, ease: 'easeOut' }}
-              className="h-full rounded-full"
-              style={{
-                background: 'linear-gradient(90deg, var(--accent), rgba(99,102,241,0.55))',
-              }}
+              className="h-full rounded-full bg-gradient-to-r from-[#142B4A] to-[#7898BA] dark:from-[#7898BA] dark:to-[#B7CEE5]"
             />
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Loading / result status */}
       <AnimatePresence initial={false}>
@@ -463,14 +391,9 @@ export const TeamAllocation: React.FC = () => {
             exit={{ opacity: 0, y: -6 }}
             role="status"
             aria-live="polite"
-            className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-[11px] font-semibold"
-            style={{
-              background: statusLine.bg,
-              border: `1px solid ${statusLine.border}`,
-              color: 'var(--text-primary)',
-            }}
+            className={`flex items-center gap-2 px-3 py-2 rounded-2xl border text-[11px] font-medium text-[#111827] dark:text-slate-200 ${statusLine.boxClass}`}
           >
-            <span style={{ color: statusLine.tone }} className="flex shrink-0">
+            <span className={`flex shrink-0 ${statusLine.toneClass}`}>
               {statusLine.icon}
             </span>
             <span className="min-w-0">{statusLine.text}</span>
@@ -479,8 +402,7 @@ export const TeamAllocation: React.FC = () => {
                 type="button"
                 onClick={() => setFetchState({ phase: 'idle' })}
                 aria-label="Dismiss message"
-                className="ml-auto shrink-0 p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
-                style={{ color: 'var(--text-muted)' }}
+                className="ml-auto shrink-0 p-0.5 rounded-full text-[#94A3B8] hover:text-[#142B4A] dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] cursor-pointer"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -491,20 +413,17 @@ export const TeamAllocation: React.FC = () => {
 
       {/* Employee pool */}
       {pool.length > 0 ? (
-        <div className="flex flex-col gap-3">
+        <div className="relative flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#7B8492] dark:text-slate-400">
               Available employees
             </span>
-            <span className="text-[10px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+            <span className="text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">
               {assignedCount}/{pool.length} assigned
             </span>
           </div>
 
-          <ul
-            className="flex flex-wrap gap-2 list-none m-0 p-3 rounded-2xl"
-            style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}
-          >
+          <ul className="flex flex-wrap gap-1.5 list-none m-0 p-2.5 rounded-2xl border border-[#EEF2F6] dark:border-white/[0.06] bg-[#F6F8FB]/75 dark:bg-white/[0.025]">
             {pool.map(emp => (
               <li key={emp.key} className="max-w-full">
                 <EmployeeChip
@@ -528,20 +447,17 @@ export const TeamAllocation: React.FC = () => {
                 exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden"
               >
-                <div
-                  className="flex flex-wrap items-center gap-1.5 p-3 rounded-2xl"
-                  style={{ background: ACCENT_TINT, border: `1px solid ${ACCENT_LINE}` }}
-                >
-                  <span className="text-[11px] mr-0.5" style={{ color: 'var(--text-secondary)' }}>
+                <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-2xl border border-[#7898BA]/40 bg-[#F2F6FA]/90 dark:bg-white/[0.05]">
+                  <span className="text-[11px] mr-0.5 text-[#64748B] dark:text-slate-400">
                     Assign{' '}
-                    <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    <span className="font-semibold text-[#111827] dark:text-white">
                       {selected.name}
                     </span>{' '}
                     to
                   </span>
                   {ALLOCATION_CATEGORIES.map(cat => {
                     const already = selected.assignedTo.includes(cat.key)
-                    const meta = CATEGORY_META[cat.key]
+                    const dotClass = CATEGORY_DOT[cat.key]
                     return (
                       <button
                         key={cat.key}
@@ -550,16 +466,14 @@ export const TeamAllocation: React.FC = () => {
                           assignEmployee(selected.name, cat.key)
                           setSelectedKey(null)
                         }}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
-                        style={{
-                          background: already ? 'transparent' : meta.tint,
-                          border: `1px solid ${already ? 'var(--border)' : meta.line}`,
-                          color: already ? 'var(--text-muted)' : 'var(--text-primary)',
-                        }}
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium transition-all active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] cursor-pointer ${
+                          already
+                            ? 'border-[#E5EAF0] dark:border-white/10 text-[#94A3B8] bg-transparent'
+                            : 'border-[#E5EAF0] dark:border-white/10 bg-white dark:bg-[#0F172A] text-[#111827] dark:text-slate-100 hover:border-[#7898BA]'
+                        }`}
                       >
-                        {already
-                          ? <Check className="w-3 h-3" />
-                          : <Plus className="w-3 h-3" style={{ color: 'var(--accent)' }} />}
+                        <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} aria-hidden="true" />
+                        {already ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3 text-[#7898BA]" />}
                         {cat.label}
                       </button>
                     )
@@ -567,8 +481,7 @@ export const TeamAllocation: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedKey(null)}
-                    className="ml-auto px-2 py-1 rounded-lg text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
-                    style={{ color: 'var(--text-secondary)' }}
+                    className="ml-auto px-2 py-1 rounded-full text-[11px] font-medium text-[#64748B] hover:text-[#111827] dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] cursor-pointer"
                   >
                     Done
                   </button>
@@ -577,10 +490,7 @@ export const TeamAllocation: React.FC = () => {
             )}
           </AnimatePresence>
 
-          <p
-            className="flex items-center flex-wrap gap-x-3 gap-y-1 text-[10px]"
-            style={{ color: 'var(--text-secondary)' }}
-          >
+          <p className="flex items-center flex-wrap gap-x-3 gap-y-1 text-[10.5px] text-[#7B8492] dark:text-slate-400">
             {hint ?? (
               <>
                 <span className="inline-flex items-center gap-1.5">
@@ -591,7 +501,7 @@ export const TeamAllocation: React.FC = () => {
                   <StatusDot />
                   Unassigned
                 </span>
-                <span style={{ color: 'var(--text-muted)' }}>
+                <span className="text-[#94A3B8] dark:text-slate-500">
                   Drag onto a category, or select to assign
                 </span>
               </>
@@ -599,32 +509,28 @@ export const TeamAllocation: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div
-          className="flex items-start gap-3 px-4 py-3.5 rounded-2xl"
-          style={{ background: 'var(--input-bg)', border: '1px dashed var(--border)' }}
-        >
-          <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-            style={{ background: ACCENT_TINT }}
-          >
-            <Info className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
-          </span>
-          <p className="text-[11px] leading-relaxed pt-1" style={{ color: 'var(--text-secondary)' }}>
+        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-dashed border-[#DDE4EE] dark:border-white/[0.09] bg-[#F8FAFC]/60 dark:bg-white/[0.02]">
+          <Info className="w-4 h-4 shrink-0 text-[#7898BA]" aria-hidden="true" />
+          <p className="text-[11.5px] leading-relaxed text-[#64748B] dark:text-slate-400">
             No employees fetched yet. Use{' '}
-            <span className="font-semibold" style={{ color: 'var(--accent)' }}>
-              Auto Fetch Employees
-            </span>{' '}
-            to pull your team from Team Capacity Overview, or type names into the categories below.
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="font-semibold text-[#142B4A] dark:text-[#9EB8D4] hover:underline cursor-pointer"
+            >
+              Auto Fetch
+            </button>{' '}
+            to pull your team from Team Capacity Overview, or type names below.
           </p>
         </div>
       )}
 
-      {/* Allocation categories */}
-      <div className="flex flex-col gap-2">
-        <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+      {/* Hairline-Divided Minimal Allocation Categories */}
+      <div className="relative flex flex-col pt-1">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7B8492] dark:text-slate-400 mb-1">
           Allocation categories
         </span>
-        <div className="grid grid-cols-1 gap-3">
+        <div className="divide-y divide-[#EEF2F6] dark:divide-white/[0.06]">
           {ALLOCATION_CATEGORIES.map(cat => (
             <AllocationField
               key={cat.key}
@@ -646,7 +552,7 @@ export const TeamAllocation: React.FC = () => {
         loadedFileName={capacityFileName}
         capacitySectionHidden={capacitySectionHidden}
       />
-    </GlassCard>
+    </section>
   )
 }
 
@@ -662,8 +568,9 @@ function StatusDot({ assigned }: { assigned?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="w-1.5 h-1.5 rounded-full shrink-0"
-      style={{ background: assigned ? '#22c55e' : '#ef4444' }}
+      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+        assigned ? 'bg-emerald-500' : 'bg-rose-400'
+      }`}
     />
   )
 }
@@ -716,21 +623,18 @@ function EmployeeChip({
       aria-pressed={isSelected}
       aria-label={`${employee.name} — ${detail}`}
       title={`${employee.name} · ${detail}`}
-      className="flex items-center gap-2 max-w-full pl-1.5 pr-2.5 py-1 rounded-xl text-[11px] font-medium cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-gold"
-      style={{
-        background: isSelected ? ACCENT_TINT : 'var(--card-bg)',
-        border: `1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'}`,
-        color: 'var(--text-primary)',
-        boxShadow: isSelected ? ACCENT_RING : 'none',
-        transition: 'border-color 0.15s, box-shadow 0.15s, background 0.15s',
-      }}
+      className={`flex items-center gap-1.5 max-w-full pl-1 pr-2.5 py-1 rounded-full border text-[11px] font-medium cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7898BA] transition-all ${
+        isSelected
+          ? 'border-[#7898BA] bg-[#EEF4FA] dark:bg-[#7898BA]/20 text-[#111827] dark:text-white ring-2 ring-[#7898BA]/20'
+          : 'border-[#E5EAF0] dark:border-white/[0.09] bg-white dark:bg-[#0F172A] text-[#1E293B] dark:text-slate-200 hover:border-[#7898BA]/60'
+      }`}
     >
       <span
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[9px] font-bold"
-        style={{
-          background: isAssigned ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.12)',
-          color: isAssigned ? '#16a34a' : '#dc2626',
-        }}
+        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[8.5px] font-bold ${
+          isAssigned
+            ? 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
+            : 'bg-rose-500/10 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300'
+        }`}
       >
         {initials(employee.name)}
       </span>
