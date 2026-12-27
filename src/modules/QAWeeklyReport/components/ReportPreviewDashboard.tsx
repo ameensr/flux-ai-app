@@ -9,7 +9,7 @@ import {
   Minimize2, RefreshCw, X, ChevronRight, ChevronLeft, Sun, Moon,
   BookOpen, Star, Sparkles, FileText, LayoutGrid, Users, History, CheckCheck,
   ArrowRightLeft, ArrowUp, ArrowDown, Equal, GitCompare, Palette, Lock, Unlock,
-  Code2, ChevronDown, ChevronUp, Info, CalendarDays, UserRound, Target, BarChart3
+  Code2, ChevronDown, ChevronUp, Info, Target, BarChart3
 } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
 import { BRAND } from '@/lib/brand'
@@ -26,6 +26,7 @@ import { ReportTableShell, reportTableHeadClass, reportTableRowClass } from './r
 import { ReportSkeleton } from './report-preview/ReportSkeleton'
 import { ReportRail } from './report-preview/ReportRail'
 import { RankedProgressList } from './report-preview/RankedProgressList'
+import { PrioritiesCarousel } from './report-preview/PrioritiesCarousel'
 import { ContinuousQATriage } from './ContinuousQATriage'
 import { ImmersiveBackground } from './report-preview/ImmersiveBackground'
 import { DashboardLaunchOverlay } from './DashboardLaunchOverlay'
@@ -4310,12 +4311,29 @@ Do not return markdown wraps, only raw JSON text.
             ref={sectionsRef.roadmap}
             className="flex flex-col gap-5"
           >
-            <div className="flex items-center gap-2">
-              <Target className="w-5 h-5 text-accent-gold" />
-              <h2 className="text-2xl font-extrabold font-clash">Next Week Priorities</h2>
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2.5">
+                <Target className={`w-5 h-5 ${theme === 'dark' ? 'text-[#DDF53A]' : 'text-[#7C8B5C]'}`} />
+                <h2 className="text-2xl font-extrabold font-clash">Next Week Priorities</h2>
+              </div>
+              {data.nextPriorities.length > 0 && (
+                <span
+                  className={`text-[11px] font-semibold px-3 py-1 rounded-full border ${
+                    theme === 'dark'
+                      ? 'bg-[#161716] border-white/[0.08] text-[#B5B5AD]'
+                      : 'bg-white border-black/[0.06] text-[#5C5C56]'
+                  }`}
+                >
+                  {data.nextPriorities.length} {data.nextPriorities.length === 1 ? 'priority' : 'priorities'}
+                </span>
+              )}
             </div>
 
-            <PrioritiesGrid priorities={data.nextPriorities} theme={theme} />
+            <PrioritiesCarousel
+              priorities={data.nextPriorities}
+              projectName={data.projectName}
+              theme={theme}
+            />
           </motion.section>
         )}
 
@@ -4489,310 +4507,6 @@ class DashboardErrorBoundary extends React.Component<{ children: React.ReactNode
     return this.props.children
   }
 }
-
-// ── Priorities Grid wrapper — owns the "which card is flipped" state ─────────
-function PrioritiesGrid({
-  priorities,
-  theme,
-}: {
-  priorities: { id: string; title: string; description: string; owner: string; dueDate: string }[]
-  theme: 'dark' | 'light'
-}) {
-  const [flippedIdx, setFlippedIdx] = React.useState<number | null>(null)
-
-  if (priorities.length === 0) {
-    return (
-      <div className={`p-10 text-center rounded-[26px] border border-dashed ${
-        theme === 'dark' ? 'border-white/10 text-white/35' : 'border-slate-200 text-slate-400'
-      }`}>
-        <Target className="w-6 h-6 mx-auto mb-2 opacity-50" />
-        <p className="text-xs font-medium">No priorities set for next week.</p>
-      </div>
-    )
-  }
-
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {priorities.map((priority, idx) => (
-        <PriorityFlipCard
-          key={priority.id}
-          priority={priority}
-          idx={idx}
-          theme={theme}
-          anyFlipped={flippedIdx !== null && flippedIdx !== idx}
-          onFlip={(isFlipped) => setFlippedIdx(isFlipped ? idx : null)}
-        />
-      ))}
-    </div>
-  )
-}
-
-// ── Next Week Priority Flip Card ─────────────────────────────────────────────
-// Cinematic 3-D card flip — front shows the headline; click reveals the detail
-// face with a spring-driven Y-axis flip, lift, and subtle tilt.
-interface PriorityFlipCardProps {
-  priority: { id: string; title: string; description: string; owner: string; dueDate: string }
-  idx: number
-  theme: 'dark' | 'light'
-  anyFlipped: boolean
-  onFlip: (flipped: boolean) => void
-}
-
-const FLIP_PALETTES_DARK = [
-  { accent: '#818CF8', glowRgb: '99,102,241',  bg: 'linear-gradient(145deg,#1c2050 0%,#0f1535 100%)', border: 'rgba(99,102,241,0.28)' },
-  { accent: '#38BDF8', glowRgb: '56,189,248',  bg: 'linear-gradient(145deg,#0f2240 0%,#081525 100%)', border: 'rgba(56,189,248,0.22)' },
-  { accent: '#34D399', glowRgb: '52,211,153',  bg: 'linear-gradient(145deg,#0c2232 0%,#061820 100%)', border: 'rgba(52,211,153,0.22)' },
-  { accent: '#F472B6', glowRgb: '244,114,182', bg: 'linear-gradient(145deg,#20103c 0%,#140a28 100%)', border: 'rgba(244,114,182,0.22)' },
-  { accent: '#FBBF24', glowRgb: '251,191,36',  bg: 'linear-gradient(145deg,#201505 0%,#140e02 100%)', border: 'rgba(251,191,36,0.22)' },
-] as const
-
-const FLIP_PALETTES_LIGHT = [
-  { accent: '#4F46E5', glowRgb: '79,70,229',   bg: 'linear-gradient(145deg,#EEF2FF 0%,#E0E7FF 100%)', border: 'rgba(79,70,229,0.18)' },
-  { accent: '#0284C7', glowRgb: '2,132,199',   bg: 'linear-gradient(145deg,#F0F9FF 0%,#DBEAFE 100%)', border: 'rgba(2,132,199,0.18)' },
-  { accent: '#059669', glowRgb: '5,150,105',   bg: 'linear-gradient(145deg,#ECFDF5 0%,#D1FAE5 100%)', border: 'rgba(5,150,105,0.18)' },
-  { accent: '#DB2777', glowRgb: '219,39,119',  bg: 'linear-gradient(145deg,#FDF2F8 0%,#FCE7F3 100%)', border: 'rgba(219,39,119,0.18)' },
-  { accent: '#D97706', glowRgb: '217,119,6',   bg: 'linear-gradient(145deg,#FFFBEB 0%,#FEF3C7 100%)', border: 'rgba(217,119,6,0.18)' },
-] as const
-
-function PriorityFlipCard({ priority, idx, theme, anyFlipped, onFlip }: PriorityFlipCardProps) {
-  const [flipped, setFlipped] = React.useState(false)
-
-  const flip = React.useCallback((next: boolean) => {
-    setFlipped(next)
-    onFlip(next)
-  }, [onFlip])
-
-  const n = String(idx + 1).padStart(2, '0')
-  const ownerInitial = (priority.owner || '?').trim().charAt(0).toUpperCase()
-  const palettes = theme === 'dark' ? FLIP_PALETTES_DARK : FLIP_PALETTES_LIGHT
-  const pal = palettes[idx % palettes.length]
-
-  const tiltDir = idx % 2 === 0 ? -2.5 : 2.5
-
-  return (
-    /* ── Entry animation wrapper ─────────────────────────────────── */
-    <motion.div
-      initial={{ opacity: 0, y: 32 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.55, delay: Math.min(idx * 0.07, 0.35), ease: [0.22, 1, 0.36, 1] }}
-      style={{ perspective: '1400px' }}
-      className="relative select-none"
-    >
-      {/* ── Dim/scale overlay when another card is flipped ───────── */}
-      <motion.div
-        animate={{ opacity: anyFlipped ? 0.44 : 1, scale: anyFlipped ? 0.965 : 1 }}
-        transition={{ type: 'spring', stiffness: 160, damping: 22 }}
-      >
-        {/* ── Flip container ───────────────────────────────────────── */}
-        <motion.div
-          onClick={() => !flipped && flip(true)}
-          style={{ transformStyle: 'preserve-3d', cursor: flipped ? 'default' : 'pointer', minHeight: '210px', position: 'relative' }}
-          animate={{
-            rotateY: flipped ? 180 : 0,
-            y: flipped ? -22 : 0,
-            rotateZ: flipped ? tiltDir : 0,
-            scale: flipped ? 1.045 : 1,
-            filter: flipped
-              ? `drop-shadow(0 24px 48px rgba(${pal.glowRgb},0.5)) drop-shadow(0 8px 16px rgba(0,0,0,0.3))`
-              : 'drop-shadow(0 4px 12px rgba(0,0,0,0.18))',
-          }}
-          whileHover={!flipped ? {
-            y: -8,
-            scale: 1.025,
-            filter: `drop-shadow(0 16px 32px rgba(${pal.glowRgb},0.4)) drop-shadow(0 4px 12px rgba(0,0,0,0.2))`,
-          } : undefined}
-          transition={{ type: 'spring', stiffness: 180, damping: 20, mass: 1 }}
-          className="rounded-[28px] w-full"
-        >
-
-        {/* ══ FRONT FACE ══════════════════════════════════════════════ */}
-        <div
-          style={{
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            background: pal.bg,
-            border: `1px solid ${pal.border}`,
-            borderRadius: '28px',
-            minHeight: '210px',
-          }}
-          className="p-6 flex flex-col gap-3 relative overflow-hidden"
-        >
-          {/* Giant watermark rank */}
-          <span
-            aria-hidden
-            style={{ color: `rgba(${pal.glowRgb},0.07)`, lineHeight: 1 }}
-            className="absolute -right-1 -bottom-3 text-[96px] font-clash font-black select-none pointer-events-none"
-          >
-            {n}
-          </span>
-
-          {/* Top row: rank badge + tap hint */}
-          <div className="flex items-start justify-between relative z-10">
-            <div
-              style={{ background: `rgba(${pal.glowRgb},0.14)`, border: `1px solid rgba(${pal.glowRgb},0.4)`, color: pal.accent }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-black tracking-[0.14em] uppercase"
-            >
-              <Star className="w-3 h-3" />
-              P{n}
-            </div>
-            <span
-              style={{ color: theme === 'dark' ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.25)' }}
-              className="text-[9px] font-black uppercase tracking-[0.18em] mt-0.5"
-            >
-              Tap ↗
-            </span>
-          </div>
-
-          {/* Title */}
-          <h3
-            style={{ color: theme === 'dark' ? '#F1F5F9' : '#1E293B' }}
-            className="text-[15px] font-extrabold leading-snug font-clash flex-1 relative z-10"
-          >
-            {priority.title || 'Untitled priority'}
-          </h3>
-
-          {/* Footer row */}
-          <div
-            style={{ borderTop: `1px solid ${pal.border}`, color: theme === 'dark' ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.5)' }}
-            className="pt-3 flex items-center justify-between gap-2 relative z-10"
-          >
-            <div className="flex items-center gap-2">
-              <div
-                style={{ background: `rgba(${pal.glowRgb},0.18)`, border: `1px solid rgba(${pal.glowRgb},0.4)`, color: pal.accent }}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black shrink-0"
-              >
-                {priority.owner ? ownerInitial : <UserRound className="w-3.5 h-3.5" />}
-              </div>
-              <span
-                className="text-xs font-semibold truncate max-w-[100px]"
-                style={{ color: theme === 'dark' ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.65)' }}
-              >
-                {priority.owner || 'Unassigned'}
-              </span>
-            </div>
-            {priority.dueDate ? (
-              <div
-                style={{ background: `rgba(${pal.glowRgb},0.1)`, border: `1px solid rgba(${pal.glowRgb},0.25)`, color: pal.accent }}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold"
-              >
-                <CalendarDays className="w-3 h-3" />
-                {priority.dueDate}
-              </div>
-            ) : null}
-          </div>
-
-          {/* Bottom ambient glow */}
-          <div
-            style={{ background: `radial-gradient(ellipse at bottom center, rgba(${pal.glowRgb},0.18) 0%, transparent 70%)` }}
-            className="absolute bottom-0 left-0 right-0 h-20 pointer-events-none rounded-b-[28px]"
-          />
-        </div>
-
-        {/* ══ BACK FACE ═══════════════════════════════════════════════ */}
-        <div
-          onClick={(e) => { e.stopPropagation(); flip(false) }}
-          style={{
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            transform: 'rotateY(180deg)',
-            background: theme === 'dark'
-              ? 'linear-gradient(145deg,#1e2444 0%,#111830 100%)'
-              : 'linear-gradient(145deg,#FFFFFF 0%,#F4F7FF 100%)',
-            border: `1px solid rgba(${pal.glowRgb},0.5)`,
-            boxShadow: `inset 0 1px 0 rgba(255,255,255,0.1), 0 0 0 1px rgba(${pal.glowRgb},0.18)`,
-            borderRadius: '28px',
-            position: 'absolute',
-            inset: 0,
-            cursor: 'pointer',
-          }}
-          className="p-5 flex flex-col gap-3 relative overflow-hidden"
-        >
-          {/* Top accent line */}
-          <div
-            style={{ background: `linear-gradient(90deg, transparent, ${pal.accent}, transparent)` }}
-            className="absolute top-0 left-8 right-8 h-[2px] rounded-full pointer-events-none"
-          />
-
-          {/* Top glow */}
-          <div
-            style={{ background: `radial-gradient(ellipse at top center, rgba(${pal.glowRgb},0.22) 0%, transparent 65%)` }}
-            className="absolute top-0 left-0 right-0 h-24 pointer-events-none rounded-t-[28px]"
-          />
-
-          {/* Header: label + X close */}
-          <div className="flex items-center justify-between pt-1 relative z-10">
-            <span
-              style={{ color: pal.accent }}
-              className="text-[9px] font-black uppercase tracking-[0.2em]"
-            >
-              Detail View
-            </span>
-            <motion.button
-              whileHover={{ scale: 1.15 }}
-              whileTap={{ scale: 0.9 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-              className="w-8 h-8 rounded-full flex items-center justify-center"
-              style={{ background: `rgba(${pal.glowRgb},0.18)`, border: `1px solid rgba(${pal.glowRgb},0.45)`, color: pal.accent }}
-            >
-              <X className="w-3.5 h-3.5" />
-            </motion.button>
-          </div>
-
-          {/* Title */}
-          <h3
-            style={{ color: theme === 'dark' ? '#E2E8F0' : '#1E293B' }}
-            className="text-[14px] font-extrabold leading-snug font-clash relative z-10"
-          >
-            {priority.title || 'Untitled priority'}
-          </h3>
-
-          {/* Description */}
-          <p
-            style={{ color: theme === 'dark' ? 'rgba(255,255,255,0.56)' : 'rgba(0,0,0,0.56)' }}
-            className="text-[11px] leading-relaxed flex-1 relative z-10 line-clamp-3"
-          >
-            {priority.description || 'No description provided.'}
-          </p>
-
-          {/* Footer */}
-          <div
-            style={{ borderTop: `1px solid rgba(${pal.glowRgb},0.22)` }}
-            className="pt-2.5 flex items-center justify-between gap-2 mt-auto relative z-10"
-          >
-            <div className="flex items-center gap-1.5">
-              <div
-                style={{ background: `rgba(${pal.glowRgb},0.18)`, border: `1px solid rgba(${pal.glowRgb},0.4)`, color: pal.accent }}
-                className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0"
-              >
-                {priority.owner ? ownerInitial : <UserRound className="w-3 h-3" />}
-              </div>
-              <span
-                className="text-[11px] font-semibold"
-                style={{ color: theme === 'dark' ? 'rgba(255,255,255,0.72)' : 'rgba(0,0,0,0.65)' }}
-              >
-                {priority.owner || 'Unassigned'}
-              </span>
-            </div>
-            {priority.dueDate ? (
-              <div
-                style={{ background: `rgba(${pal.glowRgb},0.14)`, border: `1px solid rgba(${pal.glowRgb},0.32)`, color: pal.accent }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold"
-              >
-                <CalendarDays className="w-3 h-3" />
-                {priority.dueDate}
-              </div>
-            ) : null}
-          </div>
-        </div>
-        {/* ── end back face ── */}
-
-        </motion.div>
-      </motion.div>
-    </motion.div>
-  )
-}
-// ─────────────────────────────────────────────────────────────────────────────
 
 export const ReportPreviewDashboard: React.FC = () => {
   return (

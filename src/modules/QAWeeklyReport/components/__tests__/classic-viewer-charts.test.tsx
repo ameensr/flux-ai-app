@@ -17,6 +17,7 @@ import { RankedProgressList } from '../report-preview/RankedProgressList'
 import { ChartCallout } from '../report-preview/ChartCallout'
 import { ReportNavigator } from '../report-preview/ReportNavigator'
 import { ReportHero } from '../report-preview/ReportHero'
+import { PrioritiesCarousel } from '../report-preview/PrioritiesCarousel'
 import { ReleaseFeaturesModal } from '../ReleaseFeaturesModal'
 import { CodeFixesModal } from '../CodeFixesModal'
 
@@ -217,5 +218,28 @@ describe('Soft Modern Fintech Chart Primitives', () => {
     expect(codeFixHtml).toContain('SUP-201')
     expect(codeFixHtml).toContain('50%')
     expect(codeFixHtml).not.toContain('text-white')
+  })
+
+  it('renders PrioritiesCarousel stacked wallet cards with real data and Light/Dark fintech theme', () => {
+    const sample = [
+      { id: '1', title: 'Regression Sign-off', description: 'Verify payment checkout flows.', owner: 'Ameen', dueDate: '2026-12-30' },
+      { id: '2', title: 'API Contract Suite', description: 'Automate webhook payload tests.', owner: 'Sarah', dueDate: '2027-01-02' },
+      { id: '3', title: 'Load Stress Run', description: 'Simulate peak traffic.', owner: 'Alex', dueDate: '2027-01-04' },
+      { id: '4', title: 'Unmounted Far Card', description: 'Should be windowed out when > 2 away.', owner: 'Sam', dueDate: '2027-01-05' },
+    ]
+    for (const theme of ['light', 'dark'] as const) {
+      const html = renderToString(
+        <PrioritiesCarousel priorities={sample} projectName="Atlas" theme={theme} />
+      )
+      expect(html).toContain('>Regression Sign-off<')
+      expect(html).toContain('>API Contract Suite<')
+      expect(html).toContain('>Load Stress Run<')
+      expect(html).not.toContain('>Unmounted Far Card<')
+      expect(html).toContain('aria-roledescription="carousel"')
+      expect(html).not.toContain('text-white')
+    }
+
+    const emptyHtml = renderToString(<PrioritiesCarousel priorities={[]} theme="light" />)
+    expect(emptyHtml).toContain('No priorities set for next week.')
   })
 })
