@@ -1,6 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
-import { DotMatrixLaunchLoader } from './DotMatrixLaunchLoader'
 import { CinematicBoardroomIntro } from '@/components/CinematicBoardroomIntro'
 import type { ReportHeroScreenData } from '@/components/CinematicBoardroomIntro/reportHeroScreen'
 import {
@@ -8,8 +6,6 @@ import {
   fetchProjectBoardroomConfig,
   getCachedBoardroomAnimationEnabled,
 } from '@/modules/ProjectHub/projectConfig'
-
-const ENABLE_DOT_MATRIX_LAUNCH = false
 
 interface DashboardLaunchOverlayProps {
   open: boolean
@@ -44,7 +40,6 @@ export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
   children,
   heroScreen,
 }) => {
-  const [dotMatrixDone, setDotMatrixDone] = useState(false)
   const [finishing, setFinishing] = useState(false)
 
   // Determine initial configuration synchronously if cached or if no project lookup is required
@@ -60,7 +55,6 @@ export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
 
   useEffect(() => {
     if (open) {
-      setDotMatrixDone(false)
       skippedRef.current = false
     }
   }, [open])
@@ -125,18 +119,7 @@ export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
       <div aria-hidden={shouldShowOverlay} inert={shouldShowOverlay}>{children}</div>
       {shouldShowOverlay && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 1000000, overflow: 'hidden', isolation: 'isolate', background: 'var(--bg, #090F18)', opacity: open ? 1 : 0, pointerEvents: open ? 'auto' : 'none', transition: 'opacity 580ms cubic-bezier(0.22, 1, 0.36, 1)' }}>
-          <AnimatePresence>
-            {shouldRenderBoardroom && ENABLE_DOT_MATRIX_LAUNCH && !dotMatrixDone && (
-              <DotMatrixLaunchLoader
-                open={!dotMatrixDone}
-                onComplete={() => setDotMatrixDone(true)}
-                durationMs={1100}
-                label="INITIALIZING..."
-                sublabel={projectName ? `SP • DEV  //  ${projectName.toUpperCase()}` : 'SP • DEV'}
-              />
-            )}
-          </AnimatePresence>
-          {shouldRenderBoardroom && (!ENABLE_DOT_MATRIX_LAUNCH || dotMatrixDone) && (
+          {shouldRenderBoardroom && (
             <CinematicBoardroomIntro
               projectName={projectName}
               seniorPersonName={seniorName}

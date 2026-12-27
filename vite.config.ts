@@ -28,6 +28,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Three.js — only loaded by CinematicBoardroomIntro (lazy); separate for caching
+          if (id.includes('/three/') || id.includes('/three@') || (id.includes('node_modules/three') && !id.includes('RoundedBoxGeometry'))) return 'three'
           // Supabase client — shared across all authenticated routes
           if (id.includes('@supabase')) return 'supabase'
           // Recharts — only loaded by QA Weekly Report and analytics modules
