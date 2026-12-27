@@ -152,96 +152,67 @@ export function SessionTimeoutWarning({ visible, secondsLeft, onStay, onLogout }
           aria-labelledby="session-timeout-title"
           aria-describedby="session-timeout-desc"
         >
-          {/* Backdrop — light blur + black & white wash */}
           <motion.div
-            className="absolute inset-0"
+            className="absolute inset-0 bg-black/45 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{
-              background: 'rgba(8, 10, 14, 0.45)',
-              backdropFilter: 'blur(4px) grayscale(1) saturate(0)',
-              WebkitBackdropFilter: 'blur(4px) grayscale(1) saturate(0)',
-            }}
-          />
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse at center, transparent 20%, rgba(0,0,0,0.35) 100%)',
-            }}
           />
 
           {/* Modal card */}
           <motion.div
             ref={modalRef}
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-            className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-border bg-surface/80 backdrop-blur-xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)]"
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.18 }}
+            className="relative w-full max-w-[380px] overflow-hidden rounded-[22px] border border-[#E5EAF0] dark:border-white/[0.1] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/90 dark:from-[#1D3152]/95 dark:via-[#111E34]/95 dark:to-[#0A1120]/98 shadow-[0_22px_50px_-14px_rgba(20,43,74,0.28)] dark:shadow-[0_26px_60px_-14px_rgba(0,0,0,0.75)]"
           >
-            {/* Top accent gradient bar */}
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-accent via-purple-500 to-red-500" />
+            <div className="px-6 pt-6 pb-5 flex flex-col items-center text-center">
+              <div className="mb-4 w-10 h-10 rounded-xl border border-amber-200/80 dark:border-amber-500/25 bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
 
-            <div className="px-8 pt-10 pb-8 flex flex-col items-center text-center">
-              {/* Icon */}
-              <motion.div
-                animate={{ rotate: [0, -5, 5, 0] }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                className="mb-6 w-12 h-12 rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center"
-              >
-                <ShieldAlert className="w-6 h-6 text-accent" />
-              </motion.div>
-
-              {/* Title */}
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#7B8492] dark:text-slate-400 mb-1">
+                Session Security
+              </span>
               <h2
                 id="session-timeout-title"
-                className="text-xl font-clash font-bold text-text-primary mb-2"
+                className="text-[16px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white mb-1.5"
               >
                 Session Expiring
               </h2>
 
-              {/* Description */}
               <p
                 id="session-timeout-desc"
-                className="text-sm text-text-secondary font-montreal leading-relaxed mb-8"
+                className="text-[12px] text-[#64748B] dark:text-slate-400 leading-relaxed mb-5"
               >
-                You've been inactive for a while. For your security, you'll be logged out
-                when the timer hits zero. Click <span className="font-semibold text-text-primary">Stay Logged In</span> to continue.
+                You&apos;ve been inactive for a while. Click <span className="font-semibold text-[#111827] dark:text-white">Stay Logged In</span> to keep your session active.
               </p>
 
               {/* Countdown Ring */}
-              <div className="mb-8">
+              <div className="mb-5">
                 <CountdownRing secondsLeft={secondsLeft} />
               </div>
 
-              {/* Buttons */}
-              <div className="w-full space-y-3">
-                <motion.button
-                  ref={stayButtonRef}
-                  onClick={onStay}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="w-full py-3.5 rounded-2xl bg-accent text-accent-fg font-bold text-sm uppercase tracking-wider hover:opacity-90 transition-opacity focus:outline-none focus:ring-4 focus:ring-accent/30"
-                >
-                  <span className="flex items-center justify-center gap-2">
-                    <Clock className="w-4 h-4" />
-                    Stay Logged In
-                  </span>
-                </motion.button>
-
-                <motion.button
+              <div className="w-full flex items-center gap-2">
+                <button
+                  type="button"
                   onClick={onLogout}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="w-full py-3.5 rounded-2xl bg-white/5 border border-border text-text-secondary font-bold text-sm uppercase tracking-wider hover:text-text-primary hover:border-red-500/30 hover:bg-red-500/5 transition-all focus:outline-none focus:ring-4 focus:ring-red-500/20"
+                  className="flex-1 h-9 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-[#F4F7FA] dark:bg-white/[0.05] text-[12px] font-medium text-[#475569] dark:text-slate-300 hover:border-rose-300 hover:text-rose-600 dark:hover:text-rose-400 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span className="flex items-center justify-center gap-2">
-                    <LogOut className="w-4 h-4" />
-                    Logout Now
-                  </span>
-                </motion.button>
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Logout</span>
+                </button>
+                <button
+                  ref={stayButtonRef}
+                  type="button"
+                  onClick={onStay}
+                  className="flex-1 h-9 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-white dark:text-[#0B111E] text-[12px] font-semibold hover:opacity-92 transition-opacity inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Stay Logged In</span>
+                </button>
               </div>
             </div>
           </motion.div>

@@ -46,8 +46,8 @@ export const AdminPanel = () => {
     : pathname.startsWith(ROUTES.adminAnnouncements)
       ? ROUTES.adminAnnouncements
       : pathname.startsWith(ROUTES.adminPanda) ||
-          pathname.startsWith(ROUTES.adminEvents) ||
-          pathname.startsWith(ROUTES.enterprisePanda)
+        pathname.startsWith(ROUTES.adminEvents) ||
+        pathname.startsWith(ROUTES.enterprisePanda)
         ? ROUTES.enterprisePanda
         : (TABS.find(t => pathname === t.path)?.path ?? ROUTES.enterprise)
 

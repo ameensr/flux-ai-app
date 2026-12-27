@@ -24,7 +24,7 @@ interface ExecutiveKPISectionProps {
   onHoverKPI: (label: string | null) => void
   theme: 'light' | 'dark'
   CountUpNumber: React.ComponentType<{ end: number; suffix?: string; decimals?: number }>
-  MiniSparkline: React.ComponentType<{ data: number[]; color: string; className?: string }>
+  MiniSparkline: React.ComponentType<{ data: number[]; color: string; className?: string; active?: boolean; theme?: 'light' | 'dark' }>
 }
 
 /** Map KPI semantic role to coordinated Soft Modern Fintech chart sparkline colors. */
@@ -329,7 +329,7 @@ interface KPICardProps {
   onHoverKPI: (label: string | null) => void
   theme: 'light' | 'dark'
   CountUpNumber: React.ComponentType<{ end: number; suffix?: string; decimals?: number }>
-  MiniSparkline: React.ComponentType<{ data: number[]; color: string; className?: string }>
+  MiniSparkline: React.ComponentType<{ data: number[]; color: string; className?: string; active?: boolean; theme?: 'light' | 'dark' }>
   compact?: boolean
 }
 
@@ -346,12 +346,23 @@ const KPICard: React.FC<KPICardProps> = ({
   const isDark = theme === 'dark'
   const badge = resolveFintechIconBadge(kpi.color, theme)
   const sparkColor = resolveFintechSparkColor(kpi.color, theme)
+  const [cardHovered, setCardHovered] = React.useState(false)
+
+  const spark = kpi.sparklineData || []
+  const hasTrendDelta = spark.length >= 2
+  const deltaVal = hasTrendDelta ? spark[spark.length - 1] - spark[spark.length - 2] : 0
 
   return (
     <div
       className="relative"
-      onMouseEnter={() => kpi.tooltip && onHoverKPI(kpi.label)}
-      onMouseLeave={() => onHoverKPI(null)}
+      onMouseEnter={() => {
+        setCardHovered(true)
+        if (kpi.tooltip) onHoverKPI(kpi.label)
+      }}
+      onMouseLeave={() => {
+        setCardHovered(false)
+        onHoverKPI(null)
+      }}
     >
       <motion.div
         initial={{ opacity: 0, y: 14 }}
@@ -420,13 +431,32 @@ const KPICard: React.FC<KPICardProps> = ({
             )}
           </div>
 
-          {kpi.sparklineData && kpi.sparklineData.length > 1 && (
-            <div className="w-24 sm:w-28 h-12 shrink-0">
-              <MiniSparkline
-                data={kpi.sparklineData}
-                color={sparkColor}
-                className="w-full h-full"
-              />
+          {kpi.sparklineData && kpi.sparklineData.length > 0 && (
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              {hasTrendDelta && (
+                <span
+                  className={`text-[10px] font-semibold tabular-nums px-2 py-0.5 rounded-full transition-opacity duration-200 ${
+                    deltaVal === 0
+                      ? isDark
+                        ? 'bg-white/[0.06] text-[#8C8C84]'
+                        : 'bg-[#F2F2F0] text-[#7A7A73]'
+                      : isDark
+                        ? 'bg-white/[0.08] text-[#F5F5F3]'
+                        : 'bg-[#F2F2F0] text-[#111111]'
+                  } ${cardHovered ? 'opacity-100' : 'opacity-80'}`}
+                >
+                  {deltaVal > 0 ? `+${deltaVal}${kpi.suffix || ''}` : deltaVal < 0 ? `${deltaVal}${kpi.suffix || ''}` : 'Steady'}
+                </span>
+              )}
+              <div className="w-24 sm:w-28 h-11 shrink-0">
+                <MiniSparkline
+                  data={kpi.sparklineData}
+                  color={sparkColor}
+                  active={cardHovered}
+                  theme={theme}
+                  className="w-full h-full"
+                />
+              </div>
             </div>
           )}
         </div>

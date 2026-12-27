@@ -1,9 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertTriangle, X } from 'lucide-react'
+import { AlertTriangle, HelpCircle, X } from 'lucide-react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
-import { modalCard, pressTap, springSettle } from '@/lib/motion'
+import { modalCard, springSettle } from '@/lib/motion'
+import { cn } from '@/lib/utils'
 
 export type ConfirmTone = 'danger' | 'default'
 
@@ -79,6 +80,7 @@ function ConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement>(null)
   const modalRef = useRef<HTMLDivElement>(null)
   const tone = options?.tone ?? 'danger'
+  const isDanger = tone === 'danger'
 
   useEffect(() => {
     if (!open) return
@@ -114,10 +116,7 @@ function ConfirmDialog({
 
   if (typeof document === 'undefined') return null
 
-  const confirmBg = tone === 'danger'
-    ? 'linear-gradient(135deg, #ef4444, #dc2626)'
-    : 'var(--accent)'
-  const confirmColor = tone === 'danger' ? '#fff' : 'var(--accent-fg)'
+  const Icon = isDanger ? AlertTriangle : HelpCircle
 
   return createPortal(
     <AnimatePresence>
@@ -127,111 +126,91 @@ function ConfirmDialog({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.16 }}
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="app-confirm-title"
           aria-describedby={options.description ? 'app-confirm-desc' : undefined}
         >
           <motion.div
-            className="absolute inset-0"
-            {...{ initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }}
+            className="absolute inset-0 bg-black/45 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             onClick={onCancel}
-            style={{
-              background: 'rgba(3, 6, 15, 0.65)',
-              backdropFilter: 'blur(12px) saturate(160%)',
-              WebkitBackdropFilter: 'blur(12px) saturate(160%)',
-            }}
           />
           <motion.div
             ref={modalRef}
             {...modalCard}
             transition={springSettle}
-            className="relative w-full max-w-[380px] overflow-hidden rounded-3xl"
-            style={{
-              background: 'color-mix(in srgb, var(--surface) 86%, transparent)',
-              border: '1px solid var(--glass-border)',
-              boxShadow: '0 24px 60px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 var(--glass-highlight)',
-              backdropFilter: 'blur(32px) saturate(200%)',
-              WebkitBackdropFilter: 'blur(32px) saturate(200%)',
-            }}
+            className="relative w-full max-w-[380px] overflow-hidden rounded-[22px] border border-[#E5EAF0] dark:border-white/[0.1] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/90 dark:from-[#1D3152]/95 dark:via-[#111E34]/95 dark:to-[#0A1120]/98 shadow-[0_22px_50px_-14px_rgba(20,43,74,0.28)] dark:shadow-[0_26px_60px_-14px_rgba(0,0,0,0.75)]"
             onClick={e => e.stopPropagation()}
           >
-            {/* Top specular edge reflection */}
-            <div
-              className="absolute inset-x-0 top-0 h-[1px] pointer-events-none"
-              style={{
-                background: 'linear-gradient(90deg, transparent, var(--glass-highlight), transparent)',
-              }}
-            />
-            <button
-              type="button"
-              onClick={onCancel}
-              aria-label="Close"
-              className="absolute top-3.5 right-3.5 p-2 rounded-lg pressable"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="px-7 pt-9 pb-7 flex flex-col items-center text-center">
+            {/* Compact Header + Body */}
+            <div className="relative px-5 pt-4 pb-4 flex items-start gap-3">
               <div
-                className="mb-5 w-14 h-14 rounded-2xl flex items-center justify-center"
-                style={{
-                  background: tone === 'danger'
-                    ? 'linear-gradient(145deg, rgba(248,113,113,0.18), rgba(248,113,113,0.06))'
-                    : 'color-mix(in srgb, var(--accent) 16%, transparent)',
-                  border: tone === 'danger'
-                    ? '1px solid rgba(248,113,113,0.28)'
-                    : '1px solid color-mix(in srgb, var(--accent) 35%, transparent)',
-                }}
+                className={cn(
+                  'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 border',
+                  isDanger
+                    ? 'border-rose-200/80 dark:border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                    : 'border-[#E5EAF0] dark:border-white/10 bg-[#142B4A]/[0.06] dark:bg-[#7898BA]/15 text-[#142B4A] dark:text-[#9EB8D4]',
+                )}
               >
-                <AlertTriangle
-                  className="w-6 h-6"
-                  style={{ color: tone === 'danger' ? '#f87171' : 'var(--accent)' }}
-                />
+                <Icon className="w-4 h-4" />
               </div>
-              <h2
-                id="app-confirm-title"
-                className="text-lg font-bold tracking-tight mb-2"
-                style={{ color: 'var(--text-primary)' }}
+
+              <div className="min-w-0 flex-1 pr-6">
+                <span className="block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#7B8492] dark:text-slate-400">
+                  {isDanger ? 'Confirm Action' : 'Confirmation'}
+                </span>
+                <h2
+                  id="app-confirm-title"
+                  className="mt-0.5 text-[14.5px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white leading-snug"
+                >
+                  {options.title}
+                </h2>
+                {options.description && (
+                  <p
+                    id="app-confirm-desc"
+                    className="mt-1.5 text-[12px] leading-relaxed text-[#64748B] dark:text-slate-400 whitespace-pre-wrap"
+                  >
+                    {options.description}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={onCancel}
+                aria-label="Close"
+                className="absolute top-3.5 right-3.5 flex h-7 w-7 items-center justify-center rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-white/[0.05] text-[#64748B] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#111827] dark:hover:text-white transition-colors cursor-pointer"
               >
-                {options.title}
-              </h2>
-              {options.description && (
-                <p
-                  id="app-confirm-desc"
-                  className="text-[13px] leading-relaxed mb-7 max-w-[300px] whitespace-pre-wrap"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  {options.description}
-                </p>
-              )}
-              {!options.description && <div className="mb-7" />}
-              <div className="w-full flex flex-col gap-2.5">
-                <motion.button
-                  type="button"
-                  onClick={onConfirm}
-                  whileTap={pressTap}
-                  className="w-full py-3 rounded-full text-[13px] font-semibold cursor-pointer"
-                  style={{ background: confirmBg, color: confirmColor }}
-                >
-                  {options.confirmLabel || 'Confirm'}
-                </motion.button>
-                <motion.button
-                  ref={cancelRef}
-                  type="button"
-                  onClick={onCancel}
-                  whileTap={pressTap}
-                  className="w-full py-3 rounded-full text-[13px] font-semibold cursor-pointer"
-                  style={{
-                    background: 'var(--hover)',
-                    color: 'var(--text-secondary)',
-                    border: '1px solid var(--border)',
-                  }}
-                >
-                  {options.cancelLabel || 'Cancel'}
-                </motion.button>
-              </div>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Compact Pill Footer */}
+            <div className="relative flex items-center justify-end gap-2 px-5 py-3 border-t border-[#E5EAF0]/90 dark:border-white/[0.07] bg-white/75 dark:bg-white/[0.02]">
+              <button
+                ref={cancelRef}
+                type="button"
+                onClick={onCancel}
+                className="h-8 px-4 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-[#F4F7FA] dark:bg-white/[0.05] text-[11.5px] font-medium text-[#475569] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#111827] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                {options.cancelLabel || 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={onConfirm}
+                className={cn(
+                  'h-8 px-4 rounded-full text-[11.5px] font-semibold transition-all shadow-xs cursor-pointer',
+                  isDanger
+                    ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                    : 'bg-[#142B4A] dark:bg-[#7898BA] text-white dark:text-[#0B111E] hover:opacity-92',
+                )}
+              >
+                {options.confirmLabel || 'Confirm'}
+              </button>
             </div>
           </motion.div>
         </motion.div>

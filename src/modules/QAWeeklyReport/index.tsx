@@ -16,7 +16,7 @@ import { ReleaseBugStatus } from './components/ReleaseBugStatus'
 import { TeamCapacityUpload } from './components/TeamCapacity'
 import { DashboardSectionToggles, getSectionVisibility } from './components/DashboardSectionToggles'
 import { DisabledSectionWrapper } from './components/DisabledSectionWrapper'
-import { DefectAnalysis, HistoricalProgress, NextPriorities, HistoricalDefectOptimization } from './components/Metrics'
+import { HistoricalProgress, NextPriorities } from './components/Metrics'
 import { DashboardWidgets, DefectChart, ReportHistory } from './components/Widgets'
 import { toast } from '@/hooks/use-toast'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
@@ -224,7 +224,7 @@ function buildMarkdown(f: QAReportForm): string {
     lines.push(`**Total Records:** ${tws.rawRowCount} | **Unique Parents:** ${tws.uniqueParents} | **Unique Statuses:** ${tws.uniqueStatuses?.length || 0}`)
     if (tws.detectedColumns?.length) lines.push(`**Detected Columns:** ${tws.detectedColumns.join(', ')}`)
     if (tws.parentColumn || tws.statusColumn) lines.push(`**Parent Column:** ${tws.parentColumn || '—'} | **Status Column:** ${tws.statusColumn || '—'}`)
-    
+
     // Overall Status Summary
     if (tws.overallStatus?.length) {
       lines.push('\n### Overall Status Summary')
@@ -234,7 +234,7 @@ function buildMarkdown(f: QAReportForm): string {
       const total = tws.overallStatus.reduce((sum: number, s: any) => sum + s.count, 0)
       lines.push(`| **Total** | **${total}** |`)
     }
-    
+
     // Parent-Wise Status Summary
     if (tws.parentWiseStatus?.length && tws.uniqueStatuses?.length) {
       lines.push('\n### Parent-Wise Status Summary')
@@ -246,7 +246,7 @@ function buildMarkdown(f: QAReportForm): string {
         lines.push(`| ${p.parent} | ${p.total} | ${statusCounts} |`)
       })
     }
-    
+
     // Validation Summary
     if (tws.validation) {
       const v = tws.validation
@@ -922,14 +922,6 @@ export const QAWeeklyReport: React.FC = () => {
             />
           </DisabledSectionWrapper>
 
-          <DisabledSectionWrapper isEnabled={sectionVisibility.show_defectAnalysis !== false} sectionName="Defect Analysis">
-            <DefectAnalysis />
-          </DisabledSectionWrapper>
-
-          <DisabledSectionWrapper isEnabled={sectionVisibility.show_historicalDefectOptimization !== false} sectionName="Historical Defect Optimization">
-            <HistoricalDefectOptimization />
-          </DisabledSectionWrapper>
-
           <DisabledSectionWrapper isEnabled={sectionVisibility.showHistoricalAnalytics !== false} sectionName="Historical Defect Progress">
             <HistoricalProgress />
           </DisabledSectionWrapper>
@@ -957,51 +949,61 @@ export const QAWeeklyReport: React.FC = () => {
           </AnimatePresence>
 
           {/* Sticky action bar */}
-          <div className="sticky bottom-4 z-20 flex items-center gap-3 p-4 rounded-3xl glass-panel border border-white/10 shadow-2xl">
+          <div className="sticky bottom-4 z-20 flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-3 rounded-[26px] border border-[#E5EAF0] dark:border-white/[0.10] bg-white/90 dark:bg-[#0F172A]/90 backdrop-blur-xl shadow-[0_18px_40px_-14px_rgba(20,43,74,0.20)] dark:shadow-[0_20px_44px_-14px_rgba(0,0,0,0.7)]">
             {/* Preview Button */}
             <button
+              type="button"
               onClick={handlePreview}
-              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-accent-gold/30 text-sm font-bold text-accent-gold hover:bg-accent-gold/10 transition-all active:scale-[0.97]"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 rounded-full border border-[#E5EAF0] dark:border-white/15 bg-[#F4F7FA] dark:bg-white/[0.06] text-[13px] font-semibold text-[#142B4A] dark:text-slate-100 hover:border-[#7898BA] hover:bg-[#EAF0F6] dark:hover:bg-white/10 transition-all active:scale-[0.98] whitespace-nowrap cursor-pointer"
             >
-              <Eye className="w-4 h-4" /> Preview &amp; Verify
+              <Eye className="w-4 h-4 shrink-0" />
+              <span>Preview &amp; Verify</span>
             </button>
 
             {/* Launch Button - disabled until saved */}
-            <div className="flex-1 relative group">
+            <div className="flex-1 min-w-[210px] relative group">
               <FloatingButton
                 onClick={handleGenerate}
-                className="w-full"
+                className="w-full h-11 justify-center whitespace-nowrap"
                 disabled={isLaunching || !isSaved}
               >
                 {isLaunching ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <div className="w-4 h-4 border-2 border-background/30 border-t-background rounded-full animate-spin" />
-                    Launching...
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <div className="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                    <span>Launching...</span>
                   </span>
                 ) : !isSaved ? (
-                  <><Lock className="w-4 h-4 mr-2 opacity-60" /> Launch Executive Dashboard</>
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <Lock className="w-4 h-4 opacity-75 shrink-0" />
+                    <span>Launch Executive Dashboard</span>
+                  </span>
                 ) : (
-                  <><FileText className="w-4 h-4 mr-2" /> Launch Executive Dashboard</>
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <FileText className="w-4 h-4 shrink-0" />
+                    <span>Launch Executive Dashboard</span>
+                  </span>
                 )}
               </FloatingButton>
               {!isSaved && (
-                <div className="absolute -top-12 left-1/2 -translate-x-1/2 px-3 py-2 rounded-lg bg-black/95 border border-white/10 text-[11px] text-white/90 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-xl z-10">
+                <div className="absolute -top-11 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-xl bg-[#142B4A] dark:bg-[#0B111E] border border-white/10 text-[11px] text-white/95 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-xl z-10">
                   Save report first (or check if already in History)
                 </div>
               )}
             </div>
 
             <button
+              type="button"
               onClick={handleReset}
-              className="flex items-center gap-2 px-4 py-3 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-text-secondary hover:text-white hover:bg-white/10 transition-all"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 px-4 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-transparent text-[12px] font-medium text-[#64748B] dark:text-slate-400 hover:border-[#7898BA] hover:text-[#142B4A] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-white/[0.05] transition-all whitespace-nowrap cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" /> Reset
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Reset</span>
             </button>
           </div>
         </div>
 
         {/* ── Right Panel: Widgets + History ────────────────────────────── */}
-        <div className="flex flex-col gap-6 min-w-0">
+        <div className="flex flex-col gap-6 min-w-0 lg:self-stretch">
           <DashboardWidgets />
           <DefectChart />
 
@@ -1167,11 +1169,11 @@ export const QAWeeklyReport: React.FC = () => {
               type="button"
               onClick={handleGenerate}
               disabled={isLaunching || !isSaved}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent-gold/40 hover:bg-accent-gold/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/10 disabled:hover:bg-white/5"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full h-10 bg-[#142B4A] dark:bg-[#7898BA] px-4 text-xs font-semibold text-white dark:text-[#0B111E] transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
               title={!isSaved ? 'Save report first to launch the Executive Dashboard' : undefined}
             >
-              <FileText className="h-3.5 w-3.5" />
-              {isLaunching ? 'Launching...' : 'Launch Executive Dashboard'}
+              <FileText className="h-3.5 w-3.5 shrink-0" />
+              <span>{isLaunching ? 'Launching...' : 'Launch Executive Dashboard'}</span>
             </button>
 
             {/* Info box about display toggles */}
@@ -1182,7 +1184,9 @@ export const QAWeeklyReport: React.FC = () => {
             </div>
           </motion.div>
 
-          <ReportHistory onReportLoaded={handleReportLoadedFromHistory} />
+          <div className="lg:sticky lg:top-6 z-10">
+            <ReportHistory onReportLoaded={handleReportLoadedFromHistory} />
+          </div>
         </div>
       </div>
 

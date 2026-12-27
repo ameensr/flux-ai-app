@@ -140,6 +140,18 @@ export function BarFillGradient({ id, color, theme }: { id: string; color: strin
   )
 }
 
+/** Tactile diagonal gradient for doughnut & pie segments with subtle inner sheen. */
+export function DonutSliceGradient({ id, color, theme }: { id: string; color: string; theme: ChartThemeId }) {
+  const topOpacity = theme === 'dark' ? 0.98 : 0.98
+  const bottomOpacity = theme === 'dark' ? 0.76 : 0.8
+  return (
+    <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stopColor={color} stopOpacity={topOpacity} />
+      <stop offset="100%" stopColor={color} stopOpacity={bottomOpacity} />
+    </linearGradient>
+  )
+}
+
 /** Ultra-minimal horizontal gridline preset. */
 export function gridPreset(theme: ChartThemeId) {
   return {
@@ -176,18 +188,69 @@ export interface ClassicLegendItem {
   sub?: string
 }
 
-/** Minimal inline dot legend placed cleanly in fintech card headers. */
+/** Minimal inline dot legend placed cleanly in fintech card headers, supporting optional hover spotlighting. */
 export const ClassicInlineLegend: React.FC<{
   items: ClassicLegendItem[]
   theme: ChartThemeId
-}> = ({ items, theme }) => (
-  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-    {items.map(item => (
-      <span key={item.label} className="inline-flex items-center gap-1.5 text-[11px] font-medium">
-        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-        <span className={theme === 'dark' ? 'text-[#A8A8A0]' : 'text-[#6E6E68]'}>{item.label}</span>
-      </span>
-    ))}
+  activeIndex?: number | null
+  onHoverIndex?: (index: number | null) => void
+}> = ({ items, theme, activeIndex = null, onHoverIndex }) => (
+  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+    {items.map((item, idx) => {
+      const isInteractive = typeof onHoverIndex === 'function'
+      const isActive = activeIndex === idx
+      const isDimmed = activeIndex !== null && !isActive
+      return (
+        <span
+          key={item.label}
+          onMouseEnter={isInteractive ? () => onHoverIndex(idx) : undefined}
+          onMouseLeave={isInteractive ? () => onHoverIndex(null) : undefined}
+          onClick={
+            isInteractive
+              ? (e) => {
+                  e.stopPropagation()
+                  onHoverIndex(isActive ? null : idx)
+                }
+              : undefined
+          }
+          className={`inline-flex items-center gap-1.5 text-[11px] font-medium transition-all duration-200 ${
+            isInteractive
+              ? `cursor-pointer px-2 py-0.5 rounded-full ${
+                  isActive
+                    ? theme === 'dark'
+                      ? 'bg-white/[0.08] text-[#F5F5F3]'
+                      : 'bg-black/[0.05] text-[#111111]'
+                    : theme === 'dark'
+                      ? 'hover:bg-white/[0.05]'
+                      : 'hover:bg-black/[0.04]'
+                }`
+              : ''
+          } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
+        >
+          <span
+            className="w-2 h-2 rounded-full shrink-0 transition-transform duration-200"
+            style={{
+              backgroundColor: item.color,
+              transform: isActive ? 'scale(1.28)' : 'scale(1)',
+              boxShadow: isActive ? `0 0 0 3px ${item.color}30` : 'none',
+            }}
+          />
+          <span
+            className={
+              isActive
+                ? theme === 'dark'
+                  ? 'text-[#F5F5F3]'
+                  : 'text-[#111111]'
+                : theme === 'dark'
+                  ? 'text-[#A8A8A0]'
+                  : 'text-[#6E6E68]'
+            }
+          >
+            {item.label}
+          </span>
+        </span>
+      )
+    })}
   </div>
 )
 
@@ -197,10 +260,22 @@ export const ClassicCardHeader: React.FC<{
   title: string
   theme: ChartThemeId
   legend?: ClassicLegendItem[]
+  activeLegendIndex?: number | null
+  onHoverLegendIndex?: (index: number | null) => void
   right?: React.ReactNode
   metric?: string | number
   metricBadge?: React.ReactNode
-}> = ({ eyebrow = 'Overview', title, theme, legend, right, metric, metricBadge }) => (
+}> = ({
+  eyebrow = 'Overview',
+  title,
+  theme,
+  legend,
+  activeLegendIndex,
+  onHoverLegendIndex,
+  right,
+  metric,
+  metricBadge,
+}) => (
   <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-5">
     <div className="min-w-0">
       <span
@@ -232,45 +307,98 @@ export const ClassicCardHeader: React.FC<{
     </div>
 
     <div className="flex items-center gap-3 flex-wrap shrink-0">
-      {legend && legend.length > 0 && <ClassicInlineLegend items={legend} theme={theme} />}
+      {legend && legend.length > 0 && (
+        <ClassicInlineLegend
+          items={legend}
+          theme={theme}
+          activeIndex={activeLegendIndex}
+          onHoverIndex={onHoverLegendIndex}
+        />
+      )}
       {right}
     </div>
   </div>
 )
 
-/** Clean tabular breakdown list under doughnut / pie charts. */
+/** Clean tabular breakdown list under doughnut / pie charts with optional hover spotlight sync. */
 export const ClassicTabularLegend: React.FC<{
   items: Array<{ label: string; value: number | string; percent?: number; color: string }>
   theme: ChartThemeId
-}> = ({ items, theme }) => (
+  activeIndex?: number | null
+  onHoverIndex?: (index: number | null) => void
+}> = ({ items, theme, activeIndex = null, onHoverIndex }) => (
   <div className="flex flex-col w-full">
-    {items.map((item, idx) => (
-      <div
-        key={item.label}
-        className={`flex items-center justify-between gap-3 py-2 text-xs ${
-          idx !== items.length - 1
-            ? theme === 'dark'
-              ? 'border-b border-white/[0.06]'
-              : 'border-b border-black/[0.05]'
-            : ''
-        }`}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-          <span className={`font-medium truncate ${theme === 'dark' ? 'text-[#B5B5AD]' : 'text-[#5C5C56]'}`}>
-            {item.label}
-          </span>
-        </div>
-        <div className="flex items-center gap-2 shrink-0 tabular-nums">
-          <span className={`font-semibold ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>{item.value}</span>
-          {item.percent !== undefined && (
-            <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#8C8C84]'}`}>
-              ({item.percent.toFixed(0)}%)
+    {items.map((item, idx) => {
+      const isInteractive = typeof onHoverIndex === 'function'
+      const isActive = activeIndex === idx
+      const isDimmed = activeIndex !== null && !isActive
+      return (
+        <div
+          key={item.label}
+          onMouseEnter={isInteractive ? () => onHoverIndex(idx) : undefined}
+          onMouseLeave={isInteractive ? () => onHoverIndex(null) : undefined}
+          className={`flex items-center justify-between gap-3 py-2 text-xs transition-all duration-200 ${
+            isInteractive ? 'px-2 -mx-2 rounded-xl cursor-pointer' : ''
+          } ${
+            isActive
+              ? theme === 'dark'
+                ? 'bg-white/[0.06]'
+                : 'bg-black/[0.04]'
+              : ''
+          } ${isDimmed ? 'opacity-45' : 'opacity-100'} ${
+            idx !== items.length - 1
+              ? theme === 'dark'
+                ? 'border-b border-white/[0.06]'
+                : 'border-b border-black/[0.05]'
+              : ''
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0 transition-transform duration-200"
+              style={{
+                backgroundColor: item.color,
+                transform: isActive ? 'scale(1.28)' : 'scale(1)',
+                boxShadow: isActive ? `0 0 0 3.5px ${item.color}2e` : 'none',
+              }}
+            />
+            <span
+              className={`font-medium truncate transition-colors duration-200 ${
+                isActive
+                  ? theme === 'dark'
+                    ? 'text-[#F5F5F3]'
+                    : 'text-[#111111]'
+                  : theme === 'dark'
+                    ? 'text-[#B5B5AD]'
+                    : 'text-[#5C5C56]'
+              }`}
+            >
+              {item.label}
             </span>
-          )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0 tabular-nums">
+            <span
+              className={`font-semibold transition-colors duration-200 ${
+                isActive
+                  ? theme === 'dark'
+                    ? 'text-[#DDF53A]'
+                    : 'text-[#111111]'
+                  : theme === 'dark'
+                    ? 'text-[#F5F5F3]'
+                    : 'text-[#111111]'
+              }`}
+            >
+              {item.value}
+            </span>
+            {item.percent !== undefined && (
+              <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#8C8C84]'}`}>
+                ({item.percent.toFixed(0)}%)
+              </span>
+            )}
+          </div>
         </div>
-      </div>
-    ))}
+      )
+    })}
   </div>
 )
 

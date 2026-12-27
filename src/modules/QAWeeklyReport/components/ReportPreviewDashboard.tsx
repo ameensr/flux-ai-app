@@ -506,37 +506,24 @@ import { ReleaseFeaturesModal } from './ReleaseFeaturesModal'
 import { CodeFixesModal } from './CodeFixesModal'
 import { TaskWiseStatusModal } from './TaskWiseStatusModal'
 import { resolveChartAnimation, GlowAreaGradient, StackedAreaGradient, BarFillGradient, axisPreset, PremiumTooltip, BAR_RADIUS, classicCardClass, ClassicCardHeader, ClassicTabularLegend, ClassicArcGauge, gridPreset, classicColor } from './report-preview/chartTheme'
+import { AnimatedFintechDonut, AnimatedFintechGroupedBar, AnimatedMiniSparkline } from './report-preview/AnimatedFintechCharts'
 
 // Report preview has its own isolated theme system — independent of the global dark/light toggle.
 type ReportThemeId = 'light' | 'dark'
 
 // No mock/dummy data — historical analytics use only the user's real saved reports
 
-// ── KPI Sparkline Helpers (Soft Modern Fintech blurred area curve) ───────────
+// ── KPI Sparkline Helpers (Animated Soft Modern Fintech spline + telemetry beacon) ───────────
 interface SparklineProps {
   data: number[]
   color: string
   className?: string
+  active?: boolean
+  theme?: 'light' | 'dark'
 }
-const MiniSparkline: React.FC<SparklineProps> = ({ data, color, className }) => {
-  const gradId = React.useId().replace(/:/g, '')
-  const chartData = data.map((v, i) => ({ val: v, name: i.toString() }))
-  return (
-    <div className={className || "w-20 h-10"}>
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={chartData} margin={{ top: 4, right: 2, left: 2, bottom: 2 }}>
-          <defs>
-            <linearGradient id={`spark-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.28} />
-              <stop offset="100%" stopColor={color} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <Area type="monotone" dataKey="val" stroke={color} strokeWidth={2} fill={`url(#spark-${gradId})`} dot={false} isAnimationActive={false} />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
-  )
-}
+const MiniSparkline: React.FC<SparklineProps> = ({ data, color, className, active, theme }) => (
+  <AnimatedMiniSparkline data={data} color={color} className={className} active={active} theme={theme} />
+)
 
 // ── Interactive Count Up Numbers ─────────────────────────────────────────────
 interface CountUpProps {
@@ -683,6 +670,11 @@ const ReportPreviewDashboardContent: React.FC = () => {
   // Fluid animations active on every loading and refresh (respecting user OS reduced motion preference)
   const chartAnimationEnabled = resolveChartAnimation()
   const [renderKey, setRenderKey] = useState(0)
+  const [prodIssuesHoveredSeries, setProdIssuesHoveredSeries] = useState<number | null>(null)
+  const [historyHoveredSeries, setHistoryHoveredSeries] = useState<Record<string, number | null>>({})
+  const setHistorySeriesHover = useCallback((chartKey: string, idx: number | null) => {
+    setHistoryHoveredSeries(prev => (prev[chartKey] === idx ? prev : { ...prev, [chartKey]: idx }))
+  }, [])
 
   useEffect(() => {
     // Increment render key on mount to guarantee fresh animated SVG draw-in on every load / refresh
@@ -2812,14 +2804,30 @@ Do not return markdown wraps, only raw JSON text.
               ))}
             </div>
 
-            {/* Overall Status Summary - Only show if Release Bug Status is NOT visible to avoid duplication */}
+            {/* Overall Status Summary - Soft Modern Fintech animated summary card */}
             {data.taskWiseStatus.overallStatus?.length > 0 && !(data.releaseBugStatus && vis.show_releaseBugStatus !== false) && (
-              <div className={`p-6 rounded-2xl border relative overflow-hidden backdrop-blur-2xl transition-all duration-300 ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 shadow-sm'}`}>
-                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
-                <div className="flex items-center gap-2 mb-4">
-                  <BarChart3 className="w-4 h-4 text-indigo-400" />
-                  <span className="text-xs font-black uppercase tracking-widest text-indigo-400">Overall Status Summary</span>
-                </div>
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-45px" }}
+                transition={{ duration: 0.45 }}
+                className={`p-6 ${classicCardClass(theme)}`}
+              >
+                <ClassicCardHeader
+                  eyebrow="Task-Wise Breakdown"
+                  title="Overall Status Summary"
+                  theme={theme}
+                  metric={data.taskWiseStatus.rawRowCount}
+                  metricBadge={
+                    <span
+                      className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
+                        theme === 'dark' ? 'bg-white/[0.07] text-[#A8A8A0]' : 'bg-[#F2F2F0] text-[#6E6E68]'
+                      }`}
+                    >
+                      Total Tracked
+                    </span>
+                  }
+                />
                 <RankedProgressList
                   theme={theme}
                   items={data.taskWiseStatus.overallStatus.map((row: any, idx: number) => ({
@@ -2829,7 +2837,7 @@ Do not return markdown wraps, only raw JSON text.
                     colorClass: bugStatusColorClass(row.status, idx)
                   }))}
                 />
-              </div>
+              </motion.div>
             )}
 
             {/* Parent-Wise Status Table - Clickable */}
@@ -3566,6 +3574,8 @@ Do not return markdown wraps, only raw JSON text.
                       { label: 'Features Tested', color: classicColor('violet', theme) },
                       { label: 'Code Fixes', color: classicColor('lavender', theme) },
                     ]}
+                    activeLegendIndex={historyHoveredSeries.kpi ?? null}
+                    onHoverLegendIndex={(idx) => setHistorySeriesHover('kpi', idx)}
                   />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
@@ -3574,9 +3584,46 @@ Do not return markdown wraps, only raw JSON text.
                         <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
                         <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Line type="monotone" dataKey="emails" name="Support Emails" stroke={classicColor('emerald', theme)} strokeWidth={2.5} dot={false} activeDot={{ r: 4.5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
-                        <Line type="monotone" dataKey="features" name="Features Tested" stroke={classicColor('violet', theme)} strokeWidth={2.5} dot={false} activeDot={{ r: 4.5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
-                        <Line type="monotone" dataKey="fixes" name="Code Fixes" stroke={classicColor('lavender', theme)} strokeWidth={2.5} strokeDasharray="4 4" dot={false} activeDot={{ r: 4.5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Line
+                          type="monotone"
+                          dataKey="emails"
+                          name="Support Emails"
+                          stroke={classicColor('emerald', theme)}
+                          strokeWidth={historyHoveredSeries.kpi === 0 ? 3.2 : 2.5}
+                          strokeOpacity={historyHoveredSeries.kpi != null && historyHoveredSeries.kpi !== 0 ? 0.25 : 1}
+                          dot={false}
+                          activeDot={{ r: 5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="features"
+                          name="Features Tested"
+                          stroke={classicColor('violet', theme)}
+                          strokeWidth={historyHoveredSeries.kpi === 1 ? 3.2 : 2.5}
+                          strokeOpacity={historyHoveredSeries.kpi != null && historyHoveredSeries.kpi !== 1 ? 0.25 : 1}
+                          dot={false}
+                          activeDot={{ r: 5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="fixes"
+                          name="Code Fixes"
+                          stroke={classicColor('lavender', theme)}
+                          strokeWidth={historyHoveredSeries.kpi === 2 ? 3.2 : 2.5}
+                          strokeOpacity={historyHoveredSeries.kpi != null && historyHoveredSeries.kpi !== 2 ? 0.25 : 1}
+                          strokeDasharray="4 4"
+                          dot={false}
+                          activeDot={{ r: 5, strokeWidth: 2, stroke: theme === 'dark' ? '#161716' : '#ffffff' }}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -3599,6 +3646,8 @@ Do not return markdown wraps, only raw JSON text.
                       { label: 'Fixes Validated', color: classicColor('violet', theme) },
                       { label: 'Escaped Defects', color: classicColor('lavender', theme) },
                     ]}
+                    activeLegendIndex={historyHoveredSeries.prodFlow ?? null}
+                    onHoverLegendIndex={(idx) => setHistorySeriesHover('prodFlow', idx)}
                   />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
@@ -3612,9 +3661,48 @@ Do not return markdown wraps, only raw JSON text.
                         <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
                         <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Area type="monotone" dataKey="productionIssuesProd" stackId="1" name="Total Production Issues" stroke={classicColor('emerald', theme)} fill="url(#prodTrendEscapedGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
-                        <Area type="monotone" dataKey="fixesForValidationProd" stackId="1" name="Fixes for Validation" stroke={classicColor('violet', theme)} fill="url(#prodTrendSupportGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
-                        <Area type="monotone" dataKey="escapedDefectsProd" stackId="1" name="Escaped Defects" stroke={classicColor('lavender', theme)} fill="url(#prodTrendChangeGrad)" strokeWidth={2} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Area
+                          type="monotone"
+                          dataKey="productionIssuesProd"
+                          stackId="1"
+                          name="Total Production Issues"
+                          stroke={classicColor('emerald', theme)}
+                          fill="url(#prodTrendEscapedGrad)"
+                          strokeWidth={historyHoveredSeries.prodFlow === 0 ? 2.8 : 2}
+                          fillOpacity={historyHoveredSeries.prodFlow != null && historyHoveredSeries.prodFlow !== 0 ? 0.22 : 1}
+                          strokeOpacity={historyHoveredSeries.prodFlow != null && historyHoveredSeries.prodFlow !== 0 ? 0.3 : 1}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="fixesForValidationProd"
+                          stackId="1"
+                          name="Fixes for Validation"
+                          stroke={classicColor('violet', theme)}
+                          fill="url(#prodTrendSupportGrad)"
+                          strokeWidth={historyHoveredSeries.prodFlow === 1 ? 2.8 : 2}
+                          fillOpacity={historyHoveredSeries.prodFlow != null && historyHoveredSeries.prodFlow !== 1 ? 0.22 : 1}
+                          strokeOpacity={historyHoveredSeries.prodFlow != null && historyHoveredSeries.prodFlow !== 1 ? 0.3 : 1}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="escapedDefectsProd"
+                          stackId="1"
+                          name="Escaped Defects"
+                          stroke={classicColor('lavender', theme)}
+                          fill="url(#prodTrendChangeGrad)"
+                          strokeWidth={historyHoveredSeries.prodFlow === 2 ? 2.8 : 2}
+                          fillOpacity={historyHoveredSeries.prodFlow != null && historyHoveredSeries.prodFlow !== 2 ? 0.22 : 1}
+                          strokeOpacity={historyHoveredSeries.prodFlow != null && historyHoveredSeries.prodFlow !== 2 ? 0.3 : 1}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -3668,6 +3756,8 @@ Do not return markdown wraps, only raw JSON text.
                       { label: 'Allocated Engineers', color: classicColor('lavender', theme) },
                       { label: 'QA Health Score %', color: theme === 'dark' ? '#DDF53A' : '#111111' },
                     ]}
+                    activeLegendIndex={historyHoveredSeries.health ?? null}
+                    onHoverLegendIndex={(idx) => setHistorySeriesHover('health', idx)}
                   />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
@@ -3679,8 +3769,30 @@ Do not return markdown wraps, only raw JSON text.
                         <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
                         <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Bar dataKey="teamSize" name="Allocated Engineers" fill="url(#fintechTeamSizeBarGrad)" radius={BAR_RADIUS} barSize={24} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
-                        <Line type="monotone" dataKey="healthScore" name="QA Health Score %" stroke={theme === 'dark' ? '#DDF53A' : '#111111'} strokeWidth={2.5} dot={{ r: 3.5, fill: '#DDF53A', stroke: '#111111', strokeWidth: 1.5 }} activeDot={{ r: 5, fill: '#DDF53A', strokeWidth: 2, stroke: '#111111' }} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Bar
+                          dataKey="teamSize"
+                          name="Allocated Engineers"
+                          fill="url(#fintechTeamSizeBarGrad)"
+                          fillOpacity={historyHoveredSeries.health === 1 ? 0.3 : 1}
+                          radius={BAR_RADIUS}
+                          barSize={24}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="healthScore"
+                          name="QA Health Score %"
+                          stroke={theme === 'dark' ? '#DDF53A' : '#111111'}
+                          strokeWidth={historyHoveredSeries.health === 1 ? 3.2 : 2.5}
+                          strokeOpacity={historyHoveredSeries.health === 0 ? 0.28 : 1}
+                          dot={{ r: 3.5, fill: '#DDF53A', stroke: '#111111', strokeWidth: 1.5 }}
+                          activeDot={{ r: 5.5, fill: '#DDF53A', strokeWidth: 2, stroke: '#111111' }}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
                       </ComposedChart>
                     </ResponsiveContainer>
                   </div>
@@ -3703,6 +3815,8 @@ Do not return markdown wraps, only raw JSON text.
                       { label: 'Failed', color: classicColor('rose', theme) },
                       { label: 'Blocked', color: classicColor('amber', theme) },
                     ]}
+                    activeLegendIndex={historyHoveredSeries.delivery ?? null}
+                    onHoverLegendIndex={(idx) => setHistorySeriesHover('delivery', idx)}
                   />
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
@@ -3716,9 +3830,40 @@ Do not return markdown wraps, only raw JSON text.
                         <XAxis dataKey="name" {...axisPreset(undefined, theme)} />
                         <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
                         <Tooltip content={<PremiumTooltip theme={theme} />} />
-                        <Bar dataKey="passFeatures" name="Passed" stackId="a" fill="url(#fintechFeaturePassGrad)" barSize={26} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
-                        <Bar dataKey="failFeatures" name="Failed" stackId="a" fill="url(#fintechFeatureFailGrad)" barSize={26} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
-                        <Bar dataKey="blockedFeatures" name="Blocked" stackId="a" fill="url(#fintechFeatureBlockedGrad)" radius={BAR_RADIUS} barSize={26} isAnimationActive={chartAnimationEnabled} animationDuration={1000} animationEasing="ease-out" />
+                        <Bar
+                          dataKey="passFeatures"
+                          name="Passed"
+                          stackId="a"
+                          fill="url(#fintechFeaturePassGrad)"
+                          fillOpacity={historyHoveredSeries.delivery != null && historyHoveredSeries.delivery !== 0 ? 0.28 : 1}
+                          barSize={26}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                        <Bar
+                          dataKey="failFeatures"
+                          name="Failed"
+                          stackId="a"
+                          fill="url(#fintechFeatureFailGrad)"
+                          fillOpacity={historyHoveredSeries.delivery != null && historyHoveredSeries.delivery !== 1 ? 0.28 : 1}
+                          barSize={26}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
+                        <Bar
+                          dataKey="blockedFeatures"
+                          name="Blocked"
+                          stackId="a"
+                          fill="url(#fintechFeatureBlockedGrad)"
+                          fillOpacity={historyHoveredSeries.delivery != null && historyHoveredSeries.delivery !== 2 ? 0.28 : 1}
+                          radius={BAR_RADIUS}
+                          barSize={26}
+                          isAnimationActive={chartAnimationEnabled}
+                          animationDuration={1000}
+                          animationEasing="ease-out"
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -3748,7 +3893,7 @@ Do not return markdown wraps, only raw JSON text.
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-            {/* 1. Work Distribution (Soft Olive & Terracotta Doughnut) */}
+            {/* 1. Work Distribution (Animated Soft Olive & Terracotta Doughnut) */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -3762,7 +3907,7 @@ Do not return markdown wraps, only raw JSON text.
                 title="Work Distribution"
                 theme={theme}
                 right={
-                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 transition-opacity ${
+                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 group-hover:scale-105 transition-all duration-200 ${
                     theme === 'dark' ? 'bg-white/[0.08] text-[#D4D4CE]' : 'bg-[#F2F2F0] text-[#3A3A36]'
                   }`}>
                     Expand
@@ -3770,55 +3915,19 @@ Do not return markdown wraps, only raw JSON text.
                 }
               />
 
-              <div className="relative h-52 flex justify-center items-center">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart key={`pie-work-${renderKey}`}>
-                    <Pie
-                      data={workDistributionData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={56}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      cornerRadius={8}
-                      stroke="none"
-                      dataKey="value"
-                      isAnimationActive={chartAnimationEnabled}
-                      animationBegin={80}
-                      animationDuration={1000}
-                      animationEasing="ease-out"
-                    >
-                      {workDistributionData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.hex} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<PremiumTooltip theme={theme} />} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className={`text-3xl font-bold tabular-nums tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
-                    <CountUpNumber end={totalWorkUnits} />
-                  </span>
-                  <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
-                    Total Tasks
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-3">
-                <ClassicTabularLegend
-                  theme={theme}
-                  items={workDistributionData.map(item => ({
-                    label: item.name,
-                    value: item.value,
-                    percent: totalWorkUnits > 0 ? (item.value / totalWorkUnits) * 100 : 0,
-                    color: item.hex,
-                  }))}
-                />
-              </div>
+              <AnimatedFintechDonut
+                data={workDistributionData}
+                total={totalWorkUnits}
+                centerSublabel="Total Tasks"
+                theme={theme}
+                renderKey={renderKey}
+                animate={chartAnimationEnabled}
+                idPrefix="work"
+                renderTotal={(v) => <CountUpNumber end={v} />}
+              />
             </motion.div>
 
-            {/* 2. Production Issues Comparison (Soft Rounded Grouped Bars with Lime Highlight) */}
+            {/* 2. Production Issues Comparison (Animated Rounded Grouped Bars with Lime Highlight) */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -3835,47 +3944,26 @@ Do not return markdown wraps, only raw JSON text.
                   { label: 'Last Week', color: '#DDF53A' },
                   { label: 'MTD', color: classicColor('emerald', theme) },
                 ]}
+                activeLegendIndex={prodIssuesHoveredSeries}
+                onHoverLegendIndex={setProdIssuesHoveredSeries}
                 right={
-                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 transition-opacity ${
+                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 group-hover:scale-105 transition-all duration-200 ${
                     theme === 'dark' ? 'bg-white/[0.08] text-[#D4D4CE]' : 'bg-[#F2F2F0] text-[#3A3A36]'
                   }`}>
                     Expand
                   </span>
                 }
               />
-              <div className="h-64 mt-1">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart key={`bar-prod-${renderKey}`} data={prodIssuesData} margin={{ top: 10, right: 8, left: -18, bottom: 16 }} barGap={6}>
-                    <defs>
-                      <BarFillGradient id="fintechProdLastWeekGrad" color="#DDF53A" theme={theme} />
-                      <BarFillGradient id="fintechProdMtdGrad" color={classicColor('emerald', theme)} theme={theme} />
-                    </defs>
-                    <CartesianGrid {...gridPreset(theme)} />
-                    <XAxis
-                      dataKey="category"
-                      {...axisPreset({
-                        interval: 0,
-                        fontSize: 10,
-                        tickFormatter: (val: string) =>
-                          val === 'Total Production Issues'
-                            ? 'Prod Issues'
-                            : val === 'Fixes for Validation'
-                              ? 'Fixes Valid.'
-                              : val === 'Escaped Defects'
-                                ? 'Escaped'
-                                : val,
-                      }, theme)}
-                    />
-                    <YAxis {...axisPreset(undefined, theme)} allowDecimals={false} />
-                    <Tooltip content={<PremiumTooltip theme={theme} />} cursor={{ fill: theme === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(17,17,17,0.03)' }} />
-                    <Bar dataKey="lastWeek" name="Last Week" fill="url(#fintechProdLastWeekGrad)" stroke={theme === 'light' ? 'rgba(17,17,17,0.12)' : 'none'} strokeWidth={1} radius={BAR_RADIUS} barSize={22} isAnimationActive={chartAnimationEnabled} animationBegin={80} animationDuration={1000} animationEasing="ease-out" />
-                    <Bar dataKey="mtd" name="MTD" fill="url(#fintechProdMtdGrad)" radius={BAR_RADIUS} barSize={22} isAnimationActive={chartAnimationEnabled} animationBegin={80} animationDuration={1000} animationEasing="ease-out" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <AnimatedFintechGroupedBar
+                data={prodIssuesData}
+                theme={theme}
+                renderKey={renderKey}
+                animate={chartAnimationEnabled}
+                activeSeriesIndex={prodIssuesHoveredSeries}
+              />
             </motion.div>
 
-            {/* 3. Defect Status (Coordinated Olive/Terracotta/Pink Doughnut) */}
+            {/* 3. Defect Status (Animated Olive/Terracotta/Pink Doughnut) */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -3889,59 +3977,24 @@ Do not return markdown wraps, only raw JSON text.
                 title="Defect Status Breakdown"
                 theme={theme}
                 right={
-                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 transition-opacity ${
+                  <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full opacity-75 group-hover:opacity-100 group-hover:scale-105 transition-all duration-200 ${
                     theme === 'dark' ? 'bg-white/[0.08] text-[#D4D4CE]' : 'bg-[#F2F2F0] text-[#3A3A36]'
                   }`}>
                     Expand
                   </span>
                 }
               />
-              <div className="relative h-52 flex justify-center items-center">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart key={`pie-defect-${renderKey}`}>
-                    <Pie
-                      data={defectStatusData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={56}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      cornerRadius={8}
-                      stroke="none"
-                      dataKey="value"
-                      isAnimationActive={chartAnimationEnabled}
-                      animationBegin={80}
-                      animationDuration={1000}
-                      animationEasing="ease-out"
-                    >
-                      {defectStatusData.map((entry: { name: string; value: number; hex: string }, index: number) => (
-                        <Cell key={`cell-${index}`} fill={entry.hex} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<PremiumTooltip theme={theme} />} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className={`text-3xl font-bold tabular-nums tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
-                    <CountUpNumber end={totalDefects} />
-                  </span>
-                  <span className={`text-[11px] font-medium ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
-                    Defects
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-3">
-                <ClassicTabularLegend
-                  theme={theme}
-                  items={defectStatusData.slice(0, 5).map((item: { name: string; value: number; hex: string }) => ({
-                    label: item.name,
-                    value: item.value,
-                    percent: totalDefects > 0 ? (item.value / totalDefects) * 100 : 0,
-                    color: item.hex,
-                  }))}
-                />
-              </div>
+              <AnimatedFintechDonut
+                data={defectStatusData}
+                total={totalDefects}
+                centerSublabel="Defects"
+                theme={theme}
+                renderKey={renderKey}
+                animate={chartAnimationEnabled}
+                idPrefix="defect"
+                maxLegendItems={5}
+                renderTotal={(v) => <CountUpNumber end={v} />}
+              />
             </motion.div>
 
           </div>

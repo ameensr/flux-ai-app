@@ -365,8 +365,8 @@ export const ImportFromQAOHModal: React.FC<ImportFromQAOHModalProps> = ({
                   <button
                     onClick={handleConfirm}
                     disabled={selected.size === 0 || confirming || dateRangeInvalid}
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50"
-                    style={{ background: 'var(--accent)', color: '#000' }}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer hover:opacity-90 transition-all disabled:opacity-50"
+                    style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
                   >
                     {confirming ? 'Importing…' : `Import ${selected.size > 0 ? selected.size : ''} Record${selected.size !== 1 ? 's' : ''}`}
                   </button>

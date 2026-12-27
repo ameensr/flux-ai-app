@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import ReactDOM from 'react-dom'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useQAReportStore } from '../store'
 import { usePermissions } from '@/hooks/usePermissions'
 import { useTheme } from '@/context/ThemeContext'
-import { Trash2, ExternalLink, Search, Copy, Pencil } from 'lucide-react'
+import { Trash2, ExternalLink, Search, Copy, Pencil, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { toast } from '@/hooks/use-toast'
 import { createFormSnapshot, getReportDisplayName, isPassStatus } from '../types'
@@ -325,104 +326,204 @@ export const ReportHistory: React.FC<{ onReportLoaded?: (snapshot: string) => vo
   }
 
   return (
-    <GlassCard hoverEffect={false} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <span className="label-xs">Report History ({savedReports.length})</span>
+    <section
+      aria-label="Report History"
+      className="relative overflow-hidden rounded-[26px] border border-[#E5EAF0] dark:border-white/[0.08] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/85 dark:from-[#1D3152]/95 dark:via-[#111E34]/95 dark:to-[#0A1120]/98 px-5 py-5 shadow-[0_14px_34px_-16px_rgba(20,43,74,0.12)] dark:shadow-[0_18px_36px_-16px_rgba(0,0,0,0.65)] flex flex-col gap-4"
+    >
+      {/* Subtle corner glow orb */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-12 -right-10 h-32 w-32 rounded-full bg-[#7898BA]/[0.12] blur-2xl dark:bg-[#6E9AD0]/[0.24]"
+      />
+
+      {/* Minimal Editorial Header */}
+      <div className="relative flex items-end justify-between gap-3 pb-3.5 border-b border-[#E5EAF0]/90 dark:border-white/[0.07]">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#7B8492] dark:text-slate-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#7898BA]" />
+            Saved Snapshots · Archive
+          </span>
+          <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white">
+            Report History
+          </h3>
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          {/* Project dropdown */}
-          <div className="flex flex-col gap-1 text-left">
-            <label className="text-[10px] text-text-muted font-bold uppercase">Project</label>
-            <select
-              value={searchProject}
-              onChange={e => {
-                const val = e.target.value
-                setSearchProject(val)
-                fetchReports(val || undefined)
-              }}
-              className="bg-hover border border-border rounded-xl px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-accent/40 w-full"
-            >
-              <option value="" className="bg-surface text-text-primary">Select Project</option>
-              {projects.map(p => (
-                <option key={p.id} value={p.id} className="bg-surface text-text-primary">{p.projectName}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Search box + button */}
-          <div className="flex flex-col gap-1 text-left">
-            <label className="text-[10px] text-text-muted font-bold uppercase">Search</label>
-            <div className="flex items-center gap-1.5 w-full">
-              <div className="flex items-center gap-1.5 px-3 py-2 bg-hover rounded-xl border border-border flex-1 focus-within:border-accent/40">
-                <Search className="w-3.5 h-3.5 text-text-muted" />
-                <input
-                  className="bg-transparent text-xs text-text-primary focus:outline-none w-full placeholder:text-text-muted"
-                  placeholder="Search by name, project, week..."
-                  value={localSearchText}
-                  onChange={e => setLocalSearchText(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') {
-                      setHistorySearch(localSearchText)
-                    }
-                  }}
-                />
-              </div>
-              <button
-                onClick={() => setHistorySearch(localSearchText)}
-                className="px-3.5 py-2 rounded-xl bg-accent-gold text-black text-xs font-bold hover:opacity-90 transition-all shrink-0"
-              >
-                Search
-              </button>
-            </div>
-          </div>
+        <div className="text-right leading-none shrink-0">
+          <span className="block text-[24px] font-light tracking-[-0.03em] tabular-nums text-[#142B4A] dark:text-white">
+            {savedReports.length}
+          </span>
+          <span className="mt-1 block text-[9.5px] font-medium uppercase tracking-[0.12em] text-[#94A3B8] dark:text-slate-500">
+            Saved
+          </span>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        {visible.length === 0 && <p className="text-xs text-text-muted">No results.</p>}
+      {/* Filters */}
+      <div className="relative flex flex-col gap-2">
+        <div className="flex flex-col gap-1 text-left">
+          <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7B8492] dark:text-slate-400">
+            Project
+          </label>
+          <select
+            value={searchProject}
+            onChange={e => {
+              const val = e.target.value
+              setSearchProject(val)
+              fetchReports(val || undefined)
+            }}
+            className="w-full rounded-2xl border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-[#0B111E]/60 px-3.5 py-2 text-[12px] font-medium text-[#111827] dark:text-slate-100 focus:border-[#7898BA] focus:outline-none transition-colors"
+          >
+            <option value="" className="bg-white dark:bg-[#0F172A] text-[#111827] dark:text-slate-100">All Projects</option>
+            {projects.map(p => (
+              <option key={p.id} value={p.id} className="bg-white dark:bg-[#0F172A] text-[#111827] dark:text-slate-100">
+                {p.projectName}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1.5 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-[#0B111E]/60 pl-3.5 pr-1.5 py-1 focus-within:border-[#7898BA] transition-colors">
+          <Search className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+          <input
+            className="bg-transparent text-[12px] text-[#111827] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 focus:outline-none w-full"
+            placeholder="Search name, project, week…"
+            value={localSearchText}
+            onChange={e => setLocalSearchText(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                setHistorySearch(localSearchText)
+              }
+            }}
+          />
+          {localSearchText && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocalSearchText('')
+                setHistorySearch('')
+              }}
+              aria-label="Clear report search"
+              className="p-1 rounded-full text-[#94A3B8] hover:text-[#142B4A] dark:hover:text-white cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setHistorySearch(localSearchText)}
+            className="px-3 py-1 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-white dark:text-[#0B111E] text-[11px] font-semibold hover:opacity-90 transition-opacity shrink-0 cursor-pointer"
+          >
+            Search
+          </button>
+        </div>
+      </div>
+
+      {/* Hairline-Divided Saved Reports List */}
+      <div className="relative rounded-2xl border border-[#E5EAF0]/90 dark:border-white/[0.07] bg-white/75 dark:bg-[#0B111E]/45 divide-y divide-[#EEF2F6] dark:divide-white/[0.05] overflow-hidden">
+        {visible.length === 0 && (
+          <p className="py-7 text-center text-xs text-[#94A3B8] dark:text-slate-500">
+            No saved reports match your filter.
+          </p>
+        )}
         {visible.map(r => {
           const displayName = getReportDisplayName(r)
           const isDraft = r.status === 'Draft'
           return (
-            <div key={r.id} className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-hover/20 border border-border hover:border-accent/20 transition-all group">
-              <div className="min-w-0">
+            <div
+              key={r.id}
+              className="group flex items-center justify-between gap-2.5 px-3.5 py-3 hover:bg-[#F8FAFC] dark:hover:bg-white/[0.03] transition-colors"
+            >
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 min-w-0">
-                  <p className="text-sm font-bold text-text-primary truncate" title={displayName}>{displayName}</p>
+                  <button
+                    type="button"
+                    onClick={() => open(r)}
+                    className="text-[13px] font-semibold text-[#111827] dark:text-white truncate text-left hover:text-[#142B4A] dark:hover:text-[#9EB8D4] transition-colors cursor-pointer"
+                    title={displayName}
+                  >
+                    {displayName}
+                  </button>
                   <span
                     className={cn(
-                      'shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider',
+                      'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-semibold uppercase tracking-wider border',
                       isDraft
-                        ? 'bg-amber-500/15 text-amber-500'
-                        : 'bg-green-500/15 text-green-500',
+                        ? 'border-amber-200/80 bg-amber-50/80 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300'
+                        : 'border-emerald-200/80 bg-emerald-50/80 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300',
                     )}
                   >
+                    <span
+                      className={cn(
+                        'h-1.5 w-1.5 rounded-full',
+                        isDraft ? 'bg-amber-500' : 'bg-emerald-500',
+                      )}
+                    />
                     {r.status}
                   </span>
                 </div>
-                <p className="text-[11px] text-text-muted truncate">
+                <p className="mt-0.5 text-[11px] text-[#7B8492] dark:text-slate-400 truncate">
                   {r.project}
                   {r.week && r.name ? ` · ${r.week}` : ''}
                   {' · '}
                   {new Date(r.generatedDate).toLocaleDateString()} at {new Date(r.generatedDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
-              <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => open(r)} className="p-1.5 rounded-lg hover:bg-hover text-text-muted hover:text-accent-gold transition-all" title="Open"><ExternalLink className="w-3.5 h-3.5" /></button>
-                <button onClick={() => setRenaming(r)} className="p-1.5 rounded-lg hover:bg-hover text-text-muted hover:text-text-primary transition-all" title="Edit name & status"><Pencil className="w-3.5 h-3.5" /></button>
-                <button onClick={() => duplicate(r)} className="p-1.5 rounded-lg hover:bg-hover text-text-muted hover:text-text-primary transition-all" title="Duplicate"><Copy className="w-3.5 h-3.5" /></button>
-                {canDelete && <button onClick={() => setConfirmDelete(r)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-text-muted hover:text-red-400 transition-all" title="Delete"><Trash2 className="w-3.5 h-3.5" /></button>}
+
+              <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  onClick={() => open(r)}
+                  className="p-1.5 rounded-full hover:bg-[#EEF2F6] dark:hover:bg-white/10 text-[#64748B] hover:text-[#142B4A] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+                  title="Open report"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRenaming(r)}
+                  className="p-1.5 rounded-full hover:bg-[#EEF2F6] dark:hover:bg-white/10 text-[#64748B] hover:text-[#142B4A] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+                  title="Edit name & status"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => duplicate(r)}
+                  className="p-1.5 rounded-full hover:bg-[#EEF2F6] dark:hover:bg-white/10 text-[#64748B] hover:text-[#142B4A] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+                  title="Duplicate report"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(r)}
+                    className="p-1.5 rounded-full hover:bg-rose-500/10 text-[#64748B] hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                    title="Delete report"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           )
         })}
       </div>
 
+      {/* Minimal Pill Pagination */}
       {pages > 1 && (
-        <div className="flex items-center justify-center gap-2">
+        <div className="relative flex items-center justify-center gap-1.5">
           {Array.from({ length: pages }, (_, i) => (
-            <button key={i} onClick={() => setPage(i + 1)} className={cn('w-7 h-7 rounded-lg text-xs font-bold transition-all', page === i + 1 ? 'bg-accent-gold text-background' : 'bg-hover text-text-muted hover:text-text-primary')}>
+            <button
+              key={i}
+              type="button"
+              onClick={() => setPage(i + 1)}
+              className={cn(
+                'w-7 h-7 rounded-full text-[11px] font-semibold tabular-nums transition-all cursor-pointer',
+                page === i + 1
+                  ? 'bg-[#142B4A] dark:bg-[#7898BA] text-white dark:text-[#0B111E] shadow-xs'
+                  : 'border border-[#E5EAF0] dark:border-white/10 bg-white/80 dark:bg-white/[0.04] text-[#64748B] dark:text-slate-400 hover:border-[#7898BA] hover:text-[#142B4A] dark:hover:text-white'
+              )}
+            >
               {i + 1}
             </button>
           ))}
@@ -444,41 +545,71 @@ export const ReportHistory: React.FC<{ onReportLoaded?: (snapshot: string) => vo
         onConfirm={handleRenameConfirm}
       />
 
-      {/* Delete confirmation dialog */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setConfirmDelete(null)}>
+      {/* Delete confirmation dialog rendered in portal so sticky wrapper never clips */}
+      {confirmDelete && ReactDOM.createPortal(
+        <div
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-report-confirm-title"
+          onClick={() => setConfirmDelete(null)}
+        >
           <div
-            className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-xl"
+            className="relative w-full max-w-[380px] overflow-hidden rounded-[22px] border border-[#E5EAF0] dark:border-white/[0.1] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/90 dark:from-[#1D3152]/95 dark:via-[#111E34]/95 dark:to-[#0A1120]/98 shadow-[0_22px_50px_-14px_rgba(20,43,74,0.28)] dark:shadow-[0_26px_60px_-14px_rgba(0,0,0,0.75)]"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3 mb-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/15">
-                <Trash2 className="h-4 w-4 text-red-400" />
+            <div className="relative px-5 pt-4 pb-4 flex items-start gap-3">
+              <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 border border-rose-200/80 dark:border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                <Trash2 className="w-4 h-4" />
               </div>
-              <h3 className="text-sm font-semibold text-text-primary">Delete Report</h3>
-            </div>
-            <p className="text-xs text-text-muted leading-relaxed mb-5">
-              Are you sure you want to delete{' '}
-              <span className="font-semibold text-text-primary">“{getReportDisplayName(confirmDelete)}”</span>?
-              This action cannot be undone.
-            </p>
-            <div className="flex items-center justify-end gap-2">
+
+              <div className="min-w-0 flex-1 pr-6">
+                <span className="block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#7B8492] dark:text-slate-400">
+                  Archive Action
+                </span>
+                <h3
+                  id="delete-report-confirm-title"
+                  className="mt-0.5 text-[14.5px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white leading-snug"
+                >
+                  Delete Report
+                </h3>
+                <p className="mt-1.5 text-[12px] leading-relaxed text-[#64748B] dark:text-slate-400">
+                  Remove{' '}
+                  <span className="font-semibold text-[#111827] dark:text-white">&ldquo;{getReportDisplayName(confirmDelete)}&rdquo;</span>{' '}
+                  from Report History? This cannot be undone.
+                </p>
+              </div>
+
               <button
+                type="button"
                 onClick={() => setConfirmDelete(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold border border-border bg-hover text-text-primary hover:bg-hover/80 transition-all"
+                aria-label="Close"
+                className="absolute top-3.5 right-3.5 flex h-7 w-7 items-center justify-center rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-white/[0.05] text-[#64748B] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#111827] dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="relative flex items-center justify-end gap-2 px-5 py-3 border-t border-[#E5EAF0]/90 dark:border-white/[0.07] bg-white/75 dark:bg-white/[0.02]">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                className="h-8 px-4 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-[#F4F7FA] dark:bg-white/[0.05] text-[11.5px] font-medium text-[#475569] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#111827] dark:hover:text-white transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={() => handleDelete(confirmDelete)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-red-500 text-white hover:bg-red-600 transition-all"
+                className="h-8 px-4 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-[11.5px] font-semibold transition-colors shadow-xs cursor-pointer"
               >
                 Delete
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
-    </GlassCard>
+    </section>
   )
 }

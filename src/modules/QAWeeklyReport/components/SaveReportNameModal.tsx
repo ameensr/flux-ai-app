@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { FileText, X, AlertTriangle, RefreshCw, Plus } from 'lucide-react'
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
+import { cn } from '@/lib/utils'
 
 export type ReportSaveStatus = 'Draft' | 'Final'
 export type ReportSaveMode = 'create' | 'update'
@@ -104,7 +105,7 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
     }),
   )
   const duplicateWarning = isDuplicate
-    ? `A report named “${trimmed}” already exists for this project. You can still save — consider a more specific name.`
+    ? `“${trimmed}” already exists for this project. Consider a more specific name.`
     : null
 
   const suggestions = useMemo(() => {
@@ -135,8 +136,8 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
   const resolvedDescription =
     description ||
     (isRename
-      ? 'Update the name or change Draft / Final status in Report History.'
-      : 'Confirm the name and whether this week is still open (Draft) or ready to share (Final).')
+      ? 'Update the name or Draft / Final status.'
+      : 'Confirm name and Draft / Final status.')
 
   const submit = () => {
     if (!canSave) return
@@ -164,35 +165,35 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: 0.14 }}
             className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm"
             onClick={onCancel}
           />
           <div className="fixed inset-0 z-[91] flex items-center justify-center p-4 pointer-events-none">
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              initial={{ opacity: 0, scale: 0.96, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: 0.18 }}
-              className="w-full max-w-md rounded-2xl shadow-2xl pointer-events-auto"
-              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: 0.16 }}
+              className="relative w-full max-w-[396px] overflow-hidden rounded-[22px] border border-[#E5EAF0] dark:border-white/[0.1] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/90 dark:from-[#1D3152]/95 dark:via-[#111E34]/95 dark:to-[#0A1120]/98 shadow-[0_22px_50px_-14px_rgba(20,43,74,0.26)] dark:shadow-[0_26px_60px_-14px_rgba(0,0,0,0.75)] pointer-events-auto"
               role="dialog"
               aria-modal="true"
               aria-labelledby="save-report-name-title"
             >
-              <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ background: 'var(--hover)', border: '1px solid var(--border)' }}
-                  >
-                    <FileText className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+              {/* Compact Header */}
+              <div className="relative flex items-center justify-between gap-2.5 px-4 pt-3.5 pb-3 border-b border-[#E5EAF0]/90 dark:border-white/[0.07]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border border-[#E5EAF0] dark:border-white/10 bg-[#142B4A]/[0.06] dark:bg-[#7898BA]/15 text-[#142B4A] dark:text-[#9EB8D4]">
+                    <FileText className="w-3.5 h-3.5" />
                   </div>
                   <div className="min-w-0">
-                    <h2 id="save-report-name-title" className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                    <h2
+                      id="save-report-name-title"
+                      className="text-[14px] font-semibold tracking-[-0.015em] text-[#111827] dark:text-white truncate"
+                    >
                       {resolvedTitle}
                     </h2>
-                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
                       {resolvedDescription}
                     </p>
                   </div>
@@ -200,67 +201,67 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="p-2 rounded-xl transition-all"
-                  style={{ background: 'var(--hover)', color: 'var(--text-muted)' }}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#E5EAF0] dark:border-white/10 bg-white/85 dark:bg-white/[0.05] text-[#64748B] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#111827] dark:hover:text-white transition-colors cursor-pointer"
                   aria-label="Cancel"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="px-5 pb-4 flex flex-col gap-4">
-                {/* Update existing vs Save as new */}
+              <div className="relative px-4 py-3.5 flex flex-col gap-3">
+                {/* Compact Match + Segmented Mode */}
                 {!isRename && matchingExisting && (
-                  <div className="flex flex-col gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                      Same project & week found
-                    </p>
-                    <div
-                      className="rounded-xl px-3 py-2 text-[11px]"
-                      style={{ background: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
-                    >
-                      <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5EAF0] dark:border-white/[0.08] bg-white/80 dark:bg-white/[0.03] px-3 py-1.5 text-[11px]">
+                      <span className="font-medium text-[#111827] dark:text-white truncate">
                         {matchingExisting.name}
                       </span>
-                      <span className="mx-1.5 opacity-50">·</span>
-                      {matchingExisting.status}
-                      <span className="mx-1.5 opacity-50">·</span>
-                      saved {fmtDate(matchingExisting.generatedDate)}
+                      <span className="shrink-0 text-[10px] text-[#7B8492] dark:text-slate-400 tabular-nums">
+                        {matchingExisting.status} · {fmtDate(matchingExisting.generatedDate)}
+                      </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+
+                    <div className="grid grid-cols-2 gap-1 p-0.5 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-[#F4F7FA] dark:bg-white/[0.04]">
                       <button
                         type="button"
                         onClick={() => setSaveMode('update')}
-                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all"
-                        style={{
-                          background: saveMode === 'update' ? 'var(--accent)' : 'var(--hover)',
-                          border: `1px solid ${saveMode === 'update' ? 'var(--accent)' : 'var(--border)'}`,
-                          color: saveMode === 'update' ? '#000' : 'var(--text-secondary)',
-                        }}
+                        className={cn(
+                          'flex items-center justify-center gap-1.5 h-7 rounded-full text-[11px] font-semibold transition-all cursor-pointer',
+                          saveMode === 'update'
+                            ? 'bg-[#142B4A] dark:bg-[#7898BA] text-white dark:text-[#0B111E] shadow-xs'
+                            : 'text-[#64748B] dark:text-slate-400 hover:text-[#111827] dark:hover:text-white',
+                        )}
                       >
-                        <RefreshCw className="w-3.5 h-3.5" /> Update existing
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Update existing</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setSaveMode('create')}
-                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all"
-                        style={{
-                          background: saveMode === 'create' ? 'var(--accent)' : 'var(--hover)',
-                          border: `1px solid ${saveMode === 'create' ? 'var(--accent)' : 'var(--border)'}`,
-                          color: saveMode === 'create' ? '#000' : 'var(--text-secondary)',
-                        }}
+                        className={cn(
+                          'flex items-center justify-center gap-1.5 h-7 rounded-full text-[11px] font-semibold transition-all cursor-pointer',
+                          saveMode === 'create'
+                            ? 'bg-[#142B4A] dark:bg-[#7898BA] text-white dark:text-[#0B111E] shadow-xs'
+                            : 'text-[#64748B] dark:text-slate-400 hover:text-[#111827] dark:hover:text-white',
+                        )}
                       >
-                        <Plus className="w-3.5 h-3.5" /> Save as new
+                        <Plus className="w-3 h-3" />
+                        <span>Save as new</span>
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* Name + autocomplete */}
+                {/* Compact Name Input */}
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                    Report name
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7B8492] dark:text-slate-400">
+                      Report Name
+                    </label>
+                    <span className="text-[10px] tabular-nums text-[#94A3B8] dark:text-slate-500">
+                      {trimmed.length}/120
+                    </span>
+                  </div>
                   <div className="relative">
                     <input
                       ref={inputRef}
@@ -271,7 +272,6 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
                       }}
                       onFocus={() => setShowSuggestions(true)}
                       onBlur={() => {
-                        // Delay so suggestion click can register
                         window.setTimeout(() => setShowSuggestions(false), 150)
                       }}
                       onKeyDown={e => {
@@ -291,12 +291,7 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
                       maxLength={120}
                       placeholder="e.g. Weekly QA Status Report"
                       autoComplete="off"
-                      className="w-full px-3 py-2.5 rounded-xl text-sm focus:outline-none"
-                      style={{
-                        background: 'var(--hover)',
-                        border: '1px solid var(--border)',
-                        color: 'var(--text-primary)',
-                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E5EAF0] dark:border-white/10 bg-white dark:bg-[#0B111E]/60 text-[12.5px] font-medium text-[#111827] dark:text-slate-100 placeholder:text-[#94A3B8] dark:placeholder:text-slate-500 focus:border-[#7898BA] focus:ring-2 focus:ring-[#7898BA]/15 focus:outline-none transition-all"
                     />
                     <AnimatePresence>
                       {showSuggestions && suggestions.length > 0 && (
@@ -305,32 +300,21 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: 0.12 }}
-                          className="absolute left-0 right-0 top-full z-10 mt-1 rounded-xl overflow-hidden shadow-xl max-h-40 overflow-y-auto"
-                          style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+                          className="absolute left-0 right-0 top-full z-10 mt-1 rounded-xl border border-[#E5EAF0] dark:border-white/10 bg-white dark:bg-[#111827] overflow-hidden shadow-xl max-h-36 overflow-y-auto"
                         >
-                          <li
-                            className="px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider sticky top-0"
-                            style={{ background: 'var(--surface-secondary)', color: 'var(--text-muted)' }}
-                          >
-                            Recent names for this project
+                          <li className="px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] sticky top-0 bg-[#F6F8FB] dark:bg-white/[0.04] text-[#7B8492] dark:text-slate-400 border-b border-[#EEF2F6] dark:border-white/[0.06]">
+                            Recent names
                           </li>
                           {suggestions.map(s => (
                             <li key={s}>
                               <button
                                 type="button"
-                                className="w-full text-left px-3 py-2 text-xs transition-colors"
-                                style={{ color: 'var(--text-primary)' }}
+                                className="w-full text-left px-3 py-1.5 text-xs text-[#111827] dark:text-slate-200 hover:bg-[#F4F7FA] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
                                 onMouseDown={e => e.preventDefault()}
                                 onClick={() => {
                                   setName(s)
                                   setShowSuggestions(false)
                                   inputRef.current?.focus()
-                                }}
-                                onMouseEnter={e => {
-                                  ;(e.currentTarget as HTMLButtonElement).style.background = 'var(--hover)'
-                                }}
-                                onMouseLeave={e => {
-                                  ;(e.currentTarget as HTMLButtonElement).style.background = 'transparent'
                                 }}
                               >
                                 {s}
@@ -341,71 +325,57 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
                       )}
                     </AnimatePresence>
                   </div>
-                  <div className="flex items-center justify-between mt-1.5">
-                    <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      Shown in Report History
-                    </p>
-                    <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      {trimmed.length}/120
-                    </p>
-                  </div>
                 </div>
 
                 {duplicateWarning && (
-                  <div
-                    className="flex items-start gap-2 px-3 py-2 rounded-xl text-[11px]"
-                    style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.25)', color: '#d97706' }}
-                  >
+                  <div className="flex items-start gap-2 px-3 py-2 rounded-xl border border-amber-200/80 dark:border-amber-500/20 bg-amber-50/70 dark:bg-amber-500/10 text-[10.5px] text-amber-700 dark:text-amber-300">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>{duplicateWarning}</span>
                   </div>
                 )}
 
-                {/* Draft / Final — available on save and when editing from Report History */}
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                {/* Compact Inline Status Row */}
+                <div className="flex items-center justify-between gap-3 pt-0.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#7B8492] dark:text-slate-400">
                     Status
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  </span>
+                  <div className="inline-flex items-center gap-1 p-0.5 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-[#F4F7FA] dark:bg-white/[0.04]">
                     <button
                       type="button"
                       onClick={() => setStatus('Draft')}
-                      className="px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left"
-                      style={{
-                        background: status === 'Draft' ? 'rgba(245, 158, 11, 0.15)' : 'var(--hover)',
-                        border: `1px solid ${status === 'Draft' ? 'rgba(245, 158, 11, 0.45)' : 'var(--border)'}`,
-                        color: status === 'Draft' ? '#d97706' : 'var(--text-secondary)',
-                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer',
+                        status === 'Draft'
+                          ? 'bg-white dark:bg-[#1E293B] text-[#111827] dark:text-white shadow-xs ring-1 ring-amber-400/40'
+                          : 'text-[#64748B] dark:text-slate-400 hover:text-[#111827] dark:hover:text-white',
+                      )}
                     >
-                      <span className="block">Draft</span>
-                      <span className="block text-[10px] font-medium opacity-80 mt-0.5">Week still open</span>
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      <span>Draft</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setStatus('Final')}
-                      className="px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left"
-                      style={{
-                        background: status === 'Final' ? 'rgba(34, 197, 94, 0.12)' : 'var(--hover)',
-                        border: `1px solid ${status === 'Final' ? 'rgba(34, 197, 94, 0.4)' : 'var(--border)'}`,
-                        color: status === 'Final' ? '#16a34a' : 'var(--text-secondary)',
-                      }}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer',
+                        status === 'Final'
+                          ? 'bg-white dark:bg-[#1E293B] text-[#111827] dark:text-white shadow-xs ring-1 ring-emerald-400/45'
+                          : 'text-[#64748B] dark:text-slate-400 hover:text-[#111827] dark:hover:text-white',
+                      )}
                     >
-                      <span className="block">Final</span>
-                      <span className="block text-[10px] font-medium opacity-80 mt-0.5">Ready to share</span>
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      <span>Final</span>
                     </button>
                   </div>
                 </div>
               </div>
 
-              <div
-                className="flex items-center justify-end gap-2 px-5 py-4"
-                style={{ borderTop: '1px solid var(--border)', background: 'var(--surface-secondary)' }}
-              >
+              {/* Compact Footer */}
+              <div className="relative flex items-center justify-end gap-2 px-4 py-3 border-t border-[#E5EAF0]/90 dark:border-white/[0.07] bg-white/75 dark:bg-white/[0.02]">
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="px-4 py-2.5 rounded-xl text-sm font-bold transition-all"
-                  style={{ background: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}
+                  className="h-8 px-4 rounded-full border border-[#E5EAF0] dark:border-white/10 bg-[#F4F7FA] dark:bg-white/[0.05] text-[11.5px] font-medium text-[#475569] dark:text-slate-300 hover:border-[#7898BA] hover:text-[#111827] dark:hover:text-white transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -413,8 +383,7 @@ export const SaveReportNameModal: React.FC<SaveReportNameModalProps> = ({
                   type="button"
                   onClick={submit}
                   disabled={!canSave}
-                  className="px-4 py-2.5 rounded-xl text-sm font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                  style={{ background: 'var(--accent)', border: '1px solid var(--accent)', color: '#000' }}
+                  className="h-8 px-4 rounded-full bg-[#142B4A] dark:bg-[#7898BA] text-white dark:text-[#0B111E] text-[11.5px] font-semibold hover:opacity-92 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-xs cursor-pointer"
                 >
                   {resolvedConfirmLabel}
                 </button>

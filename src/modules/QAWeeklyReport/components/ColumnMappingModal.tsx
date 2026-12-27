@@ -253,18 +253,18 @@ export const ColumnMappingModal: React.FC<ColumnMappingModalProps> = ({ open, on
 
               <div className="shrink-0 px-6 py-4 flex items-center justify-between gap-3" style={{ borderTop: '1px solid var(--border)', background: 'var(--surface-secondary)' }}>
                 <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="rounded border-white/20 text-accent-gold" />
+                  <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="rounded accent-[var(--accent)]" style={{ borderColor: 'var(--border)' }} />
                   <span className="text-[11px] font-semibold" style={{ color: 'var(--text-secondary)' }}>Save this mapping for future imports</span>
                 </label>
                 <div className="flex items-center gap-2">
-                  <button onClick={onClose} className="px-4 py-2.5 rounded-xl text-xs font-bold" style={{ background: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
+                  <button onClick={onClose} className="px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer hover:opacity-90 transition-all" style={{ background: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
                     Cancel
                   </button>
                   <button
                     onClick={handleConfirm}
                     disabled={loading || destinationOrder.length === 0}
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold disabled:opacity-50"
-                    style={{ background: 'var(--accent)', color: '#000' }}
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer hover:opacity-90 transition-all disabled:opacity-50"
+                    style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
                   >
                     Import Rows
                   </button>

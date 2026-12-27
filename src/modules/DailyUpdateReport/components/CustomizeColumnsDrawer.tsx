@@ -1142,11 +1142,11 @@ export const CustomizeColumnsDrawer: React.FC<CustomizeColumnsDrawerProps> = ({
                       <button
                         onClick={handleSaveConfiguration}
                         disabled={saving}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all disabled:opacity-60"
-                        style={{ background: 'var(--accent)', color: '#000' }}
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer hover:opacity-90 disabled:opacity-60"
+                        style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
                       >
                         {saving ? (
-                          <><div className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: 'rgba(0,0,0,0.2)', borderTopColor: '#000' }} /> Saving...</>
+                          <><div className="w-4 h-4 border-2 rounded-full animate-spin" style={{ borderColor: 'color-mix(in srgb, var(--accent-fg) 25%, transparent)', borderTopColor: 'var(--accent-fg)' }} /> Saving...</>
                         ) : (
                           <><Save className="w-4 h-4" /> Save Configuration</>
                         )}

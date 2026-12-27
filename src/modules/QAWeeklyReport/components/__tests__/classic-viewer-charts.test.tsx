@@ -18,6 +18,7 @@ import { ChartCallout } from '../report-preview/ChartCallout'
 import { ReportNavigator } from '../report-preview/ReportNavigator'
 import { ReportHero } from '../report-preview/ReportHero'
 import { PrioritiesCarousel } from '../report-preview/PrioritiesCarousel'
+import { AnimatedFintechDonut, AnimatedFintechGroupedBar, AnimatedMiniSparkline } from '../report-preview/AnimatedFintechCharts'
 import { ReleaseFeaturesModal } from '../ReleaseFeaturesModal'
 import { CodeFixesModal } from '../CodeFixesModal'
 
@@ -104,12 +105,17 @@ describe('Soft Modern Fintech Chart Primitives', () => {
     const rankedHtml = renderToString(
       <RankedProgressList
         theme="dark"
-        items={[{ label: 'Closed', count: 12, percent: 75, colorClass: 'bg-[#7C8B5C]' }]}
+        items={[
+          { label: 'Closed', count: 12, percent: 75, colorClass: 'bg-[#7C8B5C]' },
+          { label: 'Rejected', count: 4, percent: 25, colorClass: 'bg-[#C85E47]' },
+        ]}
       />,
     )
     const stripComments = (s: string) => s.replace(/<!-- -->/g, '')
     expect(rankedHtml).toContain('Closed')
     expect(stripComments(rankedHtml)).toContain('75.0%')
+    expect(stripComments(rankedHtml)).toContain('Distribution Mix (2 statuses)')
+    expect(rankedHtml).not.toContain('text-white')
 
     const calloutHtml = renderToString(
       <svg>
@@ -241,5 +247,87 @@ describe('Soft Modern Fintech Chart Primitives', () => {
 
     const emptyHtml = renderToString(<PrioritiesCarousel priorities={[]} theme="light" />)
     expect(emptyHtml).toContain('No priorities set for next week.')
+  })
+
+  it('renders AnimatedFintechDonut and AnimatedFintechGroupedBar with live totals and Soft Modern Fintech styles in Light and Dark themes', () => {
+    const workData = [
+      { name: 'Support Tickets Fix', value: 2, hex: '#D47A5B' },
+      { name: 'New Features', value: 4, hex: '#7C8B5C' },
+    ]
+    const prodData = [
+      { category: 'Total Production Issues', lastWeek: 10, mtd: 20 },
+      { category: 'Fixes for Validation', lastWeek: 5, mtd: 10 },
+      { category: 'Escaped Defects', lastWeek: 5, mtd: 10 },
+    ]
+
+    for (const theme of ['light', 'dark'] as const) {
+      const donutRaw = renderToString(
+        <AnimatedFintechDonut
+          data={workData}
+          total={6}
+          centerSublabel="Total Tasks"
+          theme={theme}
+          renderKey={1}
+          animate={true}
+          idPrefix="work-test"
+        />,
+      )
+      const donutHtml = donutRaw.replace(/<!-- -->/g, '')
+      expect(donutHtml).toContain('>6<')
+      expect(donutHtml).toContain('Total Tasks')
+      expect(donutHtml).toContain('Support Tickets Fix')
+      expect(donutHtml).toContain('New Features')
+      expect(donutHtml).toContain('(33%)')
+      expect(donutHtml).toContain('(67%)')
+      expect(donutHtml).not.toContain('text-white')
+
+      const barHtml = renderToString(
+        <AnimatedFintechGroupedBar
+          data={prodData}
+          theme={theme}
+          renderKey={1}
+          animate={true}
+        />,
+      ).replace(/<!-- -->/g, '')
+      expect(barHtml).toContain('Last Week Total')
+      expect(barHtml).toContain('>20<')
+      expect(barHtml).toContain('MTD Total')
+      expect(barHtml).toContain('>40<')
+      expect(barHtml).toContain('Live Compare')
+      expect(barHtml).not.toContain('text-white')
+    }
+
+    const activeLegendHtml = renderToString(
+      <ClassicTabularLegend
+        theme="dark"
+        activeIndex={0}
+        onHoverIndex={() => {}}
+        items={[
+          { label: 'Active', value: 12, percent: 25, color: '#D47A5B' },
+          { label: 'Closed', value: 36, percent: 75, color: '#9EB078' },
+        ]}
+      />,
+    )
+    expect(activeLegendHtml).toContain('bg-white/[0.06]')
+    expect(activeLegendHtml).toContain('opacity-45')
+  })
+
+  it('renders AnimatedMiniSparkline cleanly for both curved trends and flat baselines across themes', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      const curvedHtml = renderToString(
+        <AnimatedMiniSparkline data={[22, 34, 28, 50]} color="#7C8B5C" theme={theme} active={true} />,
+      )
+      expect(curvedHtml).toContain('<svg')
+      expect(curvedHtml).toContain('<path')
+      expect(curvedHtml).toContain('<circle')
+      expect(curvedHtml).not.toContain('text-white')
+
+      const flatHtml = renderToString(
+        <AnimatedMiniSparkline data={[43, 43, 43]} color="#D47A5B" theme={theme} />,
+      )
+      expect(flatHtml).toContain('<svg')
+      expect(flatHtml).toContain('<path')
+      expect(flatHtml).not.toContain('text-white')
+    }
   })
 })

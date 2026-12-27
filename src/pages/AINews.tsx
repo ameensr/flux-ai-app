@@ -31,16 +31,16 @@ interface NewsArticle {
 // ── Category badge colors ─────────────────────────────────────────────────────
 
 const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  'OpenAI':       { bg: 'rgba(16,163,127,0.12)',  text: '#10a37f', border: 'rgba(16,163,127,0.25)' },
-  'Google AI':    { bg: 'rgba(66,133,244,0.12)',   text: '#4285f4', border: 'rgba(66,133,244,0.25)' },
-  'Anthropic':    { bg: 'rgba(210,105,30,0.12)',   text: '#d2691e', border: 'rgba(210,105,30,0.25)' },
-  'Microsoft AI': { bg: 'rgba(0,120,212,0.12)',    text: '#0078d4', border: 'rgba(0,120,212,0.25)' },
-  'Meta AI':      { bg: 'rgba(24,119,242,0.12)',   text: '#1877f2', border: 'rgba(24,119,242,0.25)' },
-  'Gemini':       { bg: 'rgba(124,92,255,0.12)',   text: '#7c5cff', border: 'rgba(124,92,255,0.25)' },
-  'Claude':       { bg: 'rgba(210,105,30,0.12)',   text: '#d2691e', border: 'rgba(210,105,30,0.25)' },
-  'DeepSeek':     { bg: 'rgba(0,188,212,0.12)',    text: '#00bcd4', border: 'rgba(0,188,212,0.25)' },
-  'Research':     { bg: 'rgba(139,92,246,0.12)',   text: '#8b5cf6', border: 'rgba(139,92,246,0.25)' },
-  'AI Tools':     { bg: 'rgba(245,158,11,0.12)',   text: '#f59e0b', border: 'rgba(245,158,11,0.25)' },
+  'OpenAI': { bg: 'rgba(16,163,127,0.12)', text: '#10a37f', border: 'rgba(16,163,127,0.25)' },
+  'Google AI': { bg: 'rgba(66,133,244,0.12)', text: '#4285f4', border: 'rgba(66,133,244,0.25)' },
+  'Anthropic': { bg: 'rgba(210,105,30,0.12)', text: '#d2691e', border: 'rgba(210,105,30,0.25)' },
+  'Microsoft AI': { bg: 'rgba(0,120,212,0.12)', text: '#0078d4', border: 'rgba(0,120,212,0.25)' },
+  'Meta AI': { bg: 'rgba(24,119,242,0.12)', text: '#1877f2', border: 'rgba(24,119,242,0.25)' },
+  'Gemini': { bg: 'rgba(124,92,255,0.12)', text: '#7c5cff', border: 'rgba(124,92,255,0.25)' },
+  'Claude': { bg: 'rgba(210,105,30,0.12)', text: '#d2691e', border: 'rgba(210,105,30,0.25)' },
+  'DeepSeek': { bg: 'rgba(0,188,212,0.12)', text: '#00bcd4', border: 'rgba(0,188,212,0.25)' },
+  'Research': { bg: 'rgba(139,92,246,0.12)', text: '#8b5cf6', border: 'rgba(139,92,246,0.25)' },
+  'AI Tools': { bg: 'rgba(245,158,11,0.12)', text: '#f59e0b', border: 'rgba(245,158,11,0.25)' },
 }
 
 const defaultBadge = { bg: 'rgba(124,92,255,0.12)', text: '#7c5cff', border: 'rgba(124,92,255,0.25)' }

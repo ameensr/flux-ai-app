@@ -226,6 +226,15 @@
     transition: box-shadow 0.25s ease, border-color 0.25s ease;
   }
 
+  .dark .qaly-card,
+  .theme-dark .qaly-card,
+  .dark .glass-panel,
+  .theme-dark .glass-panel {
+    background: linear-gradient(140deg, rgba(32, 54, 88, 0.72) 0%, rgba(16, 28, 48, 0.78) 48%, rgba(10, 17, 30, 0.90) 100%);
+    border-color: rgba(145, 178, 214, 0.24);
+    box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
   /* Highly elevated glass panel (e.g. for modals and prominent cards) */
   .glass-panel-elevated {
     background: color-mix(in srgb, var(--surface-elevated) 78%, transparent);
@@ -236,12 +245,26 @@
     -webkit-backdrop-filter: blur(32px) saturate(190%);
   }
 
+  .dark .glass-panel-elevated,
+  .theme-dark .glass-panel-elevated {
+    background: linear-gradient(145deg, rgba(40, 66, 106, 0.80) 0%, rgba(19, 33, 56, 0.84) 52%, rgba(11, 19, 34, 0.94) 100%);
+    border-color: rgba(160, 190, 224, 0.28);
+    box-shadow: 0 26px 56px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
   .qaly-sidebar {
     background: var(--sidebar-bg);
     border: 1px solid var(--glass-border);
     backdrop-filter: blur(28px) saturate(160%);
     -webkit-backdrop-filter: blur(28px) saturate(160%);
     box-shadow: var(--shadow-sm);
+  }
+
+  .dark .qaly-sidebar,
+  .theme-dark .qaly-sidebar {
+    background: linear-gradient(175deg, rgba(28, 47, 78, 0.86) 0%, rgba(14, 24, 42, 0.90) 55%, rgba(8, 14, 25, 0.96) 100%);
+    border-color: rgba(135, 168, 206, 0.22);
+    box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   }
 
   /* Nav item */

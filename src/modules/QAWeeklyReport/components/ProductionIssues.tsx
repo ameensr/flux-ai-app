@@ -75,12 +75,12 @@ function IssueBlock({
   return (
     <section
       aria-label={title}
-      className="relative overflow-hidden rounded-[26px] border border-[#E5EAF0] dark:border-white/[0.08] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/85 dark:from-[#121B2B] dark:via-[#0F172A] dark:to-[#0B111E] px-5 py-5 sm:px-6 sm:py-5 shadow-[0_14px_34px_-16px_rgba(20,43,74,0.12)] dark:shadow-[0_18px_36px_-16px_rgba(0,0,0,0.65)] transition-colors"
+      className="relative overflow-hidden rounded-[26px] border border-[#E5EAF0] dark:border-white/[0.08] bg-gradient-to-br from-white via-[#F9FBFD] to-[#EEF3F9]/85 dark:from-[#1D3152]/95 dark:via-[#111E34]/95 dark:to-[#0A1120]/98 px-5 py-5 sm:px-6 sm:py-5 shadow-[0_14px_34px_-16px_rgba(20,43,74,0.12)] dark:shadow-[0_18px_36px_-16px_rgba(0,0,0,0.65)] transition-colors"
     >
       {/* Subtle architectural corner light aura */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-12 -right-10 h-32 w-32 rounded-full bg-[#7898BA]/[0.12] blur-2xl dark:bg-[#7898BA]/[0.14]"
+        className="pointer-events-none absolute -top-12 -right-10 h-32 w-32 rounded-full bg-[#7898BA]/[0.12] blur-2xl dark:bg-[#6E9AD0]/[0.24]"
       />
 
       {/* Minimal Editorial Header */}

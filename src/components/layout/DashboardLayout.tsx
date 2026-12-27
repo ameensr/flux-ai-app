@@ -56,38 +56,43 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   return (
     <div
-      className="min-h-screen relative overflow-x-hidden"
-      style={{ backgroundColor: 'var(--bg)', color: 'var(--text-primary)' }}
+      className="min-h-screen relative overflow-x-clip"
+      style={{
+        background: isDark
+          ? 'radial-gradient(circle at 18% 12%, rgba(45, 82, 138, 0.36) 0%, transparent 45%), radial-gradient(circle at 86% 22%, rgba(92, 132, 188, 0.24) 0%, transparent 42%), radial-gradient(circle at 72% 86%, rgba(196, 108, 68, 0.14) 0%, transparent 44%), linear-gradient(155deg, #070D17 0%, #0E1B30 48%, #070C15 100%)'
+          : 'var(--bg)',
+        color: 'var(--text-primary)',
+      }}
     >
       {/* ── Creative Cinematic Fintech Silver-Blue Atmospheric Lighting ── */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden print:hidden" aria-hidden="true">
-        {/* Top-center cool silver-slate gradient sheen (NexoraPay aesthetic) */}
+        {/* Top-center luminous sapphire-slate sheen */}
         <div
-          className="absolute -top-[28%] left-[18%] w-[60vw] h-[46vw] rounded-full blur-[130px]"
+          className="absolute -top-[22%] left-[14%] w-[60vw] h-[44vw] rounded-full blur-[95px]"
           style={{
-            opacity: isDark ? 0.22 : 0.35,
+            opacity: isDark ? 0.48 : 0.35,
             background: isDark
-              ? 'radial-gradient(circle, rgba(120, 152, 186, 0.32) 0%, rgba(20, 43, 74, 0.25) 45%, transparent 72%)'
+              ? 'radial-gradient(circle, rgba(110, 152, 206, 0.42) 0%, rgba(36, 72, 124, 0.26) 46%, transparent 74%)'
               : 'radial-gradient(circle, rgba(120, 152, 186, 0.24) 0%, rgba(203, 214, 228, 0.32) 45%, transparent 72%)',
           }}
         />
-        {/* Top-right subtle metallic navy/steel mist */}
+        {/* Top-right studio steel-indigo bloom */}
         <div
-          className="absolute -top-[18%] right-[4%] w-[38vw] h-[34vw] rounded-full blur-[110px]"
+          className="absolute -top-[14%] right-[2%] w-[40vw] h-[34vw] rounded-full blur-[90px]"
           style={{
-            opacity: isDark ? 0.16 : 0.28,
+            opacity: isDark ? 0.40 : 0.28,
             background: isDark
-              ? 'radial-gradient(circle, rgba(91, 127, 166, 0.28) 0%, rgba(20, 43, 74, 0.18) 50%, transparent 74%)'
+              ? 'radial-gradient(circle, rgba(96, 140, 204, 0.34) 0%, rgba(26, 54, 96, 0.22) 50%, transparent 74%)'
               : 'radial-gradient(circle, rgba(167, 186, 208, 0.28) 0%, rgba(226, 232, 240, 0.25) 50%, transparent 74%)',
           }}
         />
-        {/* Bottom-left delicate horizon reflection */}
+        {/* Bottom-left delicate warm-copper & deep navy horizon glow */}
         <div
-          className="absolute bottom-[4%] -left-[10%] w-[42vw] h-[36vw] rounded-full blur-[130px]"
+          className="absolute bottom-[0%] -left-[6%] w-[42vw] h-[36vw] rounded-full blur-[105px]"
           style={{
-            opacity: isDark ? 0.12 : 0.18,
+            opacity: isDark ? 0.32 : 0.18,
             background: isDark
-              ? 'radial-gradient(circle, rgba(20, 43, 74, 0.35) 0%, transparent 70%)'
+              ? 'radial-gradient(circle, rgba(217, 123, 72, 0.20) 0%, rgba(28, 56, 98, 0.34) 48%, transparent 74%)'
               : 'radial-gradient(circle, rgba(120, 152, 186, 0.18) 0%, transparent 70%)',
           }}
         />
@@ -142,9 +147,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         <header
           className="hidden lg:flex items-center justify-between gap-4 w-full max-w-7xl mx-auto mb-5 px-4 py-2.5 rounded-full backdrop-blur-xl print:hidden"
           style={{
-            backgroundColor: isDark ? 'rgba(16, 26, 40, 0.72)' : 'rgba(255, 255, 255, 0.82)',
-            border: '1px solid var(--glass-border)',
-            boxShadow: 'var(--shadow-sm)',
+            background: isDark
+              ? 'linear-gradient(135deg, rgba(32, 54, 86, 0.78) 0%, rgba(16, 28, 48, 0.74) 55%, rgba(11, 19, 34, 0.84) 100%)'
+              : 'rgba(255, 255, 255, 0.82)',
+            border: isDark ? '1px solid rgba(135, 168, 206, 0.22)' : '1px solid var(--glass-border)',
+            boxShadow: isDark
+              ? '0 12px 32px -8px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.12)'
+              : 'var(--shadow-sm)',
           }}
         >
           {/* Left: Brand Logo + Breadcrumb & Page Title */}
@@ -230,7 +239,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           </div>
         </header>
 
-        <div className="flex-1 w-full max-w-7xl mx-auto overflow-hidden">
+        <div className="flex-1 w-full max-w-7xl mx-auto overflow-x-clip">
           {children}
         </div>
         <Footer />

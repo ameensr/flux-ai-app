@@ -10,11 +10,12 @@ interface FloatingButtonProps extends ButtonProps {
 
 export const FloatingButton = React.forwardRef<HTMLButtonElement, FloatingButtonProps>(
   ({ className, glow = true, children, ...props }, ref) => {
+    const isFullWidth = typeof className === 'string' && /\bw-full\b/.test(className)
     return (
       <motion.div
         whileHover={{ scale: 1.018 }}
         whileTap={{ scale: 0.975 }}
-        className="relative group inline-flex"
+        className={cn("relative group", isFullWidth ? "flex w-full" : "inline-flex")}
       >
         {glow && (
           <div
