@@ -256,7 +256,7 @@ export const ReportPreviewDrawer: React.FC<ReportPreviewDrawerProps> = ({
   onSaved,
 }) => {
   const { form, saveReport, savedReports } = useQAReportStore()
-  const { profile } = useAppStore()
+  const { profile, user, role } = useAppStore()
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [savedName, setSavedName] = useState<string | null>(null)
@@ -312,7 +312,13 @@ export const ReportPreviewDrawer: React.FC<ReportPreviewDrawerProps> = ({
   }, [projectReports])
 
   const matchingExisting = useMemo(() => {
-    const match = findMatchingWeekReport(savedReports, form.projectId, form.weekStart, form.weekEnd)
+    const match = findMatchingWeekReport(
+      savedReports,
+      form.projectId,
+      form.weekStart,
+      form.weekEnd,
+      { userId: user?.id, role },
+    )
     if (!match) return null
     return {
       id: match.id,
@@ -321,7 +327,7 @@ export const ReportPreviewDrawer: React.FC<ReportPreviewDrawerProps> = ({
       week: match.week,
       generatedDate: match.generatedDate,
     }
-  }, [savedReports, form.projectId, form.weekStart, form.weekEnd])
+  }, [savedReports, form.projectId, form.weekStart, form.weekEnd, user?.id, role])
 
   const handleConfirmName = async (payload: SaveReportConfirmPayload) => {
     setNameModalOpen(false)
@@ -329,18 +335,25 @@ export const ReportPreviewDrawer: React.FC<ReportPreviewDrawerProps> = ({
     try {
       const isUpdate = payload.saveMode === 'update' && !!payload.existingId
       const id = isUpdate ? payload.existingId! : crypto.randomUUID()
-      await saveReport({
-        id,
-        name: payload.name,
-        markdown,
-        form,
-        week: `${form.weekStart} – ${form.weekEnd}`,
-        project: form.projectName,
-        projectId: form.projectId,
-        generatedDate: new Date().toISOString(),
-        createdBy: profile?.full_name || profile?.email || 'Unknown',
-        status: payload.status,
-      })
+      await saveReport(
+        {
+          id,
+          userId: user?.id,
+          name: payload.name,
+          markdown,
+          form,
+          week: `${form.weekStart} – ${form.weekEnd}`,
+          project: form.projectName,
+          projectId: form.projectId,
+          generatedDate: new Date().toISOString(),
+          createdBy: profile?.full_name || profile?.email || 'Unknown',
+          status: payload.status,
+        },
+        {
+          saveMode: isUpdate ? 'update' : 'create',
+          fallbackToCreateOnRls: true,
+        },
+      )
 
       setSaved(true)
       setSavedName(payload.name)

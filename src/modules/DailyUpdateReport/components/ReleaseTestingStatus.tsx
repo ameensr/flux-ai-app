@@ -170,10 +170,13 @@ export const ReleaseTestingStatus: React.FC = () => {
   // Update cell value
   const updateCell = (rowId: string, col: (typeof COLUMNS)[number], value: any) => {
     if (!canEdit) return
-    if (col.is_system) {
+    const targetRow = releaseRows.find(r => r.id === rowId)
+    const hasRowColumn = !!targetRow && Object.prototype.hasOwnProperty.call(targetRow, col.internal_key)
+    if (col.is_system || hasRowColumn) {
       const nextRows = releaseRows.map(row => row.id === rowId ? { ...row, [col.internal_key]: value } : row)
       setReleaseRows(nextRows)
-    } else {
+    }
+    if (!col.is_system) {
       dyn.setCustomValue(rowId, col, value)
     }
   }

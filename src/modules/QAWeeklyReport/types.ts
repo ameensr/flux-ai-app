@@ -144,6 +144,8 @@ export interface QAReportForm {
 
 export interface SavedReport {
   id: string
+  /** Supabase owner user_id of this saved row (when known). */
+  userId?: string
   /** User-facing report name (editable on save / in history). Falls back to week range. */
   name?: string
   week: string
@@ -183,20 +185,40 @@ export function defaultReportName(
   return `${project} — ${period}`
 }
 
+/** Whether the current user may UPDATE an existing SavedReport row under RLS 065. */
+export function canModifySavedReport(
+  report: Pick<SavedReport, 'userId'>,
+  currentUserId: string | undefined,
+  currentUserRole: string | undefined,
+): boolean {
+  if (!currentUserId) return false
+  if (['admin', 'super_admin', 'manager', 'qa_lead'].includes(currentUserRole || '')) return true
+  if (!report.userId) return false
+  return report.userId === currentUserId
+}
+
 /** Most recent saved report for the same project + week dates (for update-existing). */
 export function findMatchingWeekReport(
   reports: SavedReport[],
   projectId: string | undefined,
   weekStart: string,
   weekEnd: string,
+  editableBy?: { userId?: string; role?: string },
 ): SavedReport | undefined {
   if (!projectId || !weekStart || !weekEnd) return undefined
-  const matches = reports.filter(
-    r =>
-      r.projectId === projectId &&
-      r.form?.weekStart === weekStart &&
-      r.form?.weekEnd === weekEnd,
-  )
+  const matches = reports.filter(r => {
+    if (
+      r.projectId !== projectId ||
+      r.form?.weekStart !== weekStart ||
+      r.form?.weekEnd !== weekEnd
+    ) {
+      return false
+    }
+    if (editableBy) {
+      return canModifySavedReport(r, editableBy.userId, editableBy.role)
+    }
+    return true
+  })
   if (!matches.length) return undefined
   return [...matches].sort(
     (a, b) => new Date(b.generatedDate).getTime() - new Date(a.generatedDate).getTime(),

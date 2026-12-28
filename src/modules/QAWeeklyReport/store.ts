@@ -22,6 +22,11 @@ const defaultForm = (): QAReportForm => ({
   customTimeline: [],
 })
 
+export interface SaveReportOptions {
+  saveMode?: 'create' | 'update'
+  fallbackToCreateOnRls?: boolean
+}
+
 interface QAReportStore {
   form: QAReportForm
   setForm: (patch: Partial<QAReportForm>) => void
@@ -29,7 +34,7 @@ interface QAReportStore {
   generatedReport: string
   setGeneratedReport: (md: string) => void
   savedReports: SavedReport[]
-  saveReport: (report: SavedReport) => Promise<void>
+  saveReport: (report: SavedReport, options?: SaveReportOptions) => Promise<void>
   deleteReport: (id: string) => Promise<void>
   fetchReports: (projectId?: string) => Promise<void>
   historySearch: string
@@ -202,7 +207,7 @@ export const useQAReportStore = create<QAReportStore>()(
         }
       },
 
-      saveReport: async (report) => {
+      saveReport: async (report, options) => {
         const user = useAppStore.getState().user
         if (!user) {
           throw new Error('User not authenticated')
@@ -213,31 +218,86 @@ export const useQAReportStore = create<QAReportStore>()(
           throw new Error('Project ID is required to save the report')
         }
 
+        let persistedId = report.id
+        let persistedUserId = report.userId || user.id
+        const reportName = (report.name || '').trim() || undefined
+        const baseFields = {
+          week: report.week,
+          project: report.project,
+          project_id: report.projectId,
+          generated_date: report.generatedDate,
+          created_by: report.createdBy,
+          // Persist custom name inside form_data (no DB migration required)
+          markdown: report.markdown,
+          form_data: {
+            ...report.form,
+            projectId: report.projectId,
+            projectName: report.project,
+            __reportName: reportName ?? null,
+          },
+          status: report.status,
+        }
+
+        const isExplicitUpdate =
+          options?.saveMode === 'update' ||
+          (!options?.saveMode && get().savedReports.some(r => r.id === report.id))
+
         try {
-          const reportName = (report.name || '').trim() || undefined
-          const { error } = await supabase
-            .from('weekly_reports')
-            .upsert({
-              id: report.id,
-              user_id: user.id,
-              week: report.week,
-              project: report.project,
-              project_id: report.projectId,
-              generated_date: report.generatedDate,
-              created_by: report.createdBy,
-              markdown: report.markdown,
-              // Persist custom name inside form_data (no DB migration required)
-              form_data: {
-                ...report.form,
-                projectId: report.projectId,
-                projectName: report.project,
-                __reportName: reportName ?? null,
-              },
-              status: report.status
-            })
-          if (error) {
-            console.error('Supabase error saving report:', error)
-            throw new Error(`Failed to save report: ${error.message}`)
+          if (isExplicitUpdate) {
+            // Explicit UPDATE omits user_id so we never trigger ownership conflicts on team rows.
+            const { data: updatedRows, error: updateError } = await supabase
+              .from('weekly_reports')
+              .update(baseFields)
+              .eq('id', report.id)
+              .select('id, user_id')
+
+            if (updateError) {
+              if (updateError.code === '42501' && options?.fallbackToCreateOnRls) {
+                const freshId = crypto.randomUUID()
+                const { error: insertError } = await supabase
+                  .from('weekly_reports')
+                  .insert({ id: freshId, user_id: user.id, ...baseFields })
+                if (insertError) {
+                  console.error('Supabase error saving report:', insertError)
+                  throw new Error(`Failed to save report: ${insertError.message}`)
+                }
+                persistedId = freshId
+                persistedUserId = user.id
+              } else {
+                console.error('Supabase error saving report:', updateError)
+                throw new Error(`Failed to save report: ${updateError.message}`)
+              }
+            } else if (!updatedRows || updatedRows.length === 0) {
+              // RLS USING filtered the row out cleanly (0 rows updated) -> fall back or surface permission error.
+              if (options?.fallbackToCreateOnRls) {
+                const freshId = crypto.randomUUID()
+                const { error: insertError } = await supabase
+                  .from('weekly_reports')
+                  .insert({ id: freshId, user_id: user.id, ...baseFields })
+                if (insertError) {
+                  console.error('Supabase error saving report:', insertError)
+                  throw new Error(`Failed to save report: ${insertError.message}`)
+                }
+                persistedId = freshId
+                persistedUserId = user.id
+              } else {
+                throw new Error('You can only update reports you created unless you have Manager or QA Lead access.')
+              }
+            } else {
+              persistedUserId = (updatedRows[0] as { user_id?: string }).user_id || persistedUserId
+            }
+          } else {
+            const { error: insertError } = await supabase
+              .from('weekly_reports')
+              .insert({
+                id: report.id,
+                user_id: user.id,
+                ...baseFields,
+              })
+            if (insertError) {
+              console.error('Supabase error saving report:', insertError)
+              throw new Error(`Failed to save report: ${insertError.message}`)
+            }
           }
         } catch (e) {
           console.error('Error saving report to Supabase:', String(e).replace(/[\r\n]/g, ' '))
@@ -247,10 +307,12 @@ export const useQAReportStore = create<QAReportStore>()(
         // Maintain local store cache — keep last 50, never auto-delete from Supabase
         const normalized: SavedReport = {
           ...report,
-          name: (report.name || '').trim() || undefined,
+          id: persistedId,
+          userId: persistedUserId,
+          name: reportName,
         }
         set((s) => {
-          const merged = [normalized, ...s.savedReports.filter(r => r.id !== report.id)]
+          const merged = [normalized, ...s.savedReports.filter(r => r.id !== persistedId)]
           return { savedReports: merged.slice(0, 50) }
         })
       },
@@ -300,6 +362,7 @@ export const useQAReportStore = create<QAReportStore>()(
               const { __reportName: _omit, ...formWithoutName } = (r.form_data || {}) as Record<string, unknown>
               return {
                 id: r.id,
+                userId: r.user_id,
                 name,
                 week: r.week,
                 project: r.project,

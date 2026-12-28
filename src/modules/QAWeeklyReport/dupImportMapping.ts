@@ -292,17 +292,15 @@ function resolveDupImportValue(
   const customVal = customValuesByRow[row.id]?.[col.id]
   const nonEmpty = (v: any) => v !== undefined && v !== null && v !== ''
 
-  // Known daily_* row columns: always prefer the row value when present.
-  // Project-cloned configs mark these is_system:false, but Excel/manual edits
-  // often only land on the row — custom_field_values can be empty or stale.
-  const knownRowKeys = new Set([
-    ...Object.keys(row).filter(k => ![
-      'id', 'user_id', 'project_id', 'team_id', 'sort_order',
-      'created_at', 'updated_at', 'errors',
-    ].includes(k)),
-  ])
-  if (knownRowKeys.has(col.internal_key) && nonEmpty(rowVal)) return rowVal
-  if (col.is_system) return rowVal
+  // Match DailyUpdateReport/useDynamicColumns.ts getCellValue precedence:
+  // - System columns read directly from the SQL row (falling back to customVal if needed).
+  // - Project-cloned & custom columns (!is_system) store live edits in custom_field_values
+  //   first, falling back to rowVal when customVal isn't populated.
+  if (col.is_system) {
+    if (nonEmpty(rowVal)) return rowVal
+    if (nonEmpty(customVal)) return customVal
+    return rowVal ?? customVal ?? ''
+  }
   if (nonEmpty(customVal)) return customVal
   if (nonEmpty(rowVal)) return rowVal
   return customVal ?? rowVal ?? ''

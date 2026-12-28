@@ -14,8 +14,9 @@ import { SaveReportNameModal, type SaveReportConfirmPayload } from './SaveReport
 
 interface PieSlice { label: string; value: number; color: string; hex: string }
 
-function PieChart({ slices }: { slices: PieSlice[] }) {
+export function PieChart({ slices }: { slices: PieSlice[] }) {
   const { isDark } = useTheme()
+  const [hovered, setHovered] = useState<number | null>(null)
   const total = slices.reduce((s, x) => s + x.value, 0)
   if (total === 0) {
     return (
@@ -26,8 +27,6 @@ function PieChart({ slices }: { slices: PieSlice[] }) {
       </div>
     )
   }
-
-  const [hovered, setHovered] = useState<number | null>(null)
   let angle = -90
   const paths = slices.map((slice, i) => {
     const deg = (slice.value / total) * 360
@@ -278,7 +277,7 @@ export const ReportHistory: React.FC<{ onReportLoaded?: (snapshot: string) => vo
       generatedDate: new Date().toISOString(),
     }
     try {
-      await saveReport(newR)
+      await saveReport(newR, { saveMode: 'create' })
       toast({ title: 'Duplicated', description: `Saved as “${newR.name}”.` })
     } catch (e) {
       toast({
@@ -295,7 +294,7 @@ export const ReportHistory: React.FC<{ onReportLoaded?: (snapshot: string) => vo
     const statusChanged = target.status !== payload.status
     setRenaming(null)
     try {
-      await saveReport({ ...target, name: payload.name, status: payload.status })
+      await saveReport({ ...target, name: payload.name, status: payload.status }, { saveMode: 'update' })
       toast({
         title: statusChanged ? 'Report Updated' : 'Report Renamed',
         description: statusChanged

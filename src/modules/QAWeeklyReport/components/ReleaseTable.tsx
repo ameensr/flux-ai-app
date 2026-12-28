@@ -175,6 +175,8 @@ export const ReleaseTable: React.FC = () => {
     try {
       if (useDailyReportStore.getState().selectedProjectId !== form.projectId) {
         await useDailyReportStore.getState().setSelectedProjectId(form.projectId)
+      } else if (useDailyReportStore.getState().syncStatus === 'saving') {
+        await useDailyReportStore.getState().syncRowsToDatabase()
       }
       await fetchReportRows({ force: true })
       const rows = useDailyReportStore.getState().releaseRows
@@ -193,6 +195,9 @@ export const ReleaseTable: React.FC = () => {
     setShowMappingModal(false)
     setImporting(true)
     try {
+      if (useDailyReportStore.getState().syncStatus === 'saving') {
+        await useDailyReportStore.getState().syncRowsToDatabase()
+      }
       await fetchReportRows({ force: true })
       const rows = useDailyReportStore.getState().releaseRows
       const columns = getColumns('release')

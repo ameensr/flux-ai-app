@@ -211,14 +211,18 @@ export const SupportExceptionLog: React.FC = () => {
     }
   }
 
-  // Update cell value — routes to the row object for system columns, and to
-  // the metadata-driven custom-field-value store for custom columns.
+  // Update cell value — routes to the row object for system columns (and cloned
+  // project columns backed by real SQL columns), and to the metadata-driven
+  // custom-field-value store for non-system columns.
   const updateCell = (rowId: string, col: (typeof COLUMNS)[number], value: any) => {
     if (!canEdit) return
-    if (col.is_system) {
+    const targetRow = supportRows.find(r => r.id === rowId)
+    const hasRowColumn = !!targetRow && Object.prototype.hasOwnProperty.call(targetRow, col.internal_key)
+    if (col.is_system || hasRowColumn) {
       const nextRows = supportRows.map(row => row.id === rowId ? { ...row, [col.internal_key]: value } : row)
       setSupportRows(nextRows)
-    } else {
+    }
+    if (!col.is_system) {
       dyn.setCustomValue(rowId, col, value)
     }
   }

@@ -112,6 +112,64 @@ const getColumnOptionValues = (tableKey: 'support' | 'release', internalKey: str
   return col.dropdown_options.map(o => o.label.toLowerCase())
 }
 
+/**
+ * Flush any custom-column values entered on unsaved `temp-*` rows once the DB insert
+ * returns real row UUIDs, keeping store cache & `daily_report_custom_field_values` in sync.
+ */
+async function flushTempCustomFieldValues(
+  tableKey: 'support' | 'release',
+  projectId: string | null,
+  tempBySortOrder: Map<number, string>,
+  insertedRows: Array<{ id: string; sort_order?: number }>,
+): Promise<void> {
+  if (tempBySortOrder.size === 0 || insertedRows.length === 0) return
+  const configStore = useColumnConfigStore.getState()
+  const columns = configStore.getColumns(tableKey)
+  const cache = configStore.getCustomFieldValues(tableKey, projectId)
+  const colByInternalKey = new Map(columns.map(c => [c.internal_key, c]))
+
+  const migrated: Record<string, Record<string, any>> = {}
+  const staleTempIds: string[] = []
+  const dbRows: Array<{ row_id: string; table_key: 'support' | 'release'; column_id: string; value: any }> = []
+
+  for (const row of insertedRows) {
+    if (!row.id || row.sort_order == null) continue
+    const tempId = tempBySortOrder.get(row.sort_order)
+    if (!tempId) continue
+    const pending = cache[tempId]
+    if (!pending) continue
+
+    staleTempIds.push(tempId)
+    migrated[row.id] = { ...pending }
+
+    for (const [internalKey, value] of Object.entries(pending)) {
+      if (value === undefined || value === null || value === '') continue
+      const col = colByInternalKey.get(internalKey)
+      if (!col || col.id.startsWith('fallback-')) continue
+      dbRows.push({
+        row_id: row.id,
+        table_key: tableKey,
+        column_id: col.id,
+        value,
+      })
+    }
+  }
+
+  if (Object.keys(migrated).length > 0) {
+    configStore.mergeCustomFieldValues(tableKey, projectId, migrated)
+    configStore.clearCustomFieldValuesForRows(tableKey, projectId, staleTempIds)
+  }
+
+  if (dbRows.length > 0) {
+    const { error } = await supabase
+      .from('daily_report_custom_field_values')
+      .upsert(dbRows, { onConflict: 'row_id,column_id' })
+    if (error) {
+      console.warn('[DailyReportStore] Failed to flush temp custom field values:', error)
+    }
+  }
+}
+
 // Helper function to validate rows and add errors property. Dropdown/status
 // values are now validated against each system column's own dropdown_options
 // (Customize Columns drawer) instead of the centralized
@@ -220,7 +278,12 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
 
   _fetchProjectsImpl: async () => {
     try {
-      const user = useAppStore.getState().user
+      if (syncTimeout) {
+      clearTimeout(syncTimeout)
+      syncTimeout = null
+    }
+
+    const user = useAppStore.getState().user
       const role = useAppStore.getState().role
 
       if (!user) {
@@ -318,7 +381,12 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
 
   fetchUserProjectRole: async (projectId: string) => {
     try {
-      const user = useAppStore.getState().user
+      if (syncTimeout) {
+      clearTimeout(syncTimeout)
+      syncTimeout = null
+    }
+
+    const user = useAppStore.getState().user
       if (!user || !projectId) {
         set({ userProjectRole: null, isProjectViewer: false })
         return
@@ -380,6 +448,11 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
   },
 
   saveDropdownConfig: async (config) => {
+    if (syncTimeout) {
+      clearTimeout(syncTimeout)
+      syncTimeout = null
+    }
+
     const user = useAppStore.getState().user
     // Check if this is a real database record (not seed or local)
     const isEdit = !!config.id && !config.id.startsWith('seed-') && !config.id.startsWith('local-')
@@ -492,7 +565,12 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
 
     // Sync database orders
     if (get().isDbAvailable) {
-      const user = useAppStore.getState().user
+      if (syncTimeout) {
+      clearTimeout(syncTimeout)
+      syncTimeout = null
+    }
+
+    const user = useAppStore.getState().user
       if (user) {
         try {
           const promises = updated
@@ -514,6 +592,11 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
     const force = !!opts?.force
     const seq = ++reportRowsFetchSeq
     set({ loading: true })
+    if (syncTimeout) {
+      clearTimeout(syncTimeout)
+      syncTimeout = null
+    }
+
     const user = useAppStore.getState().user
     const role = useAppStore.getState().role
     const selectedProjectId = get().selectedProjectId
@@ -732,6 +815,11 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
   },
 
   syncRowsToDatabase: async () => {
+    if (syncTimeout) {
+      clearTimeout(syncTimeout)
+      syncTimeout = null
+    }
+
     const user = useAppStore.getState().user
     const isProjectViewer = get().isProjectViewer
 
@@ -771,6 +859,15 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
       // - Rows with real IDs (from DB): UPDATE via upsert
       // - Rows with temp IDs (new): INSERT via upsert
       // - All rows get updated sort_order
+
+      const tempSupportBySortOrder = new Map<number, string>()
+      get().supportRows.forEach((r, i) => {
+        if (r.id?.startsWith('temp-')) tempSupportBySortOrder.set(i + 1, r.id)
+      })
+      const tempReleaseBySortOrder = new Map<number, string>()
+      get().releaseRows.forEach((r, i) => {
+        if (r.id?.startsWith('temp-')) tempReleaseBySortOrder.set(i + 1, r.id)
+      })
 
       const supportPayload = get().supportRows.map((r, i) => {
         const item: Record<string, unknown> & { id?: string } = { ...r, sort_order: i + 1 }
@@ -985,7 +1082,9 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
           console.error('[DailyReportStore] New support logs insert failed:', res.error)
           hasErrors = true
         } else if (res?.data) {
-          syncedSupportRows.push(...(res.data as SupportLogRecord[]))
+          const inserted = res.data as SupportLogRecord[]
+          syncedSupportRows.push(...inserted)
+          await flushTempCustomFieldValues('support', selectedProjectId || null, tempSupportBySortOrder, inserted)
         }
       }
 
@@ -1028,7 +1127,9 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
           console.error('[DailyReportStore] New release logs insert failed:', res.error)
           hasErrors = true
         } else if (res?.data) {
-          syncedReleaseRows.push(...(res.data as ReleaseTestingRecord[]))
+          const inserted = res.data as ReleaseTestingRecord[]
+          syncedReleaseRows.push(...inserted)
+          await flushTempCustomFieldValues('release', selectedProjectId || null, tempReleaseBySortOrder, inserted)
         }
       }
 

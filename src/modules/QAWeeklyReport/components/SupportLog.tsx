@@ -166,6 +166,8 @@ export const SupportLog: React.FC = () => {
     try {
       if (useDailyReportStore.getState().selectedProjectId !== form.projectId) {
         await useDailyReportStore.getState().setSelectedProjectId(form.projectId)
+      } else if (useDailyReportStore.getState().syncStatus === 'saving') {
+        await useDailyReportStore.getState().syncRowsToDatabase()
       }
       await fetchReportRows({ force: true })
       const rows = useDailyReportStore.getState().supportRows
@@ -184,6 +186,9 @@ export const SupportLog: React.FC = () => {
     setShowMappingModal(false)
     setImporting(true)
     try {
+      if (useDailyReportStore.getState().syncStatus === 'saving') {
+        await useDailyReportStore.getState().syncRowsToDatabase()
+      }
       await fetchReportRows({ force: true })
       const rows = useDailyReportStore.getState().supportRows
       const columns = getColumns('support')
