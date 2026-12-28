@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="146" height="28" viewBox="0 0 146 28" fill="none" role="img" aria-label="Qub AI Engine">
   <defs>
     <linearGradient id="qGrad" x1="2" y1="3" x2="22" y2="25" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#224973" />
-      <stop offset="55%" stop-color="#537EAD" />
-      <stop offset="100%" stop-color="#88B0D8" />
+      <stop offset="0%" stop-color="#0F243F" />
+      <stop offset="55%" stop-color="#2B507A" />
+      <stop offset="100%" stop-color="#5882AE" />
     </linearGradient>
     <linearGradient id="ubGrad" x1="20" y1="4" x2="46" y2="24" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3E5C7E" />
-      <stop offset="100%" stop-color="#6B87A6" />
+      <stop offset="0%" stop-color="#183354" />
+      <stop offset="100%" stop-color="#385B84" />
     </linearGradient>
     <linearGradient id="sparkleGrad" x1="47" y1="15" x2="54" y2="22" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#537EAD" />
-      <stop offset="100%" stop-color="#88B0D8" />
+      <stop offset="0%" stop-color="#2B507A" />
+      <stop offset="100%" stop-color="#5882AE" />
     </linearGradient>
   </defs>
 
@@ -37,6 +37,6 @@
     font-size="9.5"
     font-weight="600"
     letter-spacing="1.4"
-    fill="#7B8492"
+    fill="#5A6577"
   >AI ENGINE</text>
 </svg>
