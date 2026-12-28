@@ -8,8 +8,8 @@ vi.mock('@/context/ThemeContext', () => ({
   useTheme: () => ({
     theme: mockIsDark ? 'dark' : 'light',
     isDark: mockIsDark,
-    toggleTheme: () => {},
-    setTheme: () => {},
+    toggleTheme: () => { },
+    setTheme: () => { },
     themeInfo: { id: mockIsDark ? 'dark' : 'light', name: mockIsDark ? 'Dark' : 'Light' },
   }),
 }))

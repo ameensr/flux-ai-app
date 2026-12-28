@@ -122,15 +122,24 @@ export function DailyQuote({ variant = 'default' }: { variant?: 'default' | 'wav
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5, duration: 0.4 }}
-        className="w-full rounded-2xl px-3.5 py-2 backdrop-blur-md flex items-center gap-2.5"
+        transition={{ delay: 0.5, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        whileHover={{ y: -2 }}
+        className="w-full rounded-2xl px-3.5 py-2.5 backdrop-blur-md flex items-center gap-2.5 transition-colors duration-300"
         style={{
           background: 'rgba(255, 255, 255, 0.08)',
-          border: '1px solid rgba(255, 255, 255, 0.14)',
+          border: '1px solid rgba(255, 255, 255, 0.15)',
         }}
         aria-label="Daily Thought"
       >
-        <span
+        <motion.span
+          animate={{
+            boxShadow: [
+              '0 0 0 0 rgba(199,220,242,0.22)',
+              '0 0 0 6px rgba(199,220,242,0)',
+              '0 0 0 0 rgba(199,220,242,0)',
+            ],
+          }}
+          transition={{ duration: 3.4, repeat: Infinity, ease: 'easeOut' }}
           className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
           style={{
             background: 'rgba(168, 198, 228, 0.18)',
@@ -138,7 +147,7 @@ export function DailyQuote({ variant = 'default' }: { variant?: 'default' | 'wav
           }}
         >
           <Lightbulb className="w-3.5 h-3.5" />
-        </span>
+        </motion.span>
         <div className="min-w-0 text-left">
           <span
             className="block text-[9px] font-bold uppercase tracking-[0.14em]"

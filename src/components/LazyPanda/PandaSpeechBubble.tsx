@@ -116,9 +116,21 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({
       {!dismissed && (
         <motion.div
           initial={{ opacity: 0, y: 10, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
+          animate={
+            variant === 'wave'
+              ? { opacity: 1, y: [0, -3.5, 0], scale: 1 }
+              : { opacity: 1, y: 0, scale: 1 }
+          }
           exit={{ opacity: 0, y: -10, scale: 0.95 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          transition={
+            variant === 'wave'
+              ? {
+                  opacity: { duration: 0.4 },
+                  scale: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+                  y: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+                }
+              : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+          }
           className={cn('relative w-full', compact ? 'max-w-[276px]' : 'max-w-xs', className)}
         >
           {/* Speech bubble */}
@@ -201,8 +213,10 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({
                   {responses && (
                     <div className={cn(compact ? 'flex flex-wrap items-center justify-center gap-1.5' : 'flex flex-col gap-1.5')}>
                       {responses.options.map((opt, i) => (
-                        <button
+                        <motion.button
                           key={i}
+                          whileHover={{ y: -1.5, scale: 1.02 }}
+                          whileTap={{ scale: 0.97 }}
                           onClick={() => handleResponse(opt)}
                           className={cn(
                             'flex items-center gap-1.5 font-medium transition-all cursor-pointer',
@@ -244,7 +258,7 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({
                         >
                           <span>{opt.emoji}</span>
                           <span>{opt.label}</span>
-                        </button>
+                        </motion.button>
                       ))}
                     </div>
                   )}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@/lib/routes'
 import { Logo } from '@/components/ui/Logo'
@@ -69,6 +69,17 @@ const mapAuthError = (message: string): { field: 'email' | 'password' | 'general
 
 // ── Sculptural Navy Wave Backdrop (matching reference split artwork) ───────────
 
+const WAVE_AMBIENT_MOTES = [
+  { left: '14%', top: '76%', size: 4, delay: 0, duration: 9 },
+  { left: '26%', top: '62%', size: 3, delay: 1.4, duration: 11 },
+  { left: '38%', top: '82%', size: 5, delay: 0.7, duration: 10 },
+  { left: '66%', top: '74%', size: 3.5, delay: 2.1, duration: 12 },
+  { left: '78%', top: '64%', size: 4.5, delay: 0.4, duration: 9.5 },
+  { left: '84%', top: '40%', size: 3, delay: 1.8, duration: 10.5 },
+  { left: '18%', top: '34%', size: 3.5, delay: 2.7, duration: 11.5 },
+  { left: '72%', top: '24%', size: 4, delay: 1.1, duration: 10 },
+]
+
 function CinematicNavyWavePanel({
   isSignUp,
   onPandaReady,
@@ -80,8 +91,40 @@ function CinematicNavyWavePanel({
   const { isDark } = useTheme()
   const globalConfig = usePandaConfigStore(s => s.config)
 
+  // Zero-rerender spring motion values so continuous wave breathing & mouse parallax stay silky-smooth
+  const pointerX = useMotionValue(0)
+  const pointerY = useMotionValue(0)
+  const smoothX = useSpring(pointerX, { stiffness: 45, damping: 24, mass: 0.9 })
+  const smoothY = useSpring(pointerY, { stiffness: 45, damping: 24, mass: 0.9 })
+
+  const spotX = useTransform(smoothX, v => v * 48)
+  const spotY = useTransform(smoothY, v => v * 48)
+  const waveAX = useTransform(smoothX, v => v * -12)
+  const waveAY = useTransform(smoothY, v => v * -9)
+  const waveBX = useTransform(smoothX, v => v * 16)
+  const waveBY = useTransform(smoothY, v => v * 11)
+  const waveCX = useTransform(smoothX, v => v * 9)
+  const waveCY = useTransform(smoothY, v => v * -11)
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reduced) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) return
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2))
+    const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2))
+    pointerX.set(nx)
+    pointerY.set(ny)
+  }
+
+  const handleMouseLeave = () => {
+    pointerX.set(0)
+    pointerY.set(0)
+  }
+
   return (
     <div
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       className="hidden lg:flex relative flex-col justify-between rounded-[28px] overflow-hidden p-7 select-none min-h-[560px]"
       style={{
         background: isDark
@@ -92,7 +135,21 @@ function CinematicNavyWavePanel({
           : 'inset 0 1px 0 rgba(255,255,255,0.20), 0 14px 34px rgba(20,43,74,0.22)',
       }}
     >
-      {/* Sculpted fluid wave layers inspired by the reference artwork */}
+      {/* Interactive pointer spotlight glow */}
+      {!reduced && (
+        <motion.div
+          aria-hidden="true"
+          style={{
+            x: spotX,
+            y: spotY,
+            willChange: 'transform',
+            background: 'radial-gradient(circle, rgba(166,202,238,0.38) 0%, rgba(120,152,186,0.08) 60%, transparent 80%)',
+          }}
+          className="pointer-events-none absolute -top-20 -right-16 w-80 h-80 rounded-full blur-3xl opacity-45"
+        />
+      )}
+
+      {/* Living Sculpted fluid wave layers */}
       <svg
         aria-hidden="true"
         viewBox="0 0 600 720"
@@ -125,35 +182,136 @@ function CinematicNavyWavePanel({
         {/* Base luminous radial crest */}
         <rect width="600" height="720" fill="url(#authWaveGlow)" />
 
-        {/* Sweeping upper-left sculptural curve */}
-        <path
-          d="M -40 -20 L 340 -20 C 310 175 265 360 -40 505 Z"
-          fill="url(#authWaveA)"
-        />
+        {/* Sweeping upper-left sculptural curve (decoupled parallax outer + uninterrupted breath inner) */}
+        <motion.g style={reduced ? undefined : { x: waveAX, y: waveAY, willChange: 'transform' }}>
+          <motion.g
+            animate={
+              reduced
+                ? undefined
+                : { x: [-8, 10, -8], y: [-6, 8, -6], scale: [1, 1.02, 1] }
+            }
+            transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '25% 30%', willChange: 'transform' }}
+          >
+            <path
+              d="M -60 -40 L 350 -40 C 315 175 265 365 -60 525 Z"
+              fill="url(#authWaveA)"
+            />
+          </motion.g>
+        </motion.g>
 
         {/* Lower organic overlapping wave */}
-        <path
-          d="M -40 430 C 120 335 215 390 325 465 C 445 545 535 450 640 315 L 640 760 L -40 760 Z"
-          fill="url(#authWaveB)"
-        />
+        <motion.g style={reduced ? undefined : { x: waveBX, y: waveBY, willChange: 'transform' }}>
+          <motion.g
+            animate={
+              reduced
+                ? undefined
+                : { x: [8, -11, 8], y: [7, -9, 7], scale: [1, 1.022, 1] }
+            }
+            transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '50% 80%', willChange: 'transform' }}
+          >
+            <path
+              d="M -60 430 C 120 335 215 390 325 465 C 445 545 535 450 660 315 L 660 780 L -60 780 Z"
+              fill="url(#authWaveB)"
+            />
+          </motion.g>
+        </motion.g>
 
         {/* Right secondary contour */}
-        <path
-          d="M 275 -20 L 640 -20 L 640 415 C 515 495 395 435 340 295 C 295 180 285 75 275 -20 Z"
-          fill="url(#authWaveC)"
-        />
+        <motion.g style={reduced ? undefined : { x: waveCX, y: waveCY, willChange: 'transform' }}>
+          <motion.g
+            animate={
+              reduced
+                ? undefined
+                : { x: [6, -9, 6], y: [-7, 9, -7], scale: [1, 1.018, 1] }
+            }
+            transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '80% 35%', willChange: 'transform' }}
+          >
+            <path
+              d="M 275 -40 L 660 -40 L 660 415 C 515 495 395 435 340 295 C 295 180 285 75 275 -40 Z"
+              fill="url(#authWaveC)"
+            />
+          </motion.g>
+        </motion.g>
       </svg>
 
-      {/* Subtle ambient glow behind Lazy Panda */}
+      {/* Silky diagonal specular light sweep across the wave showcase */}
+      {!reduced && (
+        <motion.div
+          aria-hidden="true"
+          animate={{ x: ['-130%', '220%'] }}
+          transition={{ duration: 5.5, repeat: Infinity, repeatDelay: 6, ease: 'easeInOut' }}
+          className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 opacity-[0.09]"
+          style={{
+            background: 'linear-gradient(90deg, transparent 0%, #D8E8FA 50%, transparent 100%)',
+          }}
+        />
+      )}
+
+      {/* Ambient drifting luminous motes */}
+      {!reduced &&
+        WAVE_AMBIENT_MOTES.map((mote, i) => (
+          <motion.span
+            key={i}
+            aria-hidden="true"
+            animate={{
+              y: [0, -48, 0],
+              x: [0, i % 2 === 0 ? 10 : -10, 0],
+              opacity: [0.12, 0.45, 0.12],
+              scale: [0.85, 1.2, 0.85],
+            }}
+            transition={{
+              duration: mote.duration,
+              delay: mote.delay,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+            className="pointer-events-none absolute rounded-full bg-[#C7DFF6]"
+            style={{
+              left: mote.left,
+              top: mote.top,
+              width: mote.size,
+              height: mote.size,
+              boxShadow: '0 0 10px rgba(199,223,246,0.55)',
+            }}
+          />
+        ))}
+
+      {/* Subtle ambient glow + counter-rotating orbital constellation rings behind Lazy Panda */}
       <motion.div
         aria-hidden="true"
-        animate={reduced ? undefined : { scale: [1, 1.06, 1], opacity: [0.35, 0.52, 0.35] }}
-        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+        animate={reduced ? undefined : { scale: [1, 1.08, 1], opacity: [0.35, 0.56, 0.35] }}
+        transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
         className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full blur-3xl"
         style={{
-          background: 'radial-gradient(circle, rgba(166,196,224,0.34) 0%, rgba(20,43,74,0.12) 60%, transparent 80%)',
+          background: 'radial-gradient(circle, rgba(166,196,224,0.36) 0%, rgba(20,43,74,0.12) 60%, transparent 80%)',
         }}
       />
+
+      {!reduced && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] h-[260px] flex items-center justify-center"
+        >
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 38, repeat: Infinity, ease: 'linear' }}
+            className="w-full h-full rounded-full border border-dashed border-white/[0.10] relative"
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-[#D8EAFA] absolute -top-[3px] left-1/2 -translate-x-1/2"
+              style={{ boxShadow: '0 0 10px rgba(216,234,250,0.8)' }}
+            />
+          </motion.div>
+          <motion.div
+            animate={{ rotate: -360 }}
+            transition={{ duration: 54, repeat: Infinity, ease: 'linear' }}
+            className="w-[196px] h-[196px] rounded-full border border-white/[0.07] absolute"
+          />
+        </div>
+      )}
 
       {/* Centerpiece: Interactive Lazy Panda Mascot + Compact Message Bubbles */}
       <div className="relative z-10 flex flex-col items-center justify-center my-auto py-2 gap-2.5 max-w-[300px] w-full mx-auto">
@@ -163,8 +321,16 @@ function CinematicNavyWavePanel({
         {globalConfig.enabled && (
           <motion.div
             initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 10 }}
-            animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
-            transition={{ delay: 0.25, duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            animate={
+              reduced
+                ? { opacity: 1 }
+                : { opacity: 1, scale: 1, y: [0, -5, 0] }
+            }
+            transition={{
+              opacity: { delay: 0.25, duration: 0.55 },
+              scale: { delay: 0.25, duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+              y: { delay: 0.8, duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+            }}
             className="flex items-center justify-center pt-1"
           >
             <LazyPanda isSignUp={isSignUp} onReady={onPandaReady} />
