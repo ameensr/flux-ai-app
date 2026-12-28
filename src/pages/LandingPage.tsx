@@ -1,77 +1,235 @@
-import React from 'react'
-import { motion } from "framer-motion"
+import React, { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { FloatingButton } from "@/components/ui/FloatingButton"
-import { AmbientGlow } from "@/components/ui/AmbientGlow"
-import { Zap, Shield, Globe, ChevronRight } from "lucide-react"
-import { Logo } from "@/components/ui/Logo"
-import { BRAND } from "@/lib/brand"
+import { ArrowRight, ArrowDown, ArrowUp, Shield, Layers, BarChart3 } from 'lucide-react'
+import { Logo } from '@/components/ui/Logo'
+import { BRAND } from '@/lib/brand'
 import { ROUTES } from '@/lib/routes'
+import { useTheme } from '@/context/ThemeContext'
+import { DottedHorizonGlobe } from '@/components/landing/DottedHorizonGlobe'
 
-export const LandingPage = () => {
+const CAPABILITIES = [
+  {
+    title: 'Release Readiness',
+    detail: 'Feature validation & real-time bug gates.',
+    icon: Layers,
+  },
+  {
+    title: 'Support Triage',
+    detail: 'AI-assisted issue classification & SLA flow.',
+    icon: Shield,
+  },
+  {
+    title: 'Executive Reports',
+    detail: 'One-click boardroom & client status decks.',
+    icon: BarChart3,
+  },
+] as const
+
+export const LandingPage: React.FC = () => {
   const navigate = useNavigate()
+  const { theme } = useTheme()
+  const [showCapabilities, setShowCapabilities] = useState(false)
+  const isDark = theme === 'dark'
 
   return (
-    <div className="min-h-screen bg-background relative overflow-hidden flex flex-col items-center justify-center px-5 sm:px-8">
-      <AmbientGlow size="xl" color="accent-gold" className="top-[-20%] opacity-[0.16]" />
-      <AmbientGlow size="lg" color="white" className="bottom-[-10%] left-[-10%] opacity-[0.12]" />
+    <div
+      className="relative h-[100dvh] min-h-[680px] w-full overflow-hidden flex flex-col justify-between"
+      style={{
+        background: isDark
+          ? 'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(120, 152, 186, 0.14) 0%, #090F18 68%)'
+          : 'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(120, 152, 186, 0.16) 0%, #F7F9FC 66%)',
+        color: 'var(--text-primary)',
+      }}
+    >
+      {/* Minimal Editorial Top Header */}
+      <header className="relative z-40 w-full max-w-[1380px] mx-auto px-6 sm:px-10 pt-6 sm:pt-8 flex items-center justify-between shrink-0">
+        <div className="flex items-center">
+          <Logo size="medium" />
+        </div>
 
-      <nav className="absolute top-0 left-0 right-0 px-5 sm:px-8 py-5 sm:py-8 flex items-center justify-between max-w-7xl mx-auto w-full z-50">
-        <Logo size="large" />
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={() => navigate(ROUTES.login)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium transition-all duration-200 border cursor-pointer"
+            style={{
+              background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.75)',
+              borderColor: isDark ? 'rgba(120,152,186,0.2)' : '#E2E8F0',
+              color: 'var(--text-primary)',
+            }}
+          >
+            Sign in
+            <ArrowRight className="w-3.5 h-3.5 opacity-70" />
+          </button>
+        </div>
+      </header>
 
-        <FloatingButton onClick={() => navigate(ROUTES.login)} className="h-9 sm:h-10 px-5 sm:px-6 text-xs">
-          Launch App
-        </FloatingButton>
-      </nav>
-
-      {/* Hero Section */}
-      <div className="relative z-10 max-w-5xl w-full text-center flex flex-col items-center pt-24 pb-32 sm:pt-0 sm:pb-0">
+      {/* Main Centered Minimal Hero Stage */}
+      <main className="relative z-20 flex-1 flex flex-col items-center justify-center px-6 sm:px-10 text-center max-w-5xl mx-auto w-full pt-4 pb-2">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full"
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="relative w-full flex flex-col items-center"
         >
-          <div className="inline-flex items-center gap-2 sm:gap-3 px-4 py-2 rounded-full bg-surface border border-border shadow-sm mb-6 sm:mb-8 backdrop-blur-xl">
-            <Zap className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
-            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>QA Intelligence</span>
-            <div className="h-3 w-px bg-border hidden sm:block" />
-            <span className="text-[10px] sm:text-[11px] font-medium text-text-secondary uppercase tracking-wider hidden sm:block">Enterprise Suite</span>
+          {/* Centered Headline */}
+          <div className="max-w-4xl">
+            <h1
+              className="text-[clamp(2.15rem,5.2vw,4.25rem)] font-semibold tracking-[-0.035em] leading-[1.09]"
+              style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}
+            >
+              The intelligence behind
+              <br />
+              your{' '}
+              <span
+                className="bg-clip-text text-transparent"
+                style={{
+                  backgroundImage: isDark
+                    ? 'linear-gradient(135deg, #A9C2DC 0%, #7898BA 100%)'
+                    : 'linear-gradient(135deg, #142B4A 0%, #5B82AC 70%, #7898BA 100%)',
+                }}
+              >
+                QA engineering
+              </span>
+            </h1>
           </div>
 
-          <h1 className="text-[clamp(2.5rem,9vw,6.2rem)] font-bold tracking-tight text-text-primary leading-[1.04] mb-6 sm:mb-8">
-            The IQ behind <br />
-            <span
-              className="text-transparent bg-clip-text"
-              style={{ backgroundImage: 'linear-gradient(135deg, #142B4A 0%, #5B82AC 55%, #7898BA 100%)' }}
-            >
-              your QA
-            </span>
-          </h1>
-
-          <p className="text-base sm:text-xl text-text-secondary max-w-2xl mx-auto leading-relaxed mb-8 sm:mb-12 px-2">
-            {BRAND.name} transforms messy requirements and rough notes into refined enterprise QA infrastructure. Faster, smarter, and deeper than ever before.
+          {/* Minimal Concise Supporting Line */}
+          <p
+            className="mt-5 sm:mt-6 text-xs sm:text-[15px] max-w-lg mx-auto leading-relaxed font-normal"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            {BRAND.name} transforms messy requirements and notes into refined enterprise QA infrastructure.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
-            <FloatingButton onClick={() => navigate(ROUTES.login)} className="h-12 px-8 sm:px-10 text-sm w-full sm:w-auto max-w-xs">
-              Get Started <ChevronRight className="w-4 h-4 ml-1" />
-            </FloatingButton>
+          {/* Centered Dual Pill Action Buttons */}
+          <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => navigate(ROUTES.login)}
+              className="inline-flex items-center justify-center gap-2 px-7 h-11 sm:h-12 rounded-full text-[13px] font-semibold tracking-tight transition-all duration-200 cursor-pointer"
+              style={{
+                background: isDark ? '#7898BA' : '#142B4A',
+                color: isDark ? '#09111C' : '#FFFFFF',
+                boxShadow: isDark
+                  ? '0 10px 26px -6px rgba(120, 152, 186, 0.45)'
+                  : '0 10px 26px -6px rgba(20, 43, 74, 0.36)',
+              }}
+            >
+              <span>Get Started</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </motion.button>
+
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setShowCapabilities(v => !v)}
+              className="inline-flex items-center justify-center gap-2 px-6 h-11 sm:h-12 rounded-full text-[13px] font-medium tracking-tight border transition-all duration-200 cursor-pointer"
+              style={{
+                background: isDark ? 'rgba(16, 26, 40, 0.72)' : 'rgba(255, 255, 255, 0.85)',
+                borderColor: isDark ? 'rgba(120, 152, 186, 0.28)' : '#D8E0EA',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <span>{showCapabilities ? 'Hide capabilities' : 'Explore workspace'}</span>
+              {showCapabilities ? (
+                <ArrowUp className="w-3.5 h-3.5 opacity-70" />
+              ) : (
+                <ArrowDown className="w-3.5 h-3.5 opacity-70" />
+              )}
+            </motion.button>
           </div>
+
+          {/* Signature Minimal Vertical Guide Stem OR Compact Capability Strip */}
+          <AnimatePresence mode="wait">
+            {showCapabilities ? (
+              <motion.div
+                key="capabilities"
+                initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-2xl w-full text-left"
+              >
+                {CAPABILITIES.map(cap => {
+                  const Icon = cap.icon
+                  return (
+                    <button
+                      key={cap.title}
+                      type="button"
+                      onClick={() => navigate(ROUTES.login)}
+                      className="group p-3.5 rounded-2xl border backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                      style={{
+                        background: isDark ? 'rgba(16, 26, 40, 0.78)' : 'rgba(255, 255, 255, 0.88)',
+                        borderColor: isDark ? 'rgba(120, 152, 186, 0.2)' : '#E5EAF0',
+                      }}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span
+                          className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                          style={{
+                            background: isDark ? 'rgba(120,152,186,0.16)' : '#EEF3F8',
+                            color: isDark ? '#9BB8D6' : '#142B4A',
+                          }}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="text-xs font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                          {cap.title}
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-snug" style={{ color: 'var(--text-muted)' }}>
+                        {cap.detail}
+                      </p>
+                    </button>
+                  )
+                })}
+              </motion.div>
+            ) : (
+              <motion.div
+                key="stem"
+                initial={{ opacity: 0, scaleY: 0.4 }}
+                animate={{ opacity: 1, scaleY: 1 }}
+                exit={{ opacity: 0, scaleY: 0.4 }}
+                transition={{ duration: 0.45, delay: 0.15 }}
+                className="mt-7 sm:mt-8 origin-top flex flex-col items-center"
+                aria-hidden="true"
+              >
+                <span
+                  className="block w-px h-8 sm:h-10"
+                  style={{
+                    background: isDark
+                      ? 'linear-gradient(to bottom, rgba(120,152,186,0.45), rgba(120,152,186,0.05))'
+                      : 'linear-gradient(to bottom, rgba(20,43,74,0.28), rgba(20,43,74,0.04))',
+                  }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
-      </div>
+      </main>
 
-      {/* Background Cinematic Elements */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(120,152,186,0.1)_0,transparent_68%)]" />
-        <div className="absolute bottom-0 left-0 right-0 h-[300px] sm:h-[480px] bg-gradient-to-t from-background to-transparent" />
-      </div>
+      {/* Bottom Interactive 3D Geodesic Dot Horizon */}
+      <div className="relative z-10 w-full shrink-0 mt-auto">
+        <DottedHorizonGlobe className="h-[220px] sm:h-[275px] md:h-[315px]" />
 
-      {/* Floating Features */}
-      <div className="absolute bottom-6 sm:bottom-10 left-0 right-0 flex flex-wrap justify-center gap-5 sm:gap-12 md:gap-20 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-text-muted z-10 px-4">
-        <div className="flex items-center gap-2"><Shield className="w-3.5 h-3.5" style={{ color: '#7898BA' }} /> SECURE BY DEFAULT</div>
-        <div className="flex items-center gap-2"><Globe className="w-3.5 h-3.5" style={{ color: '#7898BA' }} /> MULTI-MODEL SYNC</div>
-        <div className="flex items-center gap-2"><Zap className="w-3.5 h-3.5" style={{ color: '#7898BA' }} /> SUB-SECOND LATENCY</div>
+        {/* Subtle minimalist footer trust bar */}
+        <footer className="absolute bottom-3 sm:bottom-4 inset-x-0 px-6 sm:px-10 flex items-center justify-between max-w-[1380px] mx-auto text-[10px] font-medium tracking-[0.14em] uppercase pointer-events-none"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          <span className="hidden sm:inline-flex items-center gap-3">
+            <span>Secure by default</span>
+            <span aria-hidden="true">·</span>
+            <span>Multi-model sync</span>
+            <span aria-hidden="true">·</span>
+            <span>Sub-second latency</span>
+          </span>
+          <span className="mx-auto sm:mx-0">{BRAND.copyright}</span>
+        </footer>
       </div>
     </div>
   )
