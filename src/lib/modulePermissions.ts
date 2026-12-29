@@ -399,11 +399,10 @@ export const MODULE_PERMISSIONS: Record<string, ModulePermissionDefinition> = {
     moduleKey: 'markdown-file-gen',
     moduleName: 'MarkDown File Gen',
     supportedPermissions: [
-      'can_view',    // Access the module and view conversion history (markdown.read)
+      'can_view',    // Access the module (markdown.read)
       'can_create',  // Upload documents and initiate conversions (markdown.create)
       'can_edit',    // Edit generated Markdown content (markdown.edit)
       'can_export',  // Download generated Markdown files (markdown.download)
-      'can_delete',  // Delete conversion history and generated files (markdown.delete)
     ],
     description: 'Convert PDF, Word, and Excel documents to structured Markdown files'
   },

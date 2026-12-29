@@ -1,11 +1,7 @@
 // src/modules/MarkdownFileGen/store.ts
 import { create } from 'zustand'
-import { supabase } from '@/lib/supabase'
-import type { UploadedFile, ConversionHistory, SupportedFormat } from './types'
-import { convertToMarkdown, generateMarkdownFilename, getFileFormat } from './conversionEngine'
-
-// Maximum number of conversion history entries per user
-const MAX_HISTORY_COUNT = 10
+import type { UploadedFile } from './types'
+import { convertToMarkdown, getFileFormat } from './conversionEngine'
 
 interface MarkdownFileGenState {
   // Upload state
@@ -16,10 +12,7 @@ interface MarkdownFileGenState {
   activeFileId: string | null
   previewMode: 'source' | 'preview'
   editedMarkdown: string
-  
-  // History state
-  history: ConversionHistory[]
-  historyLoading: boolean
+  showPreviewModal: boolean
   
   // Actions
   addFiles: (files: File[]) => void
@@ -31,11 +24,7 @@ interface MarkdownFileGenState {
   setActiveFile: (id: string | null) => void
   setPreviewMode: (mode: 'source' | 'preview') => void
   setEditedMarkdown: (markdown: string) => void
-  
-  loadHistory: () => Promise<void>
-  saveToHistory: (file: UploadedFile) => Promise<void>
-  deleteFromHistory: (id: string) => Promise<void>
-  loadFromHistory: (item: ConversionHistory) => void
+  setShowPreviewModal: (show: boolean) => void
 }
 
 export const useMarkdownFileGenStore = create<MarkdownFileGenState>((set, get) => ({
@@ -44,8 +33,7 @@ export const useMarkdownFileGenStore = create<MarkdownFileGenState>((set, get) =
   activeFileId: null,
   previewMode: 'source',
   editedMarkdown: '',
-  history: [],
-  historyLoading: false,
+  showPreviewModal: false,
 
   addFiles: (newFiles: File[]) => {
     const validFiles = newFiles.filter(f => {
@@ -70,12 +58,12 @@ export const useMarkdownFileGenStore = create<MarkdownFileGenState>((set, get) =
     set(state => {
       const newFiles = state.files.filter(f => f.id !== id)
       const newActiveId = state.activeFileId === id ? null : state.activeFileId
-      return { files: newFiles, activeFileId: newActiveId }
+      return { files: newFiles, activeFileId: newActiveId, showPreviewModal: newActiveId ? state.showPreviewModal : false }
     })
   },
 
   clearFiles: () => {
-    set({ files: [], activeFileId: null, editedMarkdown: '' })
+    set({ files: [], activeFileId: null, editedMarkdown: '', showPreviewModal: false })
   },
 
   convertFile: async (id: string) => {
@@ -90,7 +78,6 @@ export const useMarkdownFileGenStore = create<MarkdownFileGenState>((set, get) =
       isConverting: true,
     }))
 
-    // Simulate progress
     const progressInterval = setInterval(() => {
       set(state => ({
         files: state.files.map(f => 
@@ -116,13 +103,8 @@ export const useMarkdownFileGenStore = create<MarkdownFileGenState>((set, get) =
           activeFileId: id,
           editedMarkdown: result.markdown,
           previewMode: 'source',
+          showPreviewModal: true,
         }))
-        
-        // Auto-save to history
-        const updatedFile = get().files.find(f => f.id === id)
-        if (updatedFile) {
-          await get().saveToHistory(updatedFile)
-        }
       } else {
         set(state => ({
           files: state.files.map(f => 
@@ -162,6 +144,7 @@ export const useMarkdownFileGenStore = create<MarkdownFileGenState>((set, get) =
       activeFileId: id, 
       editedMarkdown: file?.markdown || '',
       previewMode: 'source',
+      showPreviewModal: id !== null && !!file?.markdown,
     })
   },
 
@@ -173,97 +156,7 @@ export const useMarkdownFileGenStore = create<MarkdownFileGenState>((set, get) =
     set({ editedMarkdown: markdown })
   },
 
-  loadHistory: async () => {
-    set({ historyLoading: true })
-    try {
-      const { data, error } = await supabase
-        .from('markdown_conversions')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(MAX_HISTORY_COUNT)
-      
-      if (error) throw error
-      set({ history: data || [] })
-    } catch (error) {
-      console.error('Failed to load history:', error)
-    } finally {
-      set({ historyLoading: false })
-    }
-  },
-
-  saveToHistory: async (file: UploadedFile) => {
-    if (!file.markdown) return
-    
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      
-      // Auto-rotate: delete oldest entries if at limit
-      const { data: existingCount } = await supabase
-        .from('markdown_conversions')
-        .select('id, created_at')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-      
-      if (existingCount && existingCount.length >= MAX_HISTORY_COUNT) {
-        // Delete oldest entries to make room (keep MAX_HISTORY_COUNT - 1 to allow new one)
-        const idsToDelete = existingCount
-          .slice(MAX_HISTORY_COUNT - 1)
-          .map(r => r.id)
-        
-        if (idsToDelete.length > 0) {
-          await supabase
-            .from('markdown_conversions')
-            .delete()
-            .in('id', idsToDelete)
-        }
-      }
-      
-      // Insert new conversion
-      const { error } = await supabase
-        .from('markdown_conversions')
-        .insert({
-          user_id: user.id,
-          original_filename: file.name,
-          file_format: file.format,
-          file_size_bytes: file.size,
-          markdown_content: file.markdown,
-          markdown_filename: generateMarkdownFilename(file.name),
-          status: 'completed',
-          metadata: {},
-        })
-      
-      if (error) throw error
-      
-      // Reload history
-      await get().loadHistory()
-    } catch (error) {
-      console.error('Failed to save to history:', error)
-    }
-  },
-
-  deleteFromHistory: async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from('markdown_conversions')
-        .delete()
-        .eq('id', id)
-      
-      if (error) throw error
-      
-      set(state => ({
-        history: state.history.filter(h => h.id !== id),
-      }))
-    } catch (error) {
-      console.error('Failed to delete from history:', error)
-    }
-  },
-
-  loadFromHistory: (item: ConversionHistory) => {
-    set({
-      editedMarkdown: item.markdown_content,
-      previewMode: 'source',
-      activeFileId: null,
-    })
+  setShowPreviewModal: (show: boolean) => {
+    set({ showPreviewModal: show })
   },
 }))

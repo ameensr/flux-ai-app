@@ -14,21 +14,6 @@ export interface UploadedFile {
   error?: string
 }
 
-export interface ConversionHistory {
-  id: string
-  user_id: string
-  original_filename: string
-  file_format: SupportedFormat
-  file_size_bytes: number
-  markdown_content: string
-  markdown_filename: string
-  status: 'processing' | 'completed' | 'failed'
-  error_message?: string
-  metadata: Record<string, unknown>
-  created_at: string
-  updated_at: string
-}
-
 export interface ConversionResult {
   success: boolean
   markdown: string

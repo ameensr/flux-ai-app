@@ -1,7 +1,7 @@
 // src/modules/MarkdownFileGen/components/FileUpload.tsx
 import React, { useCallback, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Upload, FileText, FileSpreadsheet, X, RefreshCw, CheckCircle, AlertCircle, Trash2 } from 'lucide-react'
+import { Upload, FileText, FileSpreadsheet, X, RefreshCw, CheckCircle, AlertCircle, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useMarkdownFileGenStore } from '../store'
 import { isSupported, formatFileSize, getFileFormat } from '../conversionEngine'
@@ -23,11 +23,11 @@ const FORMAT_COLORS: Record<string, string> = {
   xlsx: '#10b981',
 }
 
-function FileCard({ file, onRemove, onConvert, onSelect, isActive }: {
+function FileCard({ file, onRemove, onConvert, onView, isActive }: {
   file: UploadedFile
   onRemove: () => void
   onConvert: () => void
-  onSelect: () => void
+  onView: () => void
   isActive: boolean
 }) {
   const Icon = FORMAT_ICONS[file.format] || FileText
@@ -38,10 +38,8 @@ function FileCard({ file, onRemove, onConvert, onSelect, isActive }: {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
-      onClick={file.status === 'completed' ? onSelect : undefined}
       className={cn(
         'relative rounded-xl p-3 transition-all',
-        file.status === 'completed' && 'cursor-pointer hover:scale-[1.01]',
         isActive && 'ring-2 ring-[var(--accent)]'
       )}
       style={{
@@ -89,10 +87,20 @@ function FileCard({ file, onRemove, onConvert, onSelect, isActive }: {
           {file.status === 'pending' && (
             <button
               onClick={(e) => { e.stopPropagation(); onConvert() }}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:scale-[1.02]"
               style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
             >
               Convert
+            </button>
+          )}
+          {file.status === 'completed' && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onView() }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:scale-[1.02]"
+              style={{ background: 'var(--accent)', color: 'var(--accent-fg)' }}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              View
             </button>
           )}
           {file.status === 'failed' && (
@@ -131,7 +139,7 @@ function FileCard({ file, onRemove, onConvert, onSelect, isActive }: {
 }
 
 export function FileUpload({ canCreate }: { canCreate: boolean }) {
-  const { files, addFiles, removeFile, convertFile, convertAllFiles, setActiveFile, activeFileId, isConverting } = useMarkdownFileGenStore()
+  const { files, addFiles, removeFile, convertFile, convertAllFiles, setActiveFile, activeFileId, isConverting, setShowPreviewModal } = useMarkdownFileGenStore()
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   
@@ -248,7 +256,7 @@ export function FileUpload({ canCreate }: { canCreate: boolean }) {
                 file={file}
                 onRemove={() => removeFile(file.id)}
                 onConvert={() => convertFile(file.id)}
-                onSelect={() => setActiveFile(file.id)}
+                onView={() => { setActiveFile(file.id); setShowPreviewModal(true) }}
                 isActive={activeFileId === file.id}
               />
             ))}
