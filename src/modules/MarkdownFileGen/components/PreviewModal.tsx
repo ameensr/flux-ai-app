@@ -130,7 +130,7 @@ export function PreviewModal({ canEdit, canExport }: { canEdit: boolean; canExpo
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="relative z-10 w-full max-w-4xl max-h-[85vh] flex flex-col rounded-3xl overflow-hidden"
+            className="relative z-10 w-full max-w-4xl h-[min(85vh,780px)] max-h-[85vh] flex flex-col rounded-3xl overflow-hidden"
             style={{
               background: 'var(--surface)',
               border: '1px solid var(--glass-border)',
@@ -249,13 +249,13 @@ export function PreviewModal({ canEdit, canExport }: { canEdit: boolean; canExpo
             </div>
             
             {/* Content */}
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
               <motion.div
                 key={previewMode}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.15 }}
-                className="h-full overflow-auto"
+                className="flex-1 min-h-0 flex flex-col"
               >
                 {previewMode === 'source' ? (
                   <textarea
@@ -263,7 +263,7 @@ export function PreviewModal({ canEdit, canExport }: { canEdit: boolean; canExpo
                     onChange={e => canEdit && setEditedMarkdown(e.target.value)}
                     readOnly={!canEdit}
                     className={cn(
-                      'w-full h-full min-h-[400px] p-5 text-sm font-mono resize-none outline-none',
+                      'w-full flex-1 min-h-0 p-5 text-sm font-mono resize-none outline-none overflow-y-auto overscroll-contain',
                       !canEdit && 'cursor-default'
                     )}
                     style={{
@@ -274,7 +274,7 @@ export function PreviewModal({ canEdit, canExport }: { canEdit: boolean; canExpo
                   />
                 ) : (
                   <div
-                    className="p-5 min-h-[400px]"
+                    className="w-full flex-1 min-h-0 overflow-y-auto overscroll-contain p-5"
                     dangerouslySetInnerHTML={{ __html: renderedHtml }}
                   />
                 )}

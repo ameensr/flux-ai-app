@@ -34,6 +34,10 @@ interface AppState {
   setPermissionMap: (map: RolePermissionMap) => void
   permissionsLoaded: boolean
   setPermissionsLoaded: (loaded: boolean) => void
+  isPasswordRecovery: boolean
+  setPasswordRecovery: (active: boolean) => void
+  recoveryError: string | null
+  setRecoveryError: (error: string | null) => void
   initSession: (user: AuthUser, map: RolePermissionMap) => void
 }
 
@@ -53,5 +57,9 @@ export const useAppStore = create<AppState>((set) => ({
   setPermissionMap: (map) => set({ permissionMap: map }),
   permissionsLoaded: false,
   setPermissionsLoaded: (loaded) => set({ permissionsLoaded: loaded }),
+  isPasswordRecovery: false,
+  setPasswordRecovery: (active) => set({ isPasswordRecovery: active }),
+  recoveryError: null,
+  setRecoveryError: (error) => set({ recoveryError: error }),
   initSession: (user, map) => set({ user, isAuthenticated: !!user, permissionMap: map, permissionsLoaded: true }),
 }))

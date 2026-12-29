@@ -3,3 +3,6 @@ verify_jwt = true
 
 [functions.admin-ai-config]
 verify_jwt = true
+
+[functions.admin-storage-usage]
+verify_jwt = true

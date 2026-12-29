@@ -1,5 +1,5 @@
--- ============================================================================
--- COMBINED QALY-AI SCHEMA — Single-file Supabase bootstrap migration
+﻿-- ============================================================================
+-- COMBINED QALY-AI SCHEMA â€” Single-file Supabase bootstrap migration
 --
 -- PURPOSE
 --   Initializes a brand-new, empty Supabase project (production "Qaly-ai")
@@ -7,8 +7,8 @@
 --   Does NOT copy Flux-ai development data, users, secrets, or API keys.
 --
 -- ARCHITECTURE
---   LOCAL DEVELOPMENT  → Flux-ai  (numbered migrations via `supabase db reset`)
---   VERCEL / ORG PROD  → Qaly-ai  (THIS file once on a fresh Supabase project)
+--   LOCAL DEVELOPMENT  â†’ Flux-ai  (numbered migrations via `supabase db reset`)
+--   VERCEL / ORG PROD  â†’ Qaly-ai  (THIS file once on a fresh Supabase project)
 --
 -- HOW THIS FILE WAS BUILT
 --   Initially reconciled from migrations 000..072 + every supabase.from()/rpc()
@@ -25,7 +25,7 @@
 --
 -- USAGE (fresh Qaly-ai only)
 --   1. Create new Supabase project
---   2. SQL Editor → paste/run THIS FILE once
+--   2. SQL Editor â†’ paste/run THIS FILE once
 --   3. Register first user via the app
 --   4. Run Super Admin assignment (SECTION at end of this file)
 --   5. Set VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY on Vercel
@@ -42,14 +42,14 @@ create schema if not exists private;
 revoke all on schema private from public;
 grant usage on schema private to postgres;
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create extension if not exists pgcrypto; -- gen_random_uuid()
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 1: Generic helpers
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create or replace function public.set_updated_at()
 returns trigger language plpgsql as $$
@@ -57,14 +57,14 @@ begin new.updated_at = now(); return new; end;
 $$;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION 2: Core RBAC — roles, modules, permissions, role_module_permissions
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION 2: Core RBAC â€” roles, modules, permissions, role_module_permissions
 -- (source: 003_rbac.sql, extended by 008, 023, 026, 028, 035, 056)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 -- NOTE ON ORDERING: table creation happens here, but RLS/policies for these
 -- four tables are deferred to SECTION 4B (after public.profiles exists),
--- because their admin-write policies need to query public.profiles — and
+-- because their admin-write policies need to query public.profiles â€” and
 -- CREATE POLICY validates referenced relations at creation time (unlike a
 -- plpgsql function body, which defers checks until it actually runs).
 -- Creating them here first would fail against a clean database.
@@ -116,11 +116,11 @@ create trigger rmp_updated_at
   for each row execute function public.set_updated_at();
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 3: Enterprise RBAC support tables needed by profiles' FKs
 -- (source: 008_enterprise_rbac.sql)
 -- RLS/policies for these are also deferred to SECTION 4B for the same reason.
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.departments (
   id          uuid primary key default gen_random_uuid(),
@@ -138,15 +138,15 @@ create table if not exists public.plans (
 );
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 4: public.profiles
 --
--- DISCREPANCY NOTE: no migration in this repo CREATEs this table — it was
+-- DISCREPANCY NOTE: no migration in this repo CREATEs this table â€” it was
 -- created directly in the Supabase dashboard. Reconstructed here from every
 -- ALTER TABLE public.profiles across 003/008/010-012/025/031/033 plus real
 -- .select()/.insert() column usage in the application (AuthPage.tsx,
 -- App.tsx, UserManagement.tsx, useAppStore.ts Profile type).
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.profiles (
   id             uuid primary key references auth.users(id) on delete cascade,
@@ -154,7 +154,7 @@ create table if not exists public.profiles (
   full_name      text,
   phone          text,                                          -- 025_profiles_phone.sql
   role           text not null default 'free',
-  team_id        uuid,                                           -- DEPRECATED: teams feature removed (032/036). No FK — the `teams` table is not created by this migration and the historical FK was dropped via CASCADE when teams was dropped.
+  team_id        uuid,                                           -- DEPRECATED: teams feature removed (032/036). No FK â€” the `teams` table is not created by this migration and the historical FK was dropped via CASCADE when teams was dropped.
   employee_id    text,                                           -- 008_enterprise_rbac.sql
   department_id  uuid references public.departments(id) on delete set null,
   plan_id        uuid references public.plans(id) on delete set null,
@@ -267,11 +267,11 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 4B: RLS + policies for roles/modules/permissions/role_module_permissions
 -- /departments/plans (deferred here from SECTIONS 2-3 because these policies
 -- query public.profiles, which did not exist until SECTION 4 above).
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 alter table public.roles enable row level security;
 drop policy if exists "roles_read_all"    on public.roles;
@@ -319,10 +319,10 @@ drop policy if exists "plans_read_all" on public.plans;
 create policy "plans_read_all" on public.plans for select using (true);
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 5: RBAC RPC functions (used by frontend + edge functions)
 -- (source: 004_rbac_helpers.sql, 005_rbac_get_permissions.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create or replace function private.check_module_permission(
   p_role_key       text,
@@ -389,10 +389,10 @@ returns boolean language sql stable security definer as $$
 $$;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION 6: Enterprise RBAC extras — overrides, templates, audit logs
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION 6: Enterprise RBAC extras â€” overrides, templates, audit logs
 -- (source: 008_enterprise_rbac.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.user_permission_overrides (
   id            uuid primary key default gen_random_uuid(),
@@ -465,13 +465,13 @@ create index if not exists audit_logs_created_at_idx on public.audit_logs (creat
 create index if not exists audit_logs_actor_id_idx   on public.audit_logs (actor_id);
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 7: AI provider configuration, prompts, usage logs
 -- (source: 001_ai_provider_configs.sql, 002_ai_module_prompts.sql,
 --  018_fix_ai_provider_rls.sql, 019_fix_usage_logs_fk.sql, 026)
--- NOTE: No ai_provider_configs data is seeded — API keys are secrets and must
+-- NOTE: No ai_provider_configs data is seeded â€” API keys are secrets and must
 -- be configured post-deploy via the Admin > AI Settings UI.
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.ai_provider_configs (
   id                   uuid primary key default gen_random_uuid(),
@@ -576,7 +576,7 @@ create policy "admins_read_versions" on public.ai_prompt_versions
   for select using ( exists (select 1 from public.profiles where id = auth.uid() and role = 'admin') );
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 8: Projects & Project Members (Project Hub)
 --
 -- DISCREPANCY NOTE: uses the 034_project_hub.sql shape (name/status/tags/
@@ -585,7 +585,7 @@ create policy "admins_read_versions" on public.ai_prompt_versions
 -- shape (project_name/project_code unique/is_active) which real application
 -- code never queries.
 -- (source: 034, 035, 039_fix_project_member_role_hierarchy.sql, 040, 043, 044)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.projects (
   id                uuid primary key default gen_random_uuid(),
@@ -627,7 +627,7 @@ create table if not exists public.project_members (
 create index if not exists idx_project_members_project_id on public.project_members(project_id);
 create index if not exists idx_project_members_user_id    on public.project_members(user_id);
 
--- ── Helper functions ──────────────────────────────────────────────────────────
+-- â”€â”€ Helper functions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 -- Final version from 040_fix_qa_lead_project_access.sql: qa_lead excluded so
 -- QA Leads follow strict project-membership rules like regular users.
@@ -698,7 +698,7 @@ begin
 end;
 $$;
 
--- Final (065): only admins get global bypass — managers must be owner/lead on that project
+-- Final (065): only admins get global bypass â€” managers must be owner/lead on that project
 create or replace function private.can_modify_project_member_role(
   p_member_id uuid,
   p_new_role  text
@@ -791,7 +791,7 @@ begin
 end;
 $$;
 
--- ── RLS: projects ─────────────────────────────────────────────────────────────
+-- â”€â”€ RLS: projects â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 alter table public.projects enable row level security;
 
@@ -840,7 +840,7 @@ create trigger projects_add_creator_as_owner
   after insert on public.projects
   for each row execute function private.add_project_creator_as_owner();
 
--- ── RLS: project_members ──────────────────────────────────────────────────────
+-- â”€â”€ RLS: project_members â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 alter table public.project_members enable row level security;
 
@@ -875,7 +875,7 @@ create policy "project_members_delete" on public.project_members for delete usin
   private.can_remove_project_member(id)
 );
 
--- ── Triggers: last-owner protection (039) ─────────────────────────────────────
+-- â”€â”€ Triggers: last-owner protection (039) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 create or replace function public.prevent_last_owner_role_change()
 returns trigger language plpgsql set search_path = public as $$
@@ -946,10 +946,10 @@ create trigger prevent_last_owner_deletion_trigger
   for each row execute function public.prevent_last_owner_deletion();
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 9: Project deletion audit trail
 -- (source: 044_project_cascade_deletion.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.project_deletion_audit (
   id                       uuid primary key default gen_random_uuid(),
@@ -976,7 +976,7 @@ create policy "project_deletion_audit_insert" on public.project_deletion_audit
 
 -- Logs project deletion details before CASCADE delete removes all associated
 -- data (weekly_reports/daily_support_logs/daily_release_testing_status are
--- only created further down in SECTIONS 10/13 — that's fine, plpgsql
+-- only created further down in SECTIONS 10/13 â€” that's fine, plpgsql
 -- function bodies are not validated against the catalog until they actually
 -- run, and by the time this trigger can fire, the whole script will have
 -- finished and those tables will exist).
@@ -1011,10 +1011,10 @@ create trigger projects_deletion_audit
   for each row execute function public.log_project_deletion();
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 10: Weekly Reports (QA Weekly Report module)
--- (source: 007_weekly_reports.sql, 021, 031, 034, 044, 059, 075 — 075 is final RLS)
--- ══════════════════════════════════════════════════════════════════════════════
+-- (source: 007_weekly_reports.sql, 021, 031, 034, 044, 059, 075 â€” 075 is final RLS)
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.weekly_reports (
   id              uuid primary key default gen_random_uuid(),
@@ -1099,10 +1099,10 @@ create policy "weekly_reports_delete_team" on public.weekly_reports
   );
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 11: Login activity tracking
 -- (source: 014_login_events.sql, 022_fix_login_events_admin_rls.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.login_events (
   id          uuid primary key default gen_random_uuid(),
@@ -1192,7 +1192,7 @@ $$;
 revoke all on function public.list_my_sessions() from public;
 grant execute on function public.list_my_sessions() to authenticated;
 
--- Revoke all other sessions for caller (071) — Sign Out All Other Devices
+-- Revoke all other sessions for caller (071) â€” Sign Out All Other Devices
 create or replace function public.revoke_my_other_sessions(
   p_current_session_id uuid default null
 )
@@ -1276,7 +1276,7 @@ $$;
 revoke all on function public.revoke_my_other_sessions(uuid) from public;
 grant execute on function public.revoke_my_other_sessions(uuid) to authenticated;
 
--- Prepare hard-delete of a user (068) — used by admin-permissions edge function
+-- Prepare hard-delete of a user (068) â€” used by admin-permissions edge function
 create or replace function public.admin_prepare_user_deletion(
   target_user_id uuid,
   actor_user_id uuid default null
@@ -1335,13 +1335,13 @@ grant execute on function public.admin_prepare_user_deletion(uuid, uuid) to serv
 grant execute on function public.admin_prepare_user_deletion(uuid, uuid) to authenticated;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION 12: Daily Update Report — dropdown master config
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION 12: Daily Update Report â€” dropdown master config
 -- (source: 013_daily_update_report.sql, 031, 036, 038, 039_add_issue_source,
 --  041_daily_report_testing_status_enhancements.sql)
--- NOTE: category 'status' was renamed to 'testing_status' by migration 041 —
+-- NOTE: category 'status' was renamed to 'testing_status' by migration 041 â€”
 -- this table is created directly with the final 'testing_status' category.
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.daily_report_dropdown_configs (
   id uuid primary key default gen_random_uuid(),
@@ -1385,13 +1385,13 @@ create policy "daily_report_configs_write" on public.daily_report_dropdown_confi
 );
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION 13: Daily Update Report — Support & Exception Log / Release Testing Log
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION 13: Daily Update Report â€” Support & Exception Log / Release Testing Log
 -- (source: 013, 031, 034, 039_add_issue_source_column.sql,
---  041_daily_report_testing_status_enhancements.sql — renamed status ->
---  testing_status, 042_daily_report_project_role_access.sql — final RLS,
---  044 — CASCADE FK)
--- ══════════════════════════════════════════════════════════════════════════════
+--  041_daily_report_testing_status_enhancements.sql â€” renamed status ->
+--  testing_status, 042_daily_report_project_role_access.sql â€” final RLS,
+--  044 â€” CASCADE FK)
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.daily_support_logs (
   id uuid primary key default gen_random_uuid(),
@@ -1518,10 +1518,10 @@ grant execute on function private.get_user_project_role(uuid) to authenticated;
 grant execute on function private.can_edit_in_project(uuid)   to authenticated;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION 14: Daily Update Report — Dynamic column customization
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION 14: Daily Update Report â€” Dynamic column customization
 -- (source: 056_daily_report_dynamic_columns.sql, 057, 058)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.daily_report_column_configs (
   id                    uuid primary key default gen_random_uuid(),
@@ -1618,7 +1618,7 @@ create trigger column_mappings_updated_at
   before update on public.daily_report_column_mappings
   for each row execute function public.set_updated_at();
 
--- ── RLS ──────────────────────────────────────────────────────────────────────
+-- â”€â”€ RLS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 alter table public.daily_report_column_configs ENABLE ROW LEVEL SECURITY;
 alter table public.daily_report_custom_field_values ENABLE ROW LEVEL SECURITY;
@@ -1739,7 +1739,7 @@ create policy "column_mappings_write" on public.daily_report_column_mappings for
 );
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 15: Team Capacity
 --
 -- DISCREPANCY NOTE: 030_team_capacity.sql's team_capacity_reports.report_id
@@ -1748,13 +1748,13 @@ create policy "column_mappings_write" on public.daily_report_column_mappings for
 -- real historical/report table is `weekly_reports`). That FK is DROPPED here
 -- so this table can actually be created on a fresh database. Additionally,
 -- neither team_capacity_reports nor team_capacity_members is queried by any
--- current frontend code (confirmed via grep across src/) — flagged as
+-- current frontend code (confirmed via grep across src/) â€” flagged as
 -- POTENTIALLY UNUSED. Included for schema completeness / data preservation
 -- since a genuine "Team Capacity" UI (TeamCapacityModal, TeamCapacityUpload,
 -- TeamCapacityDisplay) exists and may persist data through a path not
 -- captured by this audit.
 -- (source: 030_team_capacity.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.team_capacity_reports (
   id UUID primary key default gen_random_uuid(),
@@ -1828,11 +1828,11 @@ create trigger trigger_update_team_capacity_reports_updated_at
   for each row execute function public.update_team_capacity_updated_at();
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 16: Announcements
--- (source: 015, 016, 017_announcements_rls_rbac.sql, 020, 027 — route moved
+-- (source: 015, 016, 017_announcements_rls_rbac.sql, 020, 027 â€” route moved
 --  to /admin/announcements)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.announcements (
     id              UUID primary key default gen_random_uuid(),
@@ -1960,12 +1960,12 @@ grant select, insert on public.announcement_reads to authenticated;
 grant select, insert on public.announcement_acknowledgements to authenticated;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 17: Maintenance mode (role-based)
 -- (source: 024_maintenance_mode.sql)
 -- Realtime required: src/App.tsx subscribes to postgres_changes UPDATE
 -- events on this table to live-refresh the maintenance banner.
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.maintenance_config (
   id              UUID primary key default gen_random_uuid(),
@@ -2020,13 +2020,13 @@ exception when undefined_object then
 end $$;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION 17B: Centralised AI platform config (kill-switch + allowlist)
 -- (source: 072_ai_platform_config.sql, 073_ai_platform_allowed_users.sql)
 -- Realtime required: src/App.tsx subscribes to postgres_changes UPDATE
 -- events on this table to live-refresh AI availability.
 -- allowed_user_ids: empty = admins only; non-empty = those users (+ admins).
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 create table if not exists public.ai_platform_config (
   id          UUID primary key default gen_random_uuid(),
@@ -2079,13 +2079,13 @@ exception when undefined_object then
 end $$;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION 18: Seed data — roles, modules, permissions, role_module_permissions
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION 18: Seed data â€” roles, modules, permissions, role_module_permissions
 -- (source: 003, 008, 009, 013, 016, 023, 026, 028, 035, 056 reconciled to
 --  their FINAL cumulative state)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
--- ── Roles (003 + 008) ──────────────────────────────────────────────────────
+-- â”€â”€ Roles (003 + 008) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 insert into public.roles (role_key, role_name, description, is_system, priority) values
   ('admin',        'Administrator',  'Full platform access. Manages users, permissions, AI settings.', true,  10),
@@ -2116,7 +2116,7 @@ begin
   update public.roles set inherits_from = r_qa_lead where role_key = 'qa_engineer';
 end $$;
 
--- ── Modules (final set after 003, 009, 013, 016/027, 028 removal, 034/035) ──
+-- â”€â”€ Modules (final set after 003, 009, 013, 016/027, 028 removal, 034/035) â”€â”€
 -- NOTE: 'prompt-settings' and 'analytics' were seeded in 003 but removed in
 -- 028 as never-implemented; they are intentionally excluded here.
 
@@ -2140,7 +2140,7 @@ on conflict (module_key) do update set
   icon        = excluded.icon,
   sort_order  = excluded.sort_order;
 
--- ── Permissions (final set after 003, 016, 023 can_manage->can_configure, 035, 056) ──
+-- â”€â”€ Permissions (final set after 003, 016, 023 can_manage->can_configure, 035, 056) â”€â”€
 -- NOTE: 'can_manage' was renamed to 'can_configure' by migration 023 and is
 -- intentionally excluded here (only 'can_configure' is seeded).
 
@@ -2166,7 +2166,7 @@ insert into public.permissions (permission_key, permission_name, description) va
   ('can_manage_project_config', 'Manage Project Config',       'Can manage the column configuration for a specific project')
 on conflict (permission_key) do nothing;
 
--- ── Departments & plans (008) ──────────────────────────────────────────────
+-- â”€â”€ Departments & plans (008) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 insert into public.departments (name) values
   ('QA'), ('Development'), ('Management'), ('Support'), ('HR'), ('Finance'), ('Operations')
@@ -2191,14 +2191,14 @@ insert into public.permission_templates (name, description, config) values
   ('Guest',         'Minimal read-only access', '{"preset":"guest"}')
 on conflict (name) do nothing;
 
--- ── role_module_permissions matrix ──────────────────────────────────────────
+-- â”€â”€ role_module_permissions matrix â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 -- Base matrix follows 026_cleanup_module_permissions.sql (the last full
--- rebuild — it DELETEd and reseeded everything with only meaningful
+-- rebuild â€” it DELETEd and reseeded everything with only meaningful
 -- permissions per module), then layers on 035 (project-hub) and 056
 -- (daily-report column-management permissions). Enterprise (non-system)
 -- roles default to false across the board (deny-by-default), matching 026's
 -- final loop. NOTE: 'ai-settings' and 'user-management' modules are
--- intentionally left unseeded here — no migration ever seeded
+-- intentionally left unseeded here â€” no migration ever seeded
 -- role_module_permissions for them either; those admin-only routes are
 -- gated directly by role === 'admin' checks in the frontend, not the
 -- permission matrix (preserved as-is as a discrepancy, not assumed away).
@@ -2297,7 +2297,7 @@ begin
   on conflict (role_id, module_id, permission_id) do update set is_enabled = excluded.is_enabled;
 end $$;
 
--- ── Project Hub permissions (035) ───────────────────────────────────────────
+-- â”€â”€ Project Hub permissions (035) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 insert into public.permissions (permission_key, permission_name, description)
 values
@@ -2348,7 +2348,7 @@ begin
   end loop;
 end $$;
 
--- ── Daily Report column-management permissions (056) ────────────────────────
+-- â”€â”€ Daily Report column-management permissions (056) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 do $$
 declare
@@ -2374,10 +2374,10 @@ begin
 end $$;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION 19: Seed data — Daily Report dropdown configs & system column configs
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION 19: Seed data â€” Daily Report dropdown configs & system column configs
 -- (source: 013, 039_add_issue_source_column.sql, 056)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 insert into public.daily_report_dropdown_configs (category, value, sort_order) values
   ('branch', 'main', 1),
@@ -2406,7 +2406,7 @@ insert into public.daily_report_dropdown_configs (category, value, sort_order) v
 on conflict (category, value) do nothing;
 
 -- config_category is populated here (matching 056's original seed exactly) even
--- though the frontend no longer reads it (deprecated by 057) — kept as
+-- though the frontend no longer reads it (deprecated by 057) â€” kept as
 -- historical/debugging metadata per 057's own comment, so a fresh project's
 -- data matches what a real upgraded project actually has on disk.
 -- dropdown_options are pre-populated with what 057's one-time backfill would
@@ -2457,13 +2457,13 @@ values
 on conflict do nothing;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION 20: Seed data — default AI module prompts
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION 20: Seed data â€” default AI module prompts
 -- (source: 002_ai_module_prompts.sql)
 -- NOTE: created_by requires an existing auth.users row. On a brand-new
 -- project with zero users this insert is a safe no-op (WHERE guard below);
 -- run it again (or via the Admin UI) after the first admin account exists.
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 -- Skip on empty Auth (fresh project). After first user exists, either re-run
 -- this block or configure prompts via Admin UI.
@@ -2484,9 +2484,9 @@ cross join lateral (
 ) u
 on conflict do nothing;
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- END OF COMBINED SCHEMA
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 -- Pin search_path on all private helpers
 do $$
@@ -2514,7 +2514,7 @@ grant usage on schema private to postgres, authenticated, service_role;
 grant execute on all functions in schema private to authenticated;
 grant execute on all functions in schema private to service_role;
 
--- App RPCs (SECURITY INVOKER → call private DEFINER bodies)
+-- App RPCs (SECURITY INVOKER â†’ call private DEFINER bodies)
 create or replace function public.get_role_permissions(p_role_key text)
 returns table(module_key text, permission_key text, is_enabled boolean)
 language sql
@@ -2940,10 +2940,10 @@ EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION (080): Release Task Tracker Module
 -- (source: 080_release_task_tracker.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 -- Register module
 INSERT INTO public.modules (module_key, module_name, route_path, icon, is_active, sort_order)
@@ -3160,10 +3160,10 @@ GRANT ALL ON TABLE public.release_task_history          TO authenticated, anon, 
 GRANT ALL ON TABLE public.release_task_dropdown_configs TO authenticated, anon, service_role;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION (081): Estimation Hours Lock
 -- (source: 081_estimation_hours_lock.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 -- Lock columns on support_issues
 ALTER TABLE public.support_issues
@@ -3174,10 +3174,10 @@ ALTER TABLE public.support_issues
 CREATE INDEX IF NOT EXISTS idx_support_issues_locked ON public.support_issues(estimated_hours_locked);
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION (082): Support Issue Tracker — New Columns
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION (082): Support Issue Tracker â€” New Columns
 -- (source: 082_support_tracker_new_columns.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 ALTER TABLE public.support_issues
   ADD COLUMN IF NOT EXISTS received_time             TIME,
@@ -3308,10 +3308,10 @@ BEGIN
 END $$;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
--- SECTION (083): Release Task Tracker — Estimation Redesign
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- SECTION (083): Release Task Tracker â€” Estimation Redesign
 -- (source: 083_release_task_estimation_redesign.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 ALTER TABLE public.release_tasks
   ADD COLUMN IF NOT EXISTS test_design_est_hrs        NUMERIC(6,2) NOT NULL DEFAULT 0,
@@ -3321,7 +3321,7 @@ ALTER TABLE public.release_tasks
   ADD COLUMN IF NOT EXISTS received_date_time         TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS actual_end_date            DATE;
 
--- Migrate existing estimated_hours → functional_testing_est_hrs for legacy rows
+-- Migrate existing estimated_hours â†’ functional_testing_est_hrs for legacy rows
 UPDATE public.release_tasks
 SET functional_testing_est_hrs = estimated_hours
 WHERE functional_testing_est_hrs = 0
@@ -3349,7 +3349,7 @@ CREATE INDEX IF NOT EXISTS idx_release_tasks_actual_end  ON public.release_tasks
 
 
 -- ----------------------------------------------------------------------------
--- BOOTSTRAP Super Admin (run manually in SQL Editor — do NOT leave real emails
+-- BOOTSTRAP Super Admin (run manually in SQL Editor â€” do NOT leave real emails
 -- committed). Copy ONE block at a time, replace the email, run, confirm rows.
 -- ----------------------------------------------------------------------------
 
@@ -3370,10 +3370,10 @@ CREATE INDEX IF NOT EXISTS idx_release_tasks_actual_end  ON public.release_tasks
 -- SET role = 'super_admin', status = 'active', email = EXCLUDED.email
 -- RETURNING id, email, role, status;
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION (086): Project Data Archive
 -- (source: 086_project_data_archive.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 CREATE TABLE IF NOT EXISTS public.project_archive_jobs (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -3501,7 +3501,7 @@ BEGIN
   SELECT id INTO v_perm_id   FROM public.permissions WHERE permission_key = 'can_archive_data';
 
   IF v_module_id IS NULL OR v_perm_id IS NULL THEN
-    RAISE NOTICE 'project-hub module or can_archive_data permission not found — skipping grant';
+    RAISE NOTICE 'project-hub module or can_archive_data permission not found â€” skipping grant';
     RETURN;
   END IF;
 
@@ -3538,9 +3538,9 @@ COMMENT ON COLUMN public.project_archive_jobs.exported_report_ids IS
   'Exact UUIDs of weekly_reports rows included in the export.';
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION: StoryPot Module (source: 090_story_pot_module.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 INSERT INTO modules (module_key, module_name, route_path, icon, is_active, sort_order)
 VALUES ('story-pot', 'StoryPot', '/story-pot', 'Soup', true, 25)
@@ -3594,9 +3594,9 @@ BEGIN
 END $$;
 
 
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- SECTION: StoryPot Cache Tables (source: 091_storypot_cache.sql, 092_fix_storypot_rls.sql)
--- ══════════════════════════════════════════════════════════════════════════════
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 CREATE TABLE IF NOT EXISTS openproject_work_packages_cache (
   id BIGINT PRIMARY KEY,
@@ -4758,6 +4758,304 @@ SELECT d.id, ordinality::integer - 1, coalesce(item->>'taskId', '')
 FROM timesheet_drafts d
 CROSS JOIN LATERAL jsonb_array_elements(timesheet_entry_array(d.entries)) WITH ORDINALITY AS entries(item, ordinality)
 ON CONFLICT (draft_id, entry_index) DO NOTHING;
+
+-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+-- 109_database_storage_analytics.sql
+-- Streamlined PostgreSQL + Supabase Storage measurement for the Database Storage section.
+-- Drops any superseded overloaded RPC signature before creating the zero-arg function.
+
+DO $$
+BEGIN
+  GRANT USAGE ON SCHEMA storage TO postgres;
+  GRANT SELECT ON TABLE storage.objects TO postgres;
+EXCEPTION WHEN OTHERS THEN
+  NULL;
+END $$;
+
+-- Singleton storage quota configuration (NULL until explicitly set by Super Admin)
+CREATE TABLE IF NOT EXISTS public.storage_quota_config (
+  id uuid PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000001'::uuid,
+  db_capacity_bytes bigint NULL CHECK (db_capacity_bytes IS NULL OR db_capacity_bytes > 0),
+  file_capacity_bytes bigint NULL CHECK (file_capacity_bytes IS NULL OR file_capacity_bytes > 0),
+  plan_name text NULL,
+  updated_by uuid NULL REFERENCES auth.users(id),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.storage_quota_config (id, db_capacity_bytes, file_capacity_bytes, plan_name)
+VALUES ('00000000-0000-0000-0000-000000000001'::uuid, NULL, NULL, NULL)
+ON CONFLICT (id) DO NOTHING;
+
+ALTER TABLE public.storage_quota_config ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Admins can read storage quota config" ON public.storage_quota_config;
+CREATE POLICY "Admins can read storage quota config"
+  ON public.storage_quota_config
+  FOR SELECT
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.profiles p
+      WHERE p.id = auth.uid()
+        AND p.role IN ('admin', 'super_admin')
+    )
+  );
+
+REVOKE ALL ON TABLE public.storage_quota_config FROM PUBLIC;
+GRANT SELECT ON TABLE public.storage_quota_config TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.set_storage_quota_config(
+  p_db_capacity_bytes bigint DEFAULT NULL,
+  p_file_capacity_bytes bigint DEFAULT NULL,
+  p_plan_name text DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_role text;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: authentication required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT p.role INTO v_role
+  FROM public.profiles p
+  WHERE p.id = v_uid;
+
+  IF v_role IS NULL OR v_role <> 'super_admin' THEN
+    RAISE EXCEPTION 'Forbidden: only super_admin can update storage quota limits'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_db_capacity_bytes IS NOT NULL AND p_db_capacity_bytes <= 0 THEN
+    RAISE EXCEPTION 'Invalid db_capacity_bytes: must be positive or NULL';
+  END IF;
+
+  IF p_file_capacity_bytes IS NOT NULL AND p_file_capacity_bytes <= 0 THEN
+    RAISE EXCEPTION 'Invalid file_capacity_bytes: must be positive or NULL';
+  END IF;
+
+  INSERT INTO public.storage_quota_config (
+    id,
+    db_capacity_bytes,
+    file_capacity_bytes,
+    plan_name,
+    updated_by,
+    updated_at
+  )
+  VALUES (
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    p_db_capacity_bytes,
+    p_file_capacity_bytes,
+    NULLIF(BTRIM(p_plan_name), ''),
+    v_uid,
+    now()
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    db_capacity_bytes = EXCLUDED.db_capacity_bytes,
+    file_capacity_bytes = EXCLUDED.file_capacity_bytes,
+    plan_name = EXCLUDED.plan_name,
+    updated_by = EXCLUDED.updated_by,
+    updated_at = now();
+
+  RETURN jsonb_build_object(
+    'dbCapacityBytes', p_db_capacity_bytes,
+    'fileCapacityBytes', p_file_capacity_bytes,
+    'planName', NULLIF(BTRIM(p_plan_name), '')
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.set_storage_quota_config(bigint, bigint, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.set_storage_quota_config(bigint, bigint, text) TO authenticated;
+
+-- Drop earlier parameterized overload if previously created
+DROP FUNCTION IF EXISTS public.get_database_storage_analytics(text, boolean);
+
+CREATE OR REPLACE FUNCTION public.get_database_storage_analytics()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, storage, pg_catalog
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_role text;
+  v_database_bytes bigint := 0;
+  v_public_table_count bigint := 0;
+  v_file_bytes bigint := 0;
+  v_file_count bigint := 0;
+  v_images_bytes bigint := 0;
+  v_images_count bigint := 0;
+  v_documents_bytes bigint := 0;
+  v_documents_count bigint := 0;
+  v_pdfs_bytes bigint := 0;
+  v_pdfs_count bigint := 0;
+  v_spreadsheets_bytes bigint := 0;
+  v_spreadsheets_count bigint := 0;
+  v_videos_bytes bigint := 0;
+  v_videos_count bigint := 0;
+  v_other_bytes bigint := 0;
+  v_other_count bigint := 0;
+  v_tables jsonb := '[]'::jsonb;
+  v_categories jsonb := '[]'::jsonb;
+  v_db_capacity_bytes bigint := NULL;
+  v_file_capacity_bytes bigint := NULL;
+  v_plan_name text := NULL;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized: authentication required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT p.role INTO v_role
+  FROM public.profiles p
+  WHERE p.id = v_uid;
+
+  IF v_role IS NULL OR v_role NOT IN ('admin', 'super_admin') THEN
+    RAISE EXCEPTION 'Forbidden: admin or super_admin role required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  -- Live PostgreSQL database size
+  v_database_bytes := COALESCE(pg_catalog.pg_database_size(pg_catalog.current_database()), 0)::bigint;
+
+  -- Mutually exclusive file-type aggregation across all Supabase Storage objects
+  WITH classified AS (
+    SELECT
+      CASE
+        WHEN (o.metadata->>'size') ~ '^[0-9]+$' THEN (o.metadata->>'size')::bigint
+        ELSE 0
+      END AS byte_size,
+      CASE
+        WHEN COALESCE(o.metadata->>'mimetype', '') ILIKE '%pdf%' OR o.name ~* '\.pdf$' THEN 'pdfs'
+        WHEN COALESCE(o.metadata->>'mimetype', '') ILIKE 'image/%' OR o.name ~* '\.(png|jpe?g|gif|webp|svg|bmp|ico|heic|heif|avif)$' THEN 'images'
+        WHEN COALESCE(o.metadata->>'mimetype', '') ~* '(spreadsheet|excel|csv|vnd\.ms-excel|openxmlformats-officedocument\.spreadsheetml)' OR o.name ~* '\.(xlsx?|csv|ods|tsv|numbers)$' THEN 'spreadsheets'
+        WHEN COALESCE(o.metadata->>'mimetype', '') ~* '(wordprocessing|msword|opendocument\.text|rtf|markdown|text/plain|application/json|presentation|powerpoint)' OR o.name ~* '\.(docx?|odt|rtf|txt|md|json|xml|pages|pptx?|odp)$' THEN 'documents'
+        WHEN COALESCE(o.metadata->>'mimetype', '') ILIKE 'video/%' OR o.name ~* '\.(mp4|webm|mov|avi|mkv|m4v)$' THEN 'videos'
+        ELSE 'other'
+      END AS category
+    FROM storage.objects o
+  )
+  SELECT
+    COALESCE(SUM(byte_size), 0)::bigint,
+    COUNT(*)::bigint,
+    COALESCE(SUM(byte_size) FILTER (WHERE category = 'images'), 0)::bigint,
+    COUNT(*) FILTER (WHERE category = 'images')::bigint,
+    COALESCE(SUM(byte_size) FILTER (WHERE category = 'documents'), 0)::bigint,
+    COUNT(*) FILTER (WHERE category = 'documents')::bigint,
+    COALESCE(SUM(byte_size) FILTER (WHERE category = 'pdfs'), 0)::bigint,
+    COUNT(*) FILTER (WHERE category = 'pdfs')::bigint,
+    COALESCE(SUM(byte_size) FILTER (WHERE category = 'spreadsheets'), 0)::bigint,
+    COUNT(*) FILTER (WHERE category = 'spreadsheets')::bigint,
+    COALESCE(SUM(byte_size) FILTER (WHERE category = 'videos'), 0)::bigint,
+    COUNT(*) FILTER (WHERE category = 'videos')::bigint,
+    COALESCE(SUM(byte_size) FILTER (WHERE category = 'other'), 0)::bigint,
+    COUNT(*) FILTER (WHERE category = 'other')::bigint
+  INTO
+    v_file_bytes,
+    v_file_count,
+    v_images_bytes,
+    v_images_count,
+    v_documents_bytes,
+    v_documents_count,
+    v_pdfs_bytes,
+    v_pdfs_count,
+    v_spreadsheets_bytes,
+    v_spreadsheets_count,
+    v_videos_bytes,
+    v_videos_count,
+    v_other_bytes,
+    v_other_count
+  FROM classified;
+
+  -- Optional verified plan limits configured by Super Admin
+  SELECT q.db_capacity_bytes, q.file_capacity_bytes, q.plan_name
+  INTO v_db_capacity_bytes, v_file_capacity_bytes, v_plan_name
+  FROM public.storage_quota_config q
+  WHERE q.id = '00000000-0000-0000-0000-000000000001'::uuid;
+
+  v_categories := jsonb_build_array(
+    jsonb_build_object('key', 'images', 'label', 'Images', 'sizeBytes', v_images_bytes, 'fileCount', v_images_count),
+    jsonb_build_object('key', 'documents', 'label', 'Documents', 'sizeBytes', v_documents_bytes, 'fileCount', v_documents_count),
+    jsonb_build_object('key', 'pdfs', 'label', 'PDFs', 'sizeBytes', v_pdfs_bytes, 'fileCount', v_pdfs_count),
+    jsonb_build_object('key', 'spreadsheets', 'label', 'Spreadsheets', 'sizeBytes', v_spreadsheets_bytes, 'fileCount', v_spreadsheets_count),
+    jsonb_build_object('key', 'videos', 'label', 'Videos', 'sizeBytes', v_videos_bytes, 'fileCount', v_videos_count),
+    jsonb_build_object('key', 'other', 'label', 'Other Files', 'sizeBytes', v_other_bytes, 'fileCount', v_other_count)
+  );
+
+  IF v_role = 'super_admin' THEN
+    SELECT COUNT(*)::bigint
+    INTO v_public_table_count
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p');
+
+    SELECT COALESCE(
+      jsonb_agg(
+        jsonb_build_object(
+          'name', t.table_name,
+          'totalBytes', t.total_bytes
+        )
+        ORDER BY t.total_bytes DESC, t.table_name ASC
+      ),
+      '[]'::jsonb
+    )
+    INTO v_tables
+    FROM (
+      SELECT
+        c.relname AS table_name,
+        pg_catalog.pg_total_relation_size(c.oid)::bigint AS total_bytes
+      FROM pg_catalog.pg_class c
+      JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public'
+        AND c.relkind IN ('r', 'p')
+      ORDER BY pg_catalog.pg_total_relation_size(c.oid) DESC
+      LIMIT 12
+    ) t;
+
+    RETURN jsonb_build_object(
+      'scope', 'super_admin',
+      'measuredAt', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+      'databaseBytes', v_database_bytes,
+      'tableCount', v_public_table_count,
+      'fileBytes', v_file_bytes,
+      'fileCount', v_file_count,
+      'totalUsedBytes', v_database_bytes + v_file_bytes,
+      'dbCapacityBytes', v_db_capacity_bytes,
+      'fileCapacityBytes', v_file_capacity_bytes,
+      'planName', v_plan_name,
+      'categories', v_categories,
+      'tables', v_tables
+    );
+  END IF;
+
+  RETURN jsonb_build_object(
+    'scope', 'admin',
+    'measuredAt', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'databaseBytes', v_database_bytes,
+    'tableCount', NULL,
+    'fileBytes', v_file_bytes,
+    'fileCount', v_file_count,
+    'totalUsedBytes', v_database_bytes + v_file_bytes,
+    'dbCapacityBytes', v_db_capacity_bytes,
+    'fileCapacityBytes', v_file_capacity_bytes,
+    'planName', v_plan_name,
+    'categories', v_categories,
+    'tables', '[]'::jsonb
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_database_storage_analytics() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_database_storage_analytics() TO authenticated;
 
 -- ============================================================================
 -- END OF combined_qaly_schema.sql

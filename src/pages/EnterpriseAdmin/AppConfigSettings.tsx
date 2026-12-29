@@ -1,7 +1,7 @@
 // src/pages/EnterpriseAdmin/AppConfigSettings.tsx
 // Super Admin configuration for app-wide features
 
-import React, { useEffect, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { cn } from '@/lib/utils'
 import { useAppConfigStore, WEATHER_MODES, type WeatherMode } from '@/store/useAppConfigStore'
@@ -11,8 +11,12 @@ import { supabase } from '@/lib/supabase'
 import { toast } from '@/hooks/use-toast'
 import {
   Cloud, CloudRain, Wrench, PawPrint, Settings2, MapPin, AlertTriangle,
-  CheckCircle2, Save, Shield, Users, Timer, Mail, Eye, RotateCcw,
+  CheckCircle2, Save, Shield, Users, Timer, Mail, Eye, RotateCcw, ChevronDown,
 } from 'lucide-react'
+
+const AdminPandaConfig = lazy(() =>
+  import('@/components/LazyPanda/AdminPandaConfig').then(m => ({ default: m.AdminPandaConfig })),
+)
 
 // ── Toggle Component ──────────────────────────────────────────────────────────
 function Toggle({ enabled, onChange, disabled }: {
@@ -100,6 +104,7 @@ export function AppConfigSettings() {
   const { config: pandaConfig, setEnabled: setPandaEnabled, setFeature: setPandaFeature, resetToDefaults: resetPanda } = usePandaConfigStore()
 
   const [saving, setSaving] = useState(false)
+  const [showAdvancedPanda, setShowAdvancedPanda] = useState(false)
   const [availableRoles, setAvailableRoles] = useState<RoleOption[]>([])
 
   // Maintenance local state
@@ -544,14 +549,43 @@ export function AppConfigSettings() {
             ))}
           </div>
 
-          {/* Quick Status */}
-          <div className="mt-4 p-3 rounded-xl flex items-center gap-3" style={{ background: 'rgba(120,152,186,0.06)', border: '1px solid rgba(120,152,186,0.12)' }}>
-            <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>{Object.values(pandaConfig.features).filter(Boolean).length}</strong> of {PANDA_FEATURES.length} features enabled.
-              For advanced settings like messages and events, use the dedicated <strong style={{ color: 'var(--accent)' }}>Lazy Panda</strong> tab.
-            </p>
+          {/* Quick Status & Advanced Settings Toggle (kept directly inside App Configuration) */}
+          <div className="mt-4 p-3 rounded-xl flex flex-wrap items-center justify-between gap-3" style={{ background: 'rgba(120,152,186,0.06)', border: '1px solid rgba(120,152,186,0.12)' }}>
+            <div className="flex items-center gap-3 min-w-0">
+              <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
+              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                <strong style={{ color: 'var(--text-primary)' }}>{Object.values(pandaConfig.features).filter(Boolean).length}</strong> of {PANDA_FEATURES.length} features enabled.
+                Manage smart messages, event greetings &amp; live preview right here.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAdvancedPanda(v => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer shrink-0"
+              style={{
+                background: showAdvancedPanda ? 'var(--accent)' : 'var(--hover)',
+                color: showAdvancedPanda ? 'var(--accent-fg)' : 'var(--text-primary)',
+                border: `1px solid ${showAdvancedPanda ? 'var(--accent)' : 'var(--border)'}`,
+              }}
+            >
+              <span>{showAdvancedPanda ? 'Hide Advanced' : 'Messages & Events'}</span>
+              <ChevronDown className={cn('w-3.5 h-3.5 transition-transform duration-200', showAdvancedPanda && 'rotate-180')} />
+            </button>
           </div>
+
+          {showAdvancedPanda && (
+            <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
+              <Suspense
+                fallback={
+                  <div className="flex items-center justify-center py-10">
+                    <div className="w-5 h-5 border-2 border-accent-gold/30 border-t-accent-gold rounded-full animate-spin" />
+                  </div>
+                }
+              >
+                <AdminPandaConfig />
+              </Suspense>
+            </div>
+          )}
         </div>
       </GlassCard>
     </div>

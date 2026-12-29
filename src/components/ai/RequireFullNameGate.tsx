@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { LogOut, Loader2, Clock } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { supabase } from '@/lib/supabase'
@@ -100,8 +100,9 @@ function TriageLine({
 
 export function RequireFullNameGate() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { toast } = useToast()
-  const { profile, setProfile, setUser, isAuthenticated } = useAppStore()
+  const { profile, setProfile, setUser, isAuthenticated, isPasswordRecovery } = useAppStore()
 
   const [name, setName] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -124,7 +125,11 @@ export function RequireFullNameGate() {
 
   const isSnoozedNow = Boolean(snooze?.used && snooze.snoozeUntil > Date.now())
   const canRemind = baseNeedsGate && !snooze?.used
-  const open = baseNeedsGate && !isSnoozedNow
+  const open =
+    baseNeedsGate &&
+    !isSnoozedNow &&
+    !isPasswordRecovery &&
+    location.pathname !== ROUTES.resetPassword
 
   useBodyScrollLock(open)
 

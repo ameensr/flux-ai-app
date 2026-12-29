@@ -5,7 +5,7 @@ import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ROUTES } from '@/lib/routes'
 import { CinematicHeading } from '@/components/ui/CinematicHeading'
-import { ShieldCheck, Megaphone, PawPrint } from 'lucide-react'
+import { ShieldCheck, Megaphone } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/context/ThemeContext'
 import { useAppStore } from '@/store/useAppStore'
@@ -37,19 +37,11 @@ export const AdminPanel = () => {
     baseTabs.push({ path: ROUTES.adminAnnouncements, label: 'Announcements', icon: Megaphone })
   }
 
-  const TABS = isSuperAdmin
-    ? [...baseTabs, { path: ROUTES.enterprisePanda, label: 'Lazy Panda', icon: PawPrint }]
-    : baseTabs
+  const TABS = baseTabs
 
-  const activeTab = pathname.startsWith(ROUTES.enterprise)
-    ? ROUTES.enterprise
-    : pathname.startsWith(ROUTES.adminAnnouncements)
-      ? ROUTES.adminAnnouncements
-      : pathname.startsWith(ROUTES.adminPanda) ||
-        pathname.startsWith(ROUTES.adminEvents) ||
-        pathname.startsWith(ROUTES.enterprisePanda)
-        ? ROUTES.enterprisePanda
-        : (TABS.find(t => pathname === t.path)?.path ?? ROUTES.enterprise)
+  const activeTab = pathname.startsWith(ROUTES.adminAnnouncements)
+    ? ROUTES.adminAnnouncements
+    : ROUTES.enterprise
 
   useEffect(() => {
     if (
@@ -60,11 +52,11 @@ export const AdminPanel = () => {
     ) {
       navigate(ROUTES.enterpriseUsers, { replace: true })
     }
-    // Legacy Lazy Panda path → Enterprise tab
+    // Legacy Lazy Panda paths → App Configuration (for super_admin) or Enterprise Users
     if (pathname === ROUTES.adminPanda || pathname.startsWith(ROUTES.adminEvents)) {
-      navigate(ROUTES.enterprisePanda, { replace: true })
+      navigate(isSuperAdmin ? ROUTES.enterpriseAppConfig : ROUTES.enterpriseUsers, { replace: true })
     }
-  }, [pathname, navigate])
+  }, [pathname, navigate, isSuperAdmin])
 
   return (
     <motion.div
@@ -102,9 +94,6 @@ export const AdminPanel = () => {
         <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="w-6 h-6 border-2 border-accent-gold/30 border-t-accent-gold rounded-full animate-spin" /></div>}>
           <AdminAnnouncements />
         </Suspense>
-      )}
-      {activeTab === ROUTES.enterprisePanda && isSuperAdmin && (
-        <Navigate to={ROUTES.enterprisePanda} replace />
       )}
     </motion.div>
   )

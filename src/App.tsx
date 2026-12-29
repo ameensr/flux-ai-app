@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, createContext, useContext } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, Outlet } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import type { AuthUser } from '@/store/useAppStore'
 import { useAppStore } from '@/store/useAppStore'
@@ -8,6 +8,14 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { LandingPage } from '@/pages/LandingPage'
 import { AuthPage } from '@/pages/AuthPage'
 import { supabase, isSessionExpired, markSessionStart, clearSessionStart } from '@/lib/supabase'
+import {
+  clearRecoverySessionMarker,
+  hasMatchingRecoveryMarker,
+  hasRecoveryUrlParams,
+  isJwtRecoveryAmr,
+  parseRecoveryUrlError,
+  persistRecoverySessionMarker,
+} from '@/lib/authRecovery'
 import { Toaster } from '@/components/ui/toaster'
 import { AIRestrictedModal } from '@/components/ai/AIRestrictedModal'
 import { loadPermissionsForRole, FALLBACK_MAPS } from '@/lib/rbac'
@@ -61,6 +69,7 @@ const SupportIssueTracker = lazy(() => import('@/modules/SupportIssueTracker').t
 const ReleaseTaskTracker = lazy(() => import('@/modules/ReleaseTaskTracker').then(m => ({ default: m.ReleaseTaskTracker })))
 const AINews = lazy(() => import('@/pages/AINews').then(m => ({ default: m.AINews })))
 const MaintenancePage = lazy(() => import('@/pages/MaintenancePage').then(m => ({ default: m.MaintenancePage })))
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const QalyAiEngine404 = lazy(() => import('@/pages/qalyaiengine404/App'))
 const QalyAiEngine401 = lazy(() => import('@/pages/qalyaiengine401/App'))
 
@@ -84,11 +93,29 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 function RedirectIfAuth({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAppStore()
+  const { isAuthenticated, isPasswordRecovery } = useAppStore()
+  if (isPasswordRecovery) {
+    return <Navigate to={ROUTES.resetPassword} replace />
+  }
   if (isAuthenticated) {
     return <Navigate to={ROUTES.dashboard} replace />
   }
   return <>{children}</>
+}
+
+function RecoveryRouteGuard() {
+  const isPasswordRecovery = useAppStore(s => s.isPasswordRecovery)
+  const recoveryError = useAppStore(s => s.recoveryError)
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  React.useEffect(() => {
+    if ((isPasswordRecovery || recoveryError) && location.pathname !== ROUTES.resetPassword) {
+      navigate(ROUTES.resetPassword, { replace: true })
+    }
+  }, [isPasswordRecovery, recoveryError, location.pathname, navigate])
+
+  return null
 }
 
 // ── Maintenance guard for standalone routes (e.g. /report-preview) ─────────
@@ -161,7 +188,13 @@ function ReportPreviewWrapper() {
 function AuthInitializer({ children }: { children: React.ReactNode }) {
   const { toast } = useToast()
   const {
-    setUser, setProfile, setPermissionMap, setPermissionsLoaded, initSession,
+    setUser,
+    setProfile,
+    setPermissionMap,
+    setPermissionsLoaded,
+    setPasswordRecovery,
+    setRecoveryError,
+    initSession,
   } = useAppStore()
   const isAuthenticated = useAppStore(s => s.isAuthenticated)
 
@@ -272,10 +305,31 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
 
     const checkInitialSession = async () => {
       try {
+        const urlErr = parseRecoveryUrlError(window.location.search, window.location.hash)
+        if (urlErr) {
+          clearRecoverySessionMarker()
+          setPasswordRecovery(false)
+          setRecoveryError(urlErr)
+          window.history.replaceState(null, '', ROUTES.resetPassword)
+          setReady(true)
+          return
+        }
+
         const { data: { session } } = await supabase.auth.getSession()
         if (session?.user) {
+          const isRecovery =
+            isJwtRecoveryAmr(session) ||
+            hasMatchingRecoveryMarker(session.user.id, session.expires_at) ||
+            hasRecoveryUrlParams(window.location.search, window.location.hash)
+
+          if (isRecovery) {
+            persistRecoverySessionMarker(session.user.id, session.expires_at)
+            setPasswordRecovery(true)
+            setRecoveryError(null)
+          }
+
           // Check absolute session timeout before restoring session
-          if (isSessionExpired()) {
+          if (!isRecovery && isSessionExpired()) {
             console.log('[App] Session expired on page load - signing out')
             clearSessionStart()
             await supabase.auth.signOut()
@@ -309,10 +363,32 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'INITIAL_SESSION') return
-      if (event === 'SIGNED_IN' && session?.user) {
+      if (event === 'PASSWORD_RECOVERY' && session?.user) {
+        persistRecoverySessionMarker(session.user.id, session.expires_at)
+        setPasswordRecovery(true)
+        setRecoveryError(null)
+        handleSession(session.user, true).then(() => setReady(true))
+      } else if (event === 'SIGNED_IN' && session?.user) {
+        const isRecoverySignIn =
+          isJwtRecoveryAmr(session) ||
+          hasMatchingRecoveryMarker(session.user.id, session.expires_at) ||
+          hasRecoveryUrlParams(window.location.search, window.location.hash)
+
+        if (isRecoverySignIn) {
+          persistRecoverySessionMarker(session.user.id, session.expires_at)
+          setPasswordRecovery(true)
+          setRecoveryError(null)
+        } else {
+          clearRecoverySessionMarker()
+          setPasswordRecovery(false)
+          setRecoveryError(null)
+        }
+
         // Fresh login - mark session start and handle
         handleSession(session.user, true).then(() => setReady(true))
-        logLoginEvent(session.user.id, 'sign_in')
+        if (!isRecoverySignIn) {
+          logLoginEvent(session.user.id, 'sign_in')
+        }
       } else if (event === 'TOKEN_REFRESHED' && session?.user) {
         // Token refresh - check absolute timeout
         if (isSessionExpired()) {
@@ -325,6 +401,8 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
       } else if (event === 'SIGNED_OUT') {
         initPromiseRef.current = null
         clearSessionStart()
+        clearRecoverySessionMarker()
+        setPasswordRecovery(false)
         setUser(null)
         setProfile(null)
         setPermissionMap({})
@@ -380,11 +458,13 @@ export default function App() {
     <BrowserRouter>
       <ConfirmProvider>
         <AuthInitializer>
+          <RecoveryRouteGuard />
           <Routes>
             {/* Public routes */}
             <Route path={ROUTES.landing} element={<RedirectIfAuth><LandingPage /></RedirectIfAuth>} />
             <Route path={ROUTES.login} element={<RedirectIfAuth><AuthPage /></RedirectIfAuth>} />
             <Route path={ROUTES.signup} element={<RedirectIfAuth><AuthPage /></RedirectIfAuth>} />
+            <Route path={ROUTES.resetPassword} element={<Suspense fallback={<FullPageLoader />}><ResetPasswordPage /></Suspense>} />
             <Route path={ROUTES.qalyAiEngine404} element={<Suspense fallback={<FullPageLoader />}><QalyAiEngine404 /></Suspense>} />
             <Route path={ROUTES.qalyAiEngine401} element={<Suspense fallback={<FullPageLoader />}><QalyAiEngine401 /></Suspense>} />
 

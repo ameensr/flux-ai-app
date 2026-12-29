@@ -1,28 +1,23 @@
 // src/pages/EnterpriseAdmin/index.tsx
-import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { CinematicHeading } from '@/components/ui/CinematicHeading'
 import { UserManagement } from './UserManagement'
 import { RoleManagement } from './RoleManagement'
 import { PermissionTemplates } from './PermissionTemplates'
 import { AuditLogs } from './AuditLogs'
-import { MaintenanceSettings } from './MaintenanceSettings'
 import { AIPlatformSettings } from './AIPlatformSettings'
 import { AppConfigSettings } from './AppConfigSettings'
 import {
   Users, Shield, Layers, Activity, RefreshCw, ChevronLeft, ChevronRight,
-  Wrench, Bot, PawPrint, Settings2,
+  Bot, Settings2,
 } from 'lucide-react'
 import { ROUTES } from '@/lib/routes'
 import { SilentBoundary } from '@/components/ErrorBoundary'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useAppStore } from '@/store/useAppStore'
-
-const AdminPandaConfig = lazy(() =>
-  import('@/components/LazyPanda/AdminPandaConfig').then(m => ({ default: m.AdminPandaConfig })),
-)
 
 function TabErrorFallback({ onRetry }: { onRetry: () => void }) {
   return (
@@ -67,13 +62,11 @@ const BASE_TABS = [
   { path: ROUTES.enterpriseRoles, label: 'Roles & Permissions', icon: Shield, short: 'Roles' },
   { path: ROUTES.enterpriseTemplates, label: 'Permission Templates', icon: Layers, short: 'Templates' },
   { path: ROUTES.enterpriseAudit, label: 'Audit Logs', icon: Activity, short: 'Audit' },
-  { path: ROUTES.enterpriseMaintenance, label: 'Maintenance Mode', icon: Wrench, short: 'Maintenance' },
   { path: ROUTES.enterpriseAI, label: 'AI Platform', icon: Bot, short: 'AI' },
 ] as const
 
 const SUPER_ADMIN_TABS = [
   { path: ROUTES.enterpriseAppConfig, label: 'App Configuration', icon: Settings2, short: 'App Config' },
-  { path: ROUTES.enterprisePanda, label: 'Lazy Panda', icon: PawPrint, short: 'Panda' },
 ] as const
 
 export function EnterpriseAdmin() {
@@ -85,10 +78,14 @@ export function EnterpriseAdmin() {
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
 
+  // Redirect legacy direct Maintenance / Lazy Panda URLs into App Configuration (for super_admin) or Users
+  if (pathname === ROUTES.enterpriseMaintenance || pathname === ROUTES.enterprisePanda) {
+    return <Navigate to={isSuperAdmin ? ROUTES.enterpriseAppConfig : ROUTES.enterpriseUsers} replace />
+  }
+
   const TABS = isSuperAdmin ? [...BASE_TABS, ...SUPER_ADMIN_TABS] : [...BASE_TABS]
 
   const activeTab = TABS.find(t => pathname === t.path)?.path
-    ?? (pathname === ROUTES.enterprisePanda && !isSuperAdmin ? ROUTES.enterpriseUsers : undefined)
     ?? ROUTES.enterpriseUsers
 
   const updateTabScroll = useCallback(() => {
@@ -126,25 +123,10 @@ export function EnterpriseAdmin() {
       case ROUTES.enterpriseRoles: return <TabBoundary><RoleManagement /></TabBoundary>
       case ROUTES.enterpriseTemplates: return <TabBoundary><PermissionTemplates /></TabBoundary>
       case ROUTES.enterpriseAudit: return <TabBoundary><AuditLogs /></TabBoundary>
-      case ROUTES.enterpriseMaintenance: return <TabBoundary><MaintenanceSettings /></TabBoundary>
       case ROUTES.enterpriseAI: return <TabBoundary><AIPlatformSettings /></TabBoundary>
       case ROUTES.enterpriseAppConfig:
         return isSuperAdmin ? (
           <TabBoundary><AppConfigSettings /></TabBoundary>
-        ) : (
-          <TabBoundary><UserManagement /></TabBoundary>
-        )
-      case ROUTES.enterprisePanda:
-        return isSuperAdmin ? (
-          <TabBoundary>
-            <Suspense fallback={
-              <div className="flex items-center justify-center py-20">
-                <div className="w-6 h-6 border-2 border-accent-gold/30 border-t-accent-gold rounded-full animate-spin" />
-              </div>
-            }>
-              <AdminPandaConfig />
-            </Suspense>
-          </TabBoundary>
         ) : (
           <TabBoundary><UserManagement /></TabBoundary>
         )

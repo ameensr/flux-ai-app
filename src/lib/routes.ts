@@ -7,6 +7,7 @@ export const ROUTES = {
   landing: '/',
   login: '/login',
   signup: '/signup',
+  resetPassword: '/reset-password',
   maintenance: '/maintenance',
   qalyAiEngine404: '/qalyaiengine-404',
   qalyAiEngine401: '/qalyaiengine-401',

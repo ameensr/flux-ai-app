@@ -468,10 +468,10 @@ export const AuthPage = () => {
     setIsLoading(true)
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/settings`,
+        redirectTo: `${window.location.origin}${ROUTES.resetPassword}`,
       })
       if (error) throw error
-      toast({ title: 'Reset email sent', description: 'Check your email inbox for a password reset link.' })
+      toast({ title: 'Reset email sent', description: 'Check your email inbox for a password / PIN reset link.' })
     } catch (error: unknown) {
       toast({ variant: 'destructive', title: 'Error', description: error instanceof Error ? error.message : String(error) })
     } finally {

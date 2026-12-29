@@ -15,7 +15,12 @@ from 'lucide-react'
 // ── Brand ────────────────────────────────────────────────────────────────────
 import { BRAND } from '@/lib/brand'
 
+import { canAccessStorageOverview } from '@/services/storageUsageService'
+
 // Lazy load heavy widgets
+const StorageUsageOverview = lazy(() =>
+  import('@/components/dashboard/StorageUsageOverview').then(m => ({ default: m.StorageUsageOverview }))
+)
 const AnnouncementsWidget = lazy(() => 
   import('@/modules/Announcements/AnnouncementsWidget').then(m => ({ default: m.AnnouncementsWidget }))
 )
@@ -175,10 +180,11 @@ const MODULE_ROUTES: Record<string, string> = {
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export const Dashboard = () => {
   const navigate = useNavigate()
-  const { profile, user } = useAppStore()
+  const { profile, user, role } = useAppStore()
   const { canView, can } = usePermissions()
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'there'
   const canViewQuickDetails = can('dashboard', 'can_view_quick_details')
+  const showStorageOverview = canAccessStorageOverview(role)
 
   return (
     <div className="py-4 sm:py-6">
@@ -208,10 +214,16 @@ export const Dashboard = () => {
         </div>
       </header>
 
-      {/* Top Showcase: Project Pulse / Fallback + Announcements */}
+      {/* Top Showcase: Database Storage (Admin/Super Admin) or Project Pulse (Users) + Announcements (Right Side) */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 sm:gap-6 mb-8 sm:mb-10 items-stretch">
         <Suspense fallback={<WidgetSkeleton />}>
-          {canViewQuickDetails ? <ProjectPulseWidget /> : <SomethingBuildingSection />}
+          {showStorageOverview ? (
+            <StorageUsageOverview />
+          ) : canViewQuickDetails ? (
+            <ProjectPulseWidget />
+          ) : (
+            <SomethingBuildingSection />
+          )}
         </Suspense>
         <Suspense fallback={<WidgetSkeleton />}>
           <AnnouncementsWidget />
