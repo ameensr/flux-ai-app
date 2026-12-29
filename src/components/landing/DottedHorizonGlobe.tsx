@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTheme } from '@/context/ThemeContext'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 type LonLat = [number, number]
 
@@ -172,25 +173,37 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
   const pointerTarget = useRef({ yaw: 0, pitch: 0 })
   const pointerCurrent = useRef({ yaw: 0, pitch: 0 })
   const { theme } = useTheme()
+  const prefersReduced = usePrefersReducedMotion()
+  const [isVisible, setIsVisible] = useState(true) // Start visible to avoid flash
+
+  // Pause animation when not visible (but keep initial render)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { threshold: 0.1 }
+    )
+    observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     let ctx: CanvasRenderingContext2D | null = null
     try {
-      ctx = canvas.getContext('2d')
+      ctx = canvas.getContext('2d') // Use alpha for transparency
     } catch {
       return
     }
     if (!ctx) return
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
     let rafId = 0
     let disposed = false
+    let lastFrameTime = 0
+    const TARGET_FPS = prefersReduced ? 0 : 30 // Cap at 30fps for performance
+    const FRAME_INTERVAL = 1000 / TARGET_FPS
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
@@ -205,6 +218,14 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
 
     const drawFrame = (timeMs: number) => {
       if (disposed || !ctx) return
+      
+      // Throttle to target FPS (skip if not visible, but draw at least once)
+      if (!prefersReduced && isVisible && timeMs - lastFrameTime < FRAME_INTERVAL && timeMs > 0) {
+        rafId = requestAnimationFrame(drawFrame)
+        return
+      }
+      lastFrameTime = timeMs
+      
       const width = canvas.width
       const height = canvas.height
       if (width === 0 || height === 0) {
@@ -328,6 +349,118 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
       const accTop: [number, number, number] = isDark ? [136, 172, 208] : [26, 56, 94]
       const accSide: [number, number, number] = isDark ? [64, 96, 132] : [15, 34, 58]
 
+      // Calculate center of highlighted region for beam effect
+      let glowCenterX = 0, glowCenterY = 0, glowCount = 0
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].accent > 0.5) {
+          glowCenterX += items[i].sx
+          glowCenterY += items[i].sy
+          glowCount++
+        }
+      }
+      if (glowCount > 0) {
+        glowCenterX /= glowCount
+        glowCenterY /= glowCount
+      }
+
+      // Premium soft beam effect - ethereal light emanating from highlighted region
+      if (glowCount > 0) {
+        ctx.save()
+        
+        // Outer atmospheric haze
+        const hazeRadius = Math.min(w, h) * 0.6
+        const hazeGrad = ctx.createRadialGradient(
+          glowCenterX, glowCenterY - 20, 0,
+          glowCenterX, glowCenterY - 20, hazeRadius
+        )
+        if (isDark) {
+          hazeGrad.addColorStop(0, 'rgba(100, 160, 220, 0.12)')
+          hazeGrad.addColorStop(0.3, 'rgba(80, 140, 200, 0.06)')
+          hazeGrad.addColorStop(0.6, 'rgba(60, 120, 180, 0.02)')
+          hazeGrad.addColorStop(1, 'rgba(60, 120, 180, 0)')
+        } else {
+          hazeGrad.addColorStop(0, 'rgba(100, 140, 200, 0.15)')
+          hazeGrad.addColorStop(0.3, 'rgba(80, 120, 180, 0.08)')
+          hazeGrad.addColorStop(0.6, 'rgba(60, 100, 160, 0.03)')
+          hazeGrad.addColorStop(1, 'rgba(60, 100, 160, 0)')
+        }
+        ctx.fillStyle = hazeGrad
+        ctx.fillRect(0, 0, w, h)
+
+        // Vertical soft beam - light pillar effect
+        const beamWidth = 120
+        const beamGrad = ctx.createLinearGradient(
+          glowCenterX - beamWidth, 0,
+          glowCenterX + beamWidth, 0
+        )
+        if (isDark) {
+          beamGrad.addColorStop(0, 'rgba(100, 160, 220, 0)')
+          beamGrad.addColorStop(0.3, 'rgba(120, 170, 230, 0.04)')
+          beamGrad.addColorStop(0.5, 'rgba(140, 190, 255, 0.08)')
+          beamGrad.addColorStop(0.7, 'rgba(120, 170, 230, 0.04)')
+          beamGrad.addColorStop(1, 'rgba(100, 160, 220, 0)')
+        } else {
+          beamGrad.addColorStop(0, 'rgba(60, 100, 160, 0)')
+          beamGrad.addColorStop(0.3, 'rgba(80, 120, 180, 0.06)')
+          beamGrad.addColorStop(0.5, 'rgba(100, 140, 200, 0.12)')
+          beamGrad.addColorStop(0.7, 'rgba(80, 120, 180, 0.06)')
+          beamGrad.addColorStop(1, 'rgba(60, 100, 160, 0)')
+        }
+        ctx.fillStyle = beamGrad
+        ctx.fillRect(glowCenterX - beamWidth, 0, beamWidth * 2, glowCenterY + 50)
+
+        // Core glow - intense center bloom
+        const coreRadius = 60
+        const coreGrad = ctx.createRadialGradient(
+          glowCenterX, glowCenterY - 10, 0,
+          glowCenterX, glowCenterY - 10, coreRadius
+        )
+        if (isDark) {
+          coreGrad.addColorStop(0, 'rgba(160, 200, 255, 0.25)')
+          coreGrad.addColorStop(0.2, 'rgba(140, 180, 240, 0.15)')
+          coreGrad.addColorStop(0.5, 'rgba(100, 150, 210, 0.06)')
+          coreGrad.addColorStop(1, 'rgba(80, 130, 190, 0)')
+        } else {
+          coreGrad.addColorStop(0, 'rgba(80, 130, 200, 0.2)')
+          coreGrad.addColorStop(0.2, 'rgba(60, 110, 180, 0.12)')
+          coreGrad.addColorStop(0.5, 'rgba(40, 90, 160, 0.05)')
+          coreGrad.addColorStop(1, 'rgba(40, 90, 160, 0)')
+        }
+        ctx.fillStyle = coreGrad
+        ctx.beginPath()
+        ctx.arc(glowCenterX, glowCenterY - 10, coreRadius, 0, Math.PI * 2)
+        ctx.fill()
+
+        // Animated pulse ring (subtle)
+        if (!prefersReduced) {
+          const pulsePhase = (timeMs * 0.001) % (Math.PI * 2)
+          const pulseScale = 1 + Math.sin(pulsePhase) * 0.15
+          const pulseOpacity = 0.08 + Math.sin(pulsePhase) * 0.04
+          const pulseRadius = 45 * pulseScale
+          
+          const pulseGrad = ctx.createRadialGradient(
+            glowCenterX, glowCenterY, pulseRadius * 0.7,
+            glowCenterX, glowCenterY, pulseRadius
+          )
+          if (isDark) {
+            pulseGrad.addColorStop(0, `rgba(180, 210, 255, 0)`)
+            pulseGrad.addColorStop(0.5, `rgba(180, 210, 255, ${pulseOpacity})`)
+            pulseGrad.addColorStop(1, `rgba(180, 210, 255, 0)`)
+          } else {
+            pulseGrad.addColorStop(0, `rgba(60, 100, 160, 0)`)
+            pulseGrad.addColorStop(0.5, `rgba(60, 100, 160, ${pulseOpacity})`)
+            pulseGrad.addColorStop(1, `rgba(60, 100, 160, 0)`)
+          }
+          ctx.fillStyle = pulseGrad
+          ctx.beginPath()
+          ctx.arc(glowCenterX, glowCenterY, pulseRadius, 0, Math.PI * 2)
+          ctx.fill()
+        }
+
+        ctx.restore()
+      }
+
+      // Second pass: Draw the columns
       for (let i = 0; i < items.length; i++) {
         const p = items[i]
         const rx = p.radius
@@ -355,9 +488,10 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
         ctx.ellipse(p.sx, p.sy, rx, ry, 0, 0, Math.PI * 2)
         ctx.fill()
 
+        // Bright rim highlight for accented columns
         if (p.accent > 0.35) {
-          ctx.strokeStyle = isDark ? 'rgba(205, 224, 244, 0.35)' : 'rgba(120, 152, 186, 0.45)'
-          ctx.lineWidth = 0.65
+          ctx.strokeStyle = isDark ? 'rgba(180, 210, 255, 0.6)' : 'rgba(80, 120, 180, 0.5)'
+          ctx.lineWidth = 1
           ctx.stroke()
         }
       }
@@ -371,12 +505,19 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
 
       ctx.restore()
 
-      if (!prefersReduced) {
+      // Continue animation only if visible and not reduced motion
+      if (!prefersReduced && isVisible) {
         rafId = requestAnimationFrame(drawFrame)
       }
     }
 
+    // Draw initial static frame immediately
     drawFrame(0)
+    
+    // Start animation loop only if not reduced motion and visible
+    if (!prefersReduced && isVisible) {
+      rafId = requestAnimationFrame(drawFrame)
+    }
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
@@ -403,7 +544,7 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
       window.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerleave', onPointerLeave)
     }
-  }, [theme])
+  }, [theme, isVisible, prefersReduced])
 
   return (
     <div

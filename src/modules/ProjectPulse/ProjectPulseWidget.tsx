@@ -3,10 +3,10 @@
 
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useAppStore } from '@/store/useAppStore'
 import { useAIAccess } from '@/hooks/useAIAccess'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import {
   LifeBuoy,
   Rocket,
@@ -29,6 +29,7 @@ export const ProjectPulseWidget: React.FC = () => {
   const navigate = useNavigate()
   const { user, profile, role } = useAppStore()
   const { canGenerate } = useAIAccess()
+  const prefersReduced = usePrefersReducedMotion()
 
   const [loading, setLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -153,14 +154,12 @@ export const ProjectPulseWidget: React.FC = () => {
         {/* ── Minimal Header ────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-border/70">
           <div className="flex items-center gap-2.5 min-w-0">
-            <motion.div
-              animate={{ scale: [1, 1.06, 1] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            <div
               className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
               style={{ background: 'rgba(120, 152, 186, 0.14)', border: '1px solid rgba(120, 152, 186, 0.25)' }}
             >
               <Activity className="w-4 h-4 text-accent" />
-            </motion.div>
+            </div>
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -188,7 +187,7 @@ export const ProjectPulseWidget: React.FC = () => {
               )}
             >
               <span className="relative flex h-1.5 w-1.5">
-                <span className={cn('animate-ping absolute inline-flex h-full w-full rounded-full opacity-75', pulseStatus.dotClass)} />
+                {!prefersReduced && <span className={cn('animate-ping absolute inline-flex h-full w-full rounded-full opacity-75', pulseStatus.dotClass)} />}
                 <span className={cn('relative inline-flex rounded-full h-1.5 w-1.5', pulseStatus.dotClass)} />
               </span>
               <span>{pulseStatus.label}</span>

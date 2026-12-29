@@ -1,20 +1,38 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react'
 import { cn } from '@/lib/utils'
-import { motion } from 'framer-motion'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
 import { usePermissions } from '@/hooks/usePermissions'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { ROUTES } from '@/lib/routes'
 import {
   Bug, FileText, PenTool, ArrowUpRight, Zap, Lock,
   Clock, Calendar, Sparkles, Hammer,
-} from 'lucide-react'
+}
+from 'lucide-react'
 
 // ── Brand ────────────────────────────────────────────────────────────────────
 import { BRAND } from '@/lib/brand'
-import { AnnouncementsWidget } from '@/modules/Announcements/AnnouncementsWidget'
-import { ProjectPulseWidget } from '@/modules/ProjectPulse/ProjectPulseWidget'
+
+// Lazy load heavy widgets
+const AnnouncementsWidget = lazy(() => 
+  import('@/modules/Announcements/AnnouncementsWidget').then(m => ({ default: m.AnnouncementsWidget }))
+)
+const ProjectPulseWidget = lazy(() => 
+  import('@/modules/ProjectPulse/ProjectPulseWidget').then(m => ({ default: m.ProjectPulseWidget }))
+)
+
+// Simple loading placeholder
+const WidgetSkeleton = () => (
+  <div className="glass-panel rounded-[24px] p-6 animate-pulse">
+    <div className="h-8 w-32 bg-muted/30 rounded mb-4" />
+    <div className="space-y-3">
+      <div className="h-4 w-full bg-muted/20 rounded" />
+      <div className="h-4 w-3/4 bg-muted/20 rounded" />
+    </div>
+  </div>
+)
 
 // ── Motivational lines (rotates daily) ────────────────────────────────────────
 const MOTIV_LINES = [
@@ -29,11 +47,11 @@ const MOTIV_LINES = [
 
 // ── Date & Time Widget ────────────────────────────────────────────────────────
 const DateTimeWidget = () => {
-  const [now, setNow] = useState(new Date())
-  const [motivIndex] = useState(() => Math.floor(Date.now() / 86400000) % MOTIV_LINES.length)
+  const [now, setNow] = useState(() => new Date())
+  const motivIndex = useMemo(() => Math.floor(Date.now() / 86400000) % MOTIV_LINES.length, [])
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30000)
+    const timer = setInterval(() => setNow(new Date()), 60000) // Update every minute instead of 30s
     return () => clearInterval(timer)
   }, [])
 
@@ -41,10 +59,7 @@ const DateTimeWidget = () => {
   const date = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.18, duration: 0.45 }}
+    <div
       className="glass-panel rounded-[24px] px-5 sm:px-6 py-4 flex flex-col items-end gap-2 min-w-[220px] relative overflow-hidden"
     >
       <div
@@ -76,12 +91,14 @@ const DateTimeWidget = () => {
           {MOTIV_LINES[motivIndex]}
         </span>
       </div>
-    </motion.div>
+    </div>
   )
 }
 
 // ── Something is building Section ─────────────────────────────────────────────
 const SomethingBuildingSection = () => {
+  const prefersReduced = usePrefersReducedMotion()
+  
   return (
     <GlassCard
       hoverEffect={false}
@@ -91,48 +108,17 @@ const SomethingBuildingSection = () => {
         className="absolute w-72 h-72 rounded-full blur-3xl pointer-events-none opacity-25 -top-16 -left-16"
         style={{ background: 'radial-gradient(circle, rgba(120, 152, 186, 0.35) 0%, transparent 70%)' }}
       />
-      <div
-        className="absolute w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-20 -bottom-16 -right-16"
-        style={{ background: 'radial-gradient(circle, rgba(20, 43, 74, 0.25) 0%, transparent 70%)' }}
-      />
 
       <div className="relative mb-5 flex items-center justify-center">
-        <motion.div
-          animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.14, 0.3] }}
-          transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute w-16 h-16 rounded-full bg-[#7898BA]/20 blur-md pointer-events-none"
-        />
-
-        <motion.div
-          animate={{ y: [0, -4, 0] }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+        <div
           className="relative w-14 h-14 rounded-2xl border border-border shadow-sm flex items-center justify-center"
           style={{ background: 'var(--surface)' }}
         >
-          <div className="relative flex items-center justify-center">
-            <motion.div
-              animate={{ rotate: [-6, 6, -6] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <Hammer className="w-6 h-6" style={{ color: 'var(--accent)' }} />
-            </motion.div>
-
-            <motion.div
-              animate={{ scale: [0.85, 1.2, 0.85], opacity: [0.6, 1, 0.6] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute -top-2.5 -right-2.5"
-              style={{ color: '#7898BA' }}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-            </motion.div>
-          </div>
-        </motion.div>
+          <Hammer className="w-6 h-6" style={{ color: 'var(--accent)' }} />
+        </div>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
+      <div
         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider mb-3"
         style={{
           background: 'rgba(120, 152, 186, 0.12)',
@@ -140,27 +126,17 @@ const SomethingBuildingSection = () => {
           color: 'var(--accent)',
         }}
       >
-        <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: '#7898BA' }} />
+        <span className={cn('w-1.5 h-1.5 rounded-full', !prefersReduced && 'animate-pulse')} style={{ backgroundColor: '#7898BA' }} />
         In Development
-      </motion.div>
+      </div>
 
-      <motion.h2
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="text-lg sm:text-xl font-bold tracking-tight text-text-primary mb-1.5"
-      >
+      <h2 className="text-lg sm:text-xl font-bold tracking-tight text-text-primary mb-1.5">
         Something is building
-      </motion.h2>
+      </h2>
 
-      <motion.p
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="text-xs sm:text-sm text-text-muted max-w-sm leading-relaxed"
-      >
+      <p className="text-xs sm:text-sm text-text-muted max-w-sm leading-relaxed">
         Exciting new QA intelligence and productivity features are on the way.
-      </motion.p>
+      </p>
     </GlassCard>
   )
 }
@@ -205,13 +181,7 @@ export const Dashboard = () => {
   const canViewQuickDetails = can('dashboard', 'can_view_quick_details')
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -16 }}
-      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="py-4 sm:py-6"
-    >
+    <div className="py-4 sm:py-6">
       {/* Header */}
       <header className="mb-6 sm:mb-8">
         <div className="flex flex-col gap-5 sm:gap-6 md:flex-row md:items-end md:justify-between">
@@ -240,8 +210,12 @@ export const Dashboard = () => {
 
       {/* Top Showcase: Project Pulse / Fallback + Announcements */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 sm:gap-6 mb-8 sm:mb-10 items-stretch">
-        {canViewQuickDetails ? <ProjectPulseWidget /> : <SomethingBuildingSection />}
-        <AnnouncementsWidget />
+        <Suspense fallback={<WidgetSkeleton />}>
+          {canViewQuickDetails ? <ProjectPulseWidget /> : <SomethingBuildingSection />}
+        </Suspense>
+        <Suspense fallback={<WidgetSkeleton />}>
+          <AnnouncementsWidget />
+        </Suspense>
       </div>
 
       {/* Core AI Modules (NexoraPay-inspired Action Cards) */}
@@ -268,12 +242,7 @@ export const Dashboard = () => {
           {modules.map((module, index) => {
             const accessible = canView(module.id)
             return (
-              <motion.div
-                key={module.id}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.07 }}
-              >
+              <div key={module.id}>
                 <GlassCard
                   onClick={() => accessible && navigate(MODULE_ROUTES[module.id])}
                   className={cn(
@@ -346,11 +315,11 @@ export const Dashboard = () => {
                     </div>
                   </div>
                 </GlassCard>
-              </motion.div>
+              </div>
             )
           })}
         </div>
       </section>
-    </motion.div>
+    </div>
   )
 }

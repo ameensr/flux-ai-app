@@ -1,8 +1,7 @@
 // src/modules/Announcements/AnnouncementsWidget.tsx
 // Premium Dashboard widget — shows latest announcements in a glassmorphic card.
 
-import React, { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React, { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
 import { useAnnouncementsStore } from './store'
@@ -32,7 +31,7 @@ function AnnouncementItem({
   const isNew = Date.now() - new Date(announcement.publish_date || announcement.created_at).getTime() < 48 * 60 * 60 * 1000
 
   // Mark as read once on first mount (not on every re-render)
-  const markedRef = React.useRef(false)
+  const markedRef = useRef(false)
   useEffect(() => {
     if (!announcement.is_read && !markedRef.current) {
       markedRef.current = true
@@ -42,14 +41,10 @@ function AnnouncementItem({
   }, [])
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+    <div
       onClick={onClick}
-      className="group p-3 rounded-xl transition-all cursor-pointer"
+      className="group p-3 rounded-xl transition-all cursor-pointer hover:bg-[var(--hover)]"
       style={{ border: '1px solid var(--border)' }}
-      onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--hover)' }}
-      onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }}
     >
       {/* Top row: badges */}
       <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
@@ -91,7 +86,7 @@ function AnnouncementItem({
           {announcement.is_acknowledged && <CheckCircle className="w-2.5 h-2.5 text-green-400" />}
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 }
 
@@ -102,12 +97,14 @@ export function AnnouncementsWidget() {
   const { user, role } = useAppStore()
   const { announcements, loading, fetchForUser, markRead, acknowledge } = useAnnouncementsStore()
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<AnnouncementWithMeta | null>(null)
+  const hasFetched = useRef(false)
 
   useEffect(() => {
-    if (user?.id && role) {
+    if (user?.id && role && !hasFetched.current) {
+      hasFetched.current = true
       fetchForUser(role, user.id)
     }
-  }, [user?.id, role])
+  }, [user?.id, role, fetchForUser])
 
   const handleMarkRead = (id: string) => {
     if (user?.id) markRead(id, user.id)
@@ -126,12 +123,7 @@ export function AnnouncementsWidget() {
   const visible = announcements.slice(0, 5)
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.4, duration: 0.5 }}
-      className="glass-panel rounded-[24px] p-5 sm:p-6"
-    >
+    <div className="glass-panel rounded-[24px] p-5 sm:p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
@@ -147,10 +139,8 @@ export function AnnouncementsWidget() {
         </div>
         <button
           onClick={() => navigate(ROUTES.adminAnnouncements)}
-          className="flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-full border transition-all cursor-pointer"
+          className="flex items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-full border transition-all cursor-pointer hover:bg-[var(--hover)]"
           style={{ color: 'var(--accent)', borderColor: 'var(--border)', backgroundColor: 'var(--surface-secondary)' }}
-          onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--hover)' }}
-          onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'var(--surface-secondary)' }}
         >
           View All <ChevronRight className="w-3 h-3" />
         </button>
@@ -168,29 +158,25 @@ export function AnnouncementsWidget() {
         </div>
       ) : (
         <div className="space-y-2">
-          <AnimatePresence>
-            {visible.map((a, i) => (
-              <AnnouncementItem
-                key={a.id}
-                announcement={a}
-                onMarkRead={handleMarkRead}
-                onClick={() => handleOpen(a)}
-              />
-            ))}
-          </AnimatePresence>
+          {visible.map((a) => (
+            <AnnouncementItem
+              key={a.id}
+              announcement={a}
+              onMarkRead={handleMarkRead}
+              onClick={() => handleOpen(a)}
+            />
+          ))}
         </div>
       )}
 
       {/* Detail Modal Overlay */}
-      <AnimatePresence>
-        {selectedAnnouncement && (
-          <DetailModal
-            announcement={selectedAnnouncement}
-            onClose={() => setSelectedAnnouncement(null)}
-            onAcknowledge={handleAcknowledge}
-          />
-        )}
-      </AnimatePresence>
-    </motion.div>
+      {selectedAnnouncement && (
+        <DetailModal
+          announcement={selectedAnnouncement}
+          onClose={() => setSelectedAnnouncement(null)}
+          onAcknowledge={handleAcknowledge}
+        />
+      )}
+    </div>
   )
 }

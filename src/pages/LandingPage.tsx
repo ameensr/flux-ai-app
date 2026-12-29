@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, lazy, Suspense } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowDown, ArrowUp, Shield, Layers, BarChart3 } from 'lucide-react'
@@ -6,7 +6,17 @@ import { Logo } from '@/components/ui/Logo'
 import { BRAND } from '@/lib/brand'
 import { ROUTES } from '@/lib/routes'
 import { useTheme } from '@/context/ThemeContext'
-import { DottedHorizonGlobe } from '@/components/landing/DottedHorizonGlobe'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+
+// Lazy load the heavy 3D globe component
+const DottedHorizonGlobe = lazy(() => 
+  import('@/components/landing/DottedHorizonGlobe').then(m => ({ default: m.DottedHorizonGlobe }))
+)
+
+// Simple placeholder while globe loads
+const GlobePlaceholder = () => (
+  <div className="w-full h-full" style={{ background: 'linear-gradient(to top, var(--bg), transparent)' }} />
+)
 
 const CAPABILITIES = [
   {
@@ -31,6 +41,10 @@ export const LandingPage: React.FC = () => {
   const { theme } = useTheme()
   const [showCapabilities, setShowCapabilities] = useState(false)
   const isDark = theme === 'dark'
+  const prefersReduced = usePrefersReducedMotion()
+
+  // Simplified animation variants for better performance
+  const fadeIn = prefersReduced ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } }
 
   return (
     <div
@@ -68,9 +82,8 @@ export const LandingPage: React.FC = () => {
       {/* Main Centered Minimal Hero Stage */}
       <main className="relative z-20 flex-1 flex flex-col items-center justify-center px-6 sm:px-10 text-center max-w-5xl mx-auto w-full pt-4 pb-2">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          {...fadeIn}
+          transition={{ duration: 0.4, ease: 'easeOut' }}
           className="relative w-full flex flex-col items-center"
         >
           {/* Centered Headline */}
@@ -105,12 +118,10 @@ export const LandingPage: React.FC = () => {
 
           {/* Centered Dual Pill Action Buttons */}
           <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-3">
-            <motion.button
+            <button
               type="button"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
               onClick={() => navigate(ROUTES.login)}
-              className="inline-flex items-center justify-center gap-2 px-7 h-11 sm:h-12 rounded-full text-[13px] font-semibold tracking-tight transition-all duration-200 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-7 h-11 sm:h-12 rounded-full text-[13px] font-semibold tracking-tight transition-all duration-200 cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
               style={{
                 background: isDark ? '#7898BA' : '#142B4A',
                 color: isDark ? '#09111C' : '#FFFFFF',
@@ -121,14 +132,12 @@ export const LandingPage: React.FC = () => {
             >
               <span>Get Started</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </motion.button>
+            </button>
 
-            <motion.button
+            <button
               type="button"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
               onClick={() => setShowCapabilities(v => !v)}
-              className="inline-flex items-center justify-center gap-2 px-6 h-11 sm:h-12 rounded-full text-[13px] font-medium tracking-tight border transition-all duration-200 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-6 h-11 sm:h-12 rounded-full text-[13px] font-medium tracking-tight border transition-all duration-200 cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
               style={{
                 background: isDark ? 'rgba(16, 26, 40, 0.72)' : 'rgba(255, 255, 255, 0.85)',
                 borderColor: isDark ? 'rgba(120, 152, 186, 0.28)' : '#D8E0EA',
@@ -141,7 +150,7 @@ export const LandingPage: React.FC = () => {
               ) : (
                 <ArrowDown className="w-3.5 h-3.5 opacity-70" />
               )}
-            </motion.button>
+            </button>
           </div>
 
           {/* Signature Minimal Vertical Guide Stem OR Compact Capability Strip */}
@@ -149,10 +158,10 @@ export const LandingPage: React.FC = () => {
             {showCapabilities ? (
               <motion.div
                 key="capabilities"
-                initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                initial={prefersReduced ? {} : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? {} : { opacity: 0, y: 4 }}
+                transition={{ duration: 0.2 }}
                 className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-2xl w-full text-left"
               >
                 {CAPABILITIES.map(cap => {
@@ -190,13 +199,8 @@ export const LandingPage: React.FC = () => {
                 })}
               </motion.div>
             ) : (
-              <motion.div
-                key="stem"
-                initial={{ opacity: 0, scaleY: 0.4 }}
-                animate={{ opacity: 1, scaleY: 1 }}
-                exit={{ opacity: 0, scaleY: 0.4 }}
-                transition={{ duration: 0.45, delay: 0.15 }}
-                className="mt-7 sm:mt-8 origin-top flex flex-col items-center"
+              <div
+                className="mt-7 sm:mt-8 flex flex-col items-center"
                 aria-hidden="true"
               >
                 <span
@@ -207,15 +211,17 @@ export const LandingPage: React.FC = () => {
                       : 'linear-gradient(to bottom, rgba(20,43,74,0.28), rgba(20,43,74,0.04))',
                   }}
                 />
-              </motion.div>
+              </div>
             )}
           </AnimatePresence>
         </motion.div>
       </main>
 
-      {/* Bottom Interactive 3D Geodesic Dot Horizon */}
+      {/* Bottom Interactive 3D Geodesic Dot Horizon - Lazy loaded */}
       <div className="relative z-10 w-full shrink-0 mt-auto">
-        <DottedHorizonGlobe className="h-[220px] sm:h-[275px] md:h-[315px]" />
+        <Suspense fallback={<GlobePlaceholder />}>
+          <DottedHorizonGlobe className="h-[220px] sm:h-[275px] md:h-[315px]" />
+        </Suspense>
 
         {/* Subtle minimalist footer trust bar */}
         <footer className="absolute bottom-3 sm:bottom-4 inset-x-0 px-6 sm:px-10 flex items-center justify-between max-w-[1380px] mx-auto text-[10px] font-medium tracking-[0.14em] uppercase pointer-events-none"

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
 import { useTheme } from '@/context/ThemeContext'
@@ -43,16 +43,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
 
   // Sidebar widths: expanded=244, collapsed=68, plus 14px left offset on desktop
   const marginLeft = isSidebarOpen ? 258 : 82
-  const pageMeta = resolvePageMeta(pathname)
+  const pageMeta = useMemo(() => resolvePageMeta(pathname), [pathname])
 
   const displayName = profile?.full_name?.trim() || profile?.email?.split('@')[0] || 'User'
-  const initials = displayName
-    .split(/[\s._-]+/)
-    .filter(Boolean)
-    .map(w => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase() || 'Q'
+  const initials = useMemo(() => 
+    displayName
+      .split(/[\s._-]+/)
+      .filter(Boolean)
+      .map(w => w[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'Q'
+  , [displayName])
 
   return (
     <div
@@ -65,35 +67,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       }}
     >
       {/* ── Creative Cinematic Fintech Silver-Blue Atmospheric Lighting ── */}
+      {/* Simplified: reduced blur and opacity for better performance */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden print:hidden" aria-hidden="true">
-        {/* Top-center luminous sapphire-slate sheen */}
         <div
-          className="absolute -top-[22%] left-[14%] w-[60vw] h-[44vw] rounded-full blur-[95px]"
+          className="absolute -top-[22%] left-[14%] w-[60vw] h-[44vw] rounded-full blur-[60px]"
           style={{
-            opacity: isDark ? 0.48 : 0.35,
+            opacity: isDark ? 0.35 : 0.25,
             background: isDark
-              ? 'radial-gradient(circle, rgba(110, 152, 206, 0.42) 0%, rgba(36, 72, 124, 0.26) 46%, transparent 74%)'
-              : 'radial-gradient(circle, rgba(120, 152, 186, 0.24) 0%, rgba(203, 214, 228, 0.32) 45%, transparent 72%)',
-          }}
-        />
-        {/* Top-right studio steel-indigo bloom */}
-        <div
-          className="absolute -top-[14%] right-[2%] w-[40vw] h-[34vw] rounded-full blur-[90px]"
-          style={{
-            opacity: isDark ? 0.40 : 0.28,
-            background: isDark
-              ? 'radial-gradient(circle, rgba(96, 140, 204, 0.34) 0%, rgba(26, 54, 96, 0.22) 50%, transparent 74%)'
-              : 'radial-gradient(circle, rgba(167, 186, 208, 0.28) 0%, rgba(226, 232, 240, 0.25) 50%, transparent 74%)',
-          }}
-        />
-        {/* Bottom-left delicate warm-copper & deep navy horizon glow */}
-        <div
-          className="absolute bottom-[0%] -left-[6%] w-[42vw] h-[36vw] rounded-full blur-[105px]"
-          style={{
-            opacity: isDark ? 0.32 : 0.18,
-            background: isDark
-              ? 'radial-gradient(circle, rgba(217, 123, 72, 0.20) 0%, rgba(28, 56, 98, 0.34) 48%, transparent 74%)'
-              : 'radial-gradient(circle, rgba(120, 152, 186, 0.18) 0%, transparent 70%)',
+              ? 'radial-gradient(circle, rgba(110, 152, 206, 0.3) 0%, transparent 60%)'
+              : 'radial-gradient(circle, rgba(120, 152, 186, 0.18) 0%, transparent 60%)',
           }}
         />
       </div>
@@ -101,13 +83,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       <MaintenanceBanner />
       <Sidebar />
 
-      {/* Mobile top bar with clean NexoraPay frosted glass */}
+      {/* Mobile top bar - reduced backdrop blur */}
       <div
-        className="lg:hidden fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-4 h-14 backdrop-blur-2xl"
+        className="lg:hidden fixed top-0 left-0 right-0 z-20 flex items-center justify-between px-4 h-14 backdrop-blur-lg"
         style={{
-          backgroundColor: 'var(--nav-bg)',
+          backgroundColor: isDark ? 'rgba(9, 15, 24, 0.9)' : 'rgba(255, 255, 255, 0.9)',
           borderBottom: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-sm)',
         }}
       >
         <div className="flex items-center gap-3">
@@ -143,16 +124,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         className="min-h-screen flex flex-col px-4 pt-20 pb-0 lg:px-8 lg:pt-6 relative z-10 transition-[margin-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ marginLeft: isSidebarOpen ? marginLeft : 82 }}
       >
-        {/* Minimal Floating Glass Top Bar (Desktop) */}
+        {/* Minimal Floating Glass Top Bar (Desktop) - reduced backdrop blur */}
         <header
-          className="hidden lg:flex items-center justify-between gap-4 w-full max-w-7xl mx-auto mb-5 px-4 py-2.5 rounded-full backdrop-blur-xl print:hidden"
+          className="hidden lg:flex items-center justify-between gap-4 w-full max-w-7xl mx-auto mb-5 px-4 py-2.5 rounded-full backdrop-blur-lg print:hidden"
           style={{
             background: isDark
-              ? 'linear-gradient(135deg, rgba(32, 54, 86, 0.78) 0%, rgba(16, 28, 48, 0.74) 55%, rgba(11, 19, 34, 0.84) 100%)'
-              : 'rgba(255, 255, 255, 0.82)',
-            border: isDark ? '1px solid rgba(135, 168, 206, 0.22)' : '1px solid var(--glass-border)',
+              ? 'rgba(16, 28, 48, 0.85)'
+              : 'rgba(255, 255, 255, 0.88)',
+            border: isDark ? '1px solid rgba(135, 168, 206, 0.18)' : '1px solid var(--glass-border)',
             boxShadow: isDark
-              ? '0 12px 32px -8px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.12)'
+              ? '0 8px 24px -6px rgba(0, 0, 0, 0.4)'
               : 'var(--shadow-sm)',
           }}
         >
