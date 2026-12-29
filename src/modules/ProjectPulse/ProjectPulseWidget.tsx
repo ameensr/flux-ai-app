@@ -27,7 +27,9 @@ import type { ProjectPulseSummary, AIRiskItem } from './types'
 
 export const ProjectPulseWidget: React.FC = () => {
   const navigate = useNavigate()
-  const { user, profile, role } = useAppStore()
+  const user = useAppStore((s) => s.user)
+  const profile = useAppStore((s) => s.profile)
+  const role = useAppStore((s) => s.role)
   const { canGenerate } = useAIAccess()
   const prefersReduced = usePrefersReducedMotion()
 
@@ -72,7 +74,7 @@ export const ProjectPulseWidget: React.FC = () => {
       }
 
       const canUseAI = canGenerate('dashboard')
-      const data = await loadProjectPulseData(ctx, canUseAI)
+      const data = await loadProjectPulseData(ctx, canUseAI, isManualRefresh)
 
       setSummary(data.summary)
       setRisks(data.risks)

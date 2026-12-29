@@ -144,7 +144,7 @@ export function useIdleDetection(options?: UseIdleDetectionOptions): UseIdleDete
     scheduleIdleTimer(thresholdMs)
 
     // Event handler for user activities
-    const handleUserActivity = (event: Event) => {
+    const handleUserActivity = (_event: Event) => {
       const now = Date.now()
 
       // If user is currently idle, wake them up immediately with zero throttling
@@ -153,15 +153,14 @@ export function useIdleDetection(options?: UseIdleDetectionOptions): UseIdleDete
         return
       }
 
-      // If high-frequency event, throttle to save CPU cycles
-      if (HIGH_FREQUENCY_EVENTS.has(event.type)) {
-        if (now - lastThrottleRef.current < ACTIVITY_THROTTLE_MS) {
-          return
-        }
+      lastActivityRef.current = now
+
+      // Throttle timer reschedules across bursts of events to avoid clearTimeout/setTimeout thrash
+      if (now - lastThrottleRef.current < ACTIVITY_THROTTLE_MS) {
+        return
       }
 
       lastThrottleRef.current = now
-      lastActivityRef.current = now
 
       // Restart the idle timer for the full duration
       scheduleIdleTimer(thresholdMs)

@@ -16,29 +16,37 @@ import { Badge } from '@/components/ui/badge'
 import { useSupportTrackerStore } from '../store'
 
 export function ManagerLiveDashboard() {
-  const {
-    products,
-    filters,
-    setFilters,
-    resetFilters,
-    setSelectedProduct,
-    getKPICounters,
-    getProductSummaries,
-    getTesterWorkloads,
-    getStatusDistribution,
-    dropdownConfigs,
-    setDrillDownTarget
-  } = useSupportTrackerStore()
+  const issues = useSupportTrackerStore((s) => s.issues)
+  const products = useSupportTrackerStore((s) => s.products)
+  const filters = useSupportTrackerStore((s) => s.filters)
+  const dropdownConfigs = useSupportTrackerStore((s) => s.dropdownConfigs)
+  const setFilters = useSupportTrackerStore((s) => s.setFilters)
+  const resetFilters = useSupportTrackerStore((s) => s.resetFilters)
+  const setSelectedProduct = useSupportTrackerStore((s) => s.setSelectedProduct)
+  const setDrillDownTarget = useSupportTrackerStore((s) => s.setDrillDownTarget)
+  const getKPICounters = useSupportTrackerStore((s) => s.getKPICounters)
+  const getProductSummaries = useSupportTrackerStore((s) => s.getProductSummaries)
+  const getTesterWorkloads = useSupportTrackerStore((s) => s.getTesterWorkloads)
+  const getStatusDistribution = useSupportTrackerStore((s) => s.getStatusDistribution)
 
   // Collapsible sections state
   const [isDashboardOpen, setIsDashboardOpen] = useState(true)
   const [isProductSummaryExpanded, setIsProductSummaryExpanded] = useState(true)
   const [showFilters, setShowFilters] = useState(false)
 
-  const kpis = getKPICounters()
-  const productSummaries = getProductSummaries()
-  const testerWorkloads = getTesterWorkloads()
-  const statusDistribution = getStatusDistribution()
+  const kpis = useMemo(() => getKPICounters(), [getKPICounters, issues, filters])
+  const productSummaries = useMemo(
+    () => (isDashboardOpen && isProductSummaryExpanded ? getProductSummaries() : []),
+    [getProductSummaries, issues, products, filters, isDashboardOpen, isProductSummaryExpanded]
+  )
+  const testerWorkloads = useMemo(
+    () => (isDashboardOpen ? getTesterWorkloads() : []),
+    [getTesterWorkloads, issues, filters, dropdownConfigs, isDashboardOpen]
+  )
+  const statusDistribution = useMemo(
+    () => (isDashboardOpen ? getStatusDistribution() : []),
+    [getStatusDistribution, issues, filters, dropdownConfigs, isDashboardOpen]
+  )
 
   // Active filters count (excluding default 'all' product)
   const secondaryFiltersCount = useMemo(() => {

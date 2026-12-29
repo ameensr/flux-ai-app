@@ -16,9 +16,10 @@ interface Props {
 }
 
 export function ProtectedRoute({ children, adminOnly = false, moduleKey }: Props) {
-  const { isAuthenticated, role } = useAppStore()
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated)
+  const role = useAppStore((s) => s.role)
   const { canView, permissionsLoaded } = usePermissions()
-  const { isRoleLocked } = useMaintenanceStore()
+  const isRoleLocked = useMaintenanceStore((s) => s.isRoleLocked)
   const location = useLocation()
 
   // Not logged in → send to login, preserve intended destination

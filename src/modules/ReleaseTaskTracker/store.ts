@@ -53,7 +53,7 @@ interface ReleaseTrackerState {
   drillDownRelease: string | null
 
   // Actions
-  fetchInitialData: () => Promise<void>
+  fetchInitialData: (force?: boolean) => Promise<void>
   refreshData: () => Promise<void>
   setFilters: (filters: Partial<ReleaseFilters>) => void
   resetFilters: () => void
@@ -143,6 +143,10 @@ const DEFAULT_FILTERS: ReleaseFilters = {
   estimationLock: 'all'
 }
 
+const RELEASE_STORE_TTL_MS = 60_000
+let lastReleaseFetchedAt = 0
+let inFlightReleaseInitialFetch: Promise<void> | null = null
+
 export const useReleaseTrackerStore = create<ReleaseTrackerState>((set, get) => ({
   tasks: [],
   products: [],
@@ -159,43 +163,61 @@ export const useReleaseTrackerStore = create<ReleaseTrackerState>((set, get) => 
   isRefreshing: false,
   drillDownRelease: null,
 
-  fetchInitialData: async () => {
-    try {
-      set({ loading: true })
-
-      // 1. Fetch products & active employees from single authoritative sources
-      const [products, employees] = await Promise.all([
-        fetchProductsFromProjectHub(),
-        fetchActiveEmployees()
-      ])
-
-      // 2. Determine scoped project for dropdown fetch
-      const selectedProductId = get().filters.selectedProductId
-      const scopedProjectId = selectedProductId !== 'all' ? selectedProductId : products[0]?.id
-
-      // 3. Fetch time logs, history, and dropdown configs
-      const [timeLogs, history, dropdownConfigs] = await Promise.all([
-        fetchReleaseTimeLogs(),
-        fetchReleaseHistory(),
-        fetchProjectScopedReleaseDropdownConfigs(scopedProjectId)
-      ])
-
-      // 4. Fetch tasks with cumulative time logs
-      const tasks = await fetchReleaseTasks(products, timeLogs)
-
-      set({
-        products,
-        employees,
-        tasks,
-        timeLogs,
-        history,
-        dropdownConfigs,
-        loading: false
-      })
-    } catch (err) {
-      console.error('[ReleaseTrackerStore] fetchInitialData error:', err)
-      set({ loading: false })
+  fetchInitialData: async (force = false) => {
+    if (!force && get().products.length > 0 && Date.now() - lastReleaseFetchedAt < RELEASE_STORE_TTL_MS) {
+      if (get().loading) set({ loading: false })
+      return
     }
+    if (inFlightReleaseInitialFetch) {
+      return inFlightReleaseInitialFetch
+    }
+
+    const promise = (async () => {
+      try {
+        if (get().tasks.length === 0 && get().products.length === 0) {
+          set({ loading: true })
+        }
+
+        // 1. Fetch products & active employees from single authoritative sources
+        const [products, employees] = await Promise.all([
+          fetchProductsFromProjectHub(),
+          fetchActiveEmployees()
+        ])
+
+        // 2. Determine scoped project for dropdown fetch
+        const selectedProductId = get().filters.selectedProductId
+        const scopedProjectId = selectedProductId !== 'all' ? selectedProductId : products[0]?.id
+
+        // 3. Fetch time logs, history, and dropdown configs
+        const [timeLogs, history, dropdownConfigs] = await Promise.all([
+          fetchReleaseTimeLogs(),
+          fetchReleaseHistory(),
+          fetchProjectScopedReleaseDropdownConfigs(scopedProjectId)
+        ])
+
+        // 4. Fetch tasks with cumulative time logs
+        const tasks = await fetchReleaseTasks(products, timeLogs)
+
+        lastReleaseFetchedAt = Date.now()
+        set({
+          products,
+          employees,
+          tasks,
+          timeLogs,
+          history,
+          dropdownConfigs,
+          loading: false
+        })
+      } catch (err) {
+        console.error('[ReleaseTrackerStore] fetchInitialData error:', err)
+        set({ loading: false })
+      } finally {
+        inFlightReleaseInitialFetch = null
+      }
+    })()
+
+    inFlightReleaseInitialFetch = promise
+    return promise
   },
 
   refreshData: async () => {
@@ -213,6 +235,7 @@ export const useReleaseTrackerStore = create<ReleaseTrackerState>((set, get) => 
         fetchProjectScopedReleaseDropdownConfigs(scopedProjectId)
       ])
       const tasks = await fetchReleaseTasks(products, timeLogs)
+      lastReleaseFetchedAt = Date.now()
 
       set({
         products,

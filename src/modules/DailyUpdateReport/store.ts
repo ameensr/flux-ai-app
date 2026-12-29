@@ -89,6 +89,18 @@ let syncTimeout: ReturnType<typeof setTimeout> | null = null
 // captures the counter value at its start and only commits its result if
 // that value is still current by the time it resolves.
 let reportRowsFetchSeq = 0
+const lastSyncedSupportSig = new Map<string, string>()
+const lastSyncedReleaseSig = new Map<string, string>()
+
+function rowPayloadSignature(item: Record<string, unknown>): string {
+  const keys = Object.keys(item).filter(k => k !== 'created_at' && k !== 'updated_at' && k !== 'errors').sort()
+  const obj: Record<string, unknown> = {}
+  for (const k of keys) {
+    const v = item[k]
+    obj[k] = v === '' ? null : (v ?? null)
+  }
+  return JSON.stringify(obj)
+}
 
 // Single-flight guard for fetchProjects. React 18 StrictMode intentionally
 // double-invokes effects in development (mount → cleanup → mount again),
@@ -690,6 +702,12 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
             const dbSupportRows = (supportRes.data || []) as SupportLogRecord[]
             // Re-validate rows to add errors property for unconfigured values
             const validatedRows = dbSupportRows.map(row => validateSupportRow(row))
+            lastSyncedSupportSig.clear()
+            validatedRows.forEach((row) => {
+              if (row.id && !row.id.startsWith('temp-')) {
+                lastSyncedSupportSig.set(row.id, rowPayloadSignature(row as unknown as Record<string, unknown>))
+              }
+            })
             set({ supportRows: validatedRows })
 
             // ⚠️ Don't write to localStorage for viewers (read-only, no sync needed)
@@ -702,6 +720,12 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
             const dbReleaseRows = (releaseRes.data || []) as ReleaseTestingRecord[]
             // Re-validate rows to add errors property for unconfigured values
             const validatedRows = dbReleaseRows.map(row => validateReleaseRow(row))
+            lastSyncedReleaseSig.clear()
+            validatedRows.forEach((row) => {
+              if (row.id && !row.id.startsWith('temp-')) {
+                lastSyncedReleaseSig.set(row.id, rowPayloadSignature(row as unknown as Record<string, unknown>))
+              }
+            })
             set({ releaseRows: validatedRows })
 
             // ⚠️ Don't write to localStorage for viewers (read-only, no sync needed)
@@ -973,16 +997,32 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
       const insertPromises: Array<Promise<any>> = []
 
       const existingSupportRows = supportPayload.filter(r => r.id && !(r.id as string).startsWith('temp-'))
+      const dirtySupportRows = existingSupportRows.filter(
+        row => lastSyncedSupportSig.get(row.id as string) !== rowPayloadSignature(row)
+      )
+      const unchangedSupportRows = get().supportRows.filter(
+        r => r.id && !r.id.startsWith('temp-') && lastSyncedSupportSig.get(r.id) === rowPayloadSignature(
+          supportPayload.find(p => p.id === r.id) || (r as unknown as Record<string, unknown>)
+        )
+      )
       const newSupportRows = supportPayload.filter(r => !r.id || (r.id as string).startsWith('temp-'))
 
       const existingReleaseRows = releasePayload.filter(r => r.id && !(r.id as string).startsWith('temp-'))
+      const dirtyReleaseRows = existingReleaseRows.filter(
+        row => lastSyncedReleaseSig.get(row.id as string) !== rowPayloadSignature(row)
+      )
+      const unchangedReleaseRows = get().releaseRows.filter(
+        r => r.id && !r.id.startsWith('temp-') && lastSyncedReleaseSig.get(r.id) === rowPayloadSignature(
+          releasePayload.find(p => p.id === r.id) || (r as unknown as Record<string, unknown>)
+        )
+      )
       const newReleaseRows = releasePayload.filter(r => !r.id || (r.id as string).startsWith('temp-'))
 
-      // UPDATE existing rows (will pass UPDATE policy)
+      // UPDATE only dirty existing rows (will pass UPDATE policy)
       // ⚠️ CRITICAL: Use individual UPDATE operations, NOT UPSERT
       // UPSERT checks INSERT policy even with onConflict, causing RLS violations
-      if (existingSupportRows.length > 0) {
-        const updatePromises = existingSupportRows.map(row =>
+      if (dirtySupportRows.length > 0) {
+        const updatePromises = dirtySupportRows.map(row =>
           Promise.resolve(
             supabase
               .from('daily_support_logs')
@@ -1015,8 +1055,8 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
         )
       }
 
-      if (existingReleaseRows.length > 0) {
-        const updatePromises = existingReleaseRows.map(row =>
+      if (dirtyReleaseRows.length > 0) {
+        const updatePromises = dirtyReleaseRows.map(row =>
           Promise.resolve(
             supabase
               .from('daily_release_testing_status')
@@ -1056,9 +1096,9 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
 
       const stateUpdate: Partial<DailyReportState> = { syncing: false }
 
-      const syncedSupportRows: SupportLogRecord[] = []
+      const syncedSupportRows: SupportLogRecord[] = [...unchangedSupportRows]
 
-      if (existingSupportRows.length > 0) {
+      if (dirtySupportRows.length > 0) {
         const res = results[resIdx++] as { error?: unknown; data?: unknown }[] | null
         if (Array.isArray(res)) {
           const allData: SupportLogRecord[] = []
@@ -1072,7 +1112,10 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
             }
           })
           if (hasUpdateError) hasErrors = true
-          else syncedSupportRows.push(...allData)
+          else {
+            allData.forEach(r => lastSyncedSupportSig.set(r.id, rowPayloadSignature(r as unknown as Record<string, unknown>)))
+            syncedSupportRows.push(...allData)
+          }
         }
       }
 
@@ -1083,6 +1126,7 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
           hasErrors = true
         } else if (res?.data) {
           const inserted = res.data as SupportLogRecord[]
+          inserted.forEach(r => lastSyncedSupportSig.set(r.id, rowPayloadSignature(r as unknown as Record<string, unknown>)))
           syncedSupportRows.push(...inserted)
           await flushTempCustomFieldValues('support', selectedProjectId || null, tempSupportBySortOrder, inserted)
         }
@@ -1097,13 +1141,14 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
         stateUpdate.supportRows = validatedRows
         localStorage.setItem('flux-daily-support-rows', JSON.stringify(validatedRows))
       } else if (supportPayload.length === 0) {
+        lastSyncedSupportSig.clear()
         stateUpdate.supportRows = []
         localStorage.setItem('flux-daily-support-rows', JSON.stringify([]))
       }
 
-      const syncedReleaseRows: ReleaseTestingRecord[] = []
+      const syncedReleaseRows: ReleaseTestingRecord[] = [...unchangedReleaseRows]
 
-      if (existingReleaseRows.length > 0) {
+      if (dirtyReleaseRows.length > 0) {
         const res = results[resIdx++] as { error?: unknown; data?: unknown }[] | null
         if (Array.isArray(res)) {
           const allData: ReleaseTestingRecord[] = []
@@ -1117,7 +1162,10 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
             }
           })
           if (hasUpdateError) hasErrors = true
-          else syncedReleaseRows.push(...allData)
+          else {
+            allData.forEach(r => lastSyncedReleaseSig.set(r.id, rowPayloadSignature(r as unknown as Record<string, unknown>)))
+            syncedReleaseRows.push(...allData)
+          }
         }
       }
 
@@ -1128,6 +1176,7 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
           hasErrors = true
         } else if (res?.data) {
           const inserted = res.data as ReleaseTestingRecord[]
+          inserted.forEach(r => lastSyncedReleaseSig.set(r.id, rowPayloadSignature(r as unknown as Record<string, unknown>)))
           syncedReleaseRows.push(...inserted)
           await flushTempCustomFieldValues('release', selectedProjectId || null, tempReleaseBySortOrder, inserted)
         }
@@ -1142,6 +1191,7 @@ export const useDailyReportStore = create<DailyReportState>((set, get) => ({
         stateUpdate.releaseRows = validatedRows
         localStorage.setItem('flux-daily-release-rows', JSON.stringify(validatedRows))
       } else if (releasePayload.length === 0) {
+        lastSyncedReleaseSig.clear()
         stateUpdate.releaseRows = []
         localStorage.setItem('flux-daily-release-rows', JSON.stringify([]))
       }

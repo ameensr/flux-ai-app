@@ -54,7 +54,11 @@ const ACTIVITY_THROTTLE_MS = 2000
 // ── Hook ──────────────────────────────────────────────────────────────────────
 
 export function useIdleTimeout(): UseIdleTimeoutReturn {
-  const { isAuthenticated, setUser, setProfile, setPermissionMap, setPermissionsLoaded } = useAppStore()
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated)
+  const setUser = useAppStore((s) => s.setUser)
+  const setProfile = useAppStore((s) => s.setProfile)
+  const setPermissionMap = useAppStore((s) => s.setPermissionMap)
+  const setPermissionsLoaded = useAppStore((s) => s.setPermissionsLoaded)
 
   const [phase, setPhase] = useState<IdlePhase>('active')
   const [secondsLeft, setSecondsLeft] = useState(WARNING_COUNTDOWN_SECONDS)

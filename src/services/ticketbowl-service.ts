@@ -14,10 +14,10 @@ import {
   type WorkPackageActivity,
 } from './openproject'
 import {
-  getActivitySyncCursor,
+  getActivitySyncCursorsBatch,
   fetchActivitiesIncremental,
   shouldReinspectActivities,
-  updateActivitySyncCursor,
+  updateActivitySyncCursorsBatch,
   type ActivitySyncCursor,
 } from './openproject-incremental-sync'
 import {
@@ -577,23 +577,22 @@ export async function syncTicketBowlData(
     const ticketsToInspect: typeof formattedWPs = []
     const forceFullHistoryIds = new Set<number>()
 
-    // Keep the existing per-ticket cursor lookup, but avoid serial network waits.
-    // A bounded batch also prevents a large project from flooding Supabase.
-    const activityCursors = new Map<number, ActivitySyncCursor | null>()
+    // Batch fetch activity sync cursors per project instead of N individual per-ticket queries
+    let activityCursors = new Map<number, ActivitySyncCursor>()
     if (useIncremental && !forceFullResync) {
-      const cursorCandidates = formattedWPs.filter(wp => {
-        const existing = existingWpMap.get(wp.id)
-        return existing &&
-          existing.history_verification_status !== 'unavailable' &&
-          existing.history_verification_status !== 'unverified' &&
-          !(wp.testingStatus === EXACT_FORWARDED_TARGET_VALUE && existing.forwarding_count === 0)
-      })
-      const CURSOR_BATCH_SIZE = 24
-      for (let i = 0; i < cursorCandidates.length; i += CURSOR_BATCH_SIZE) {
+      const cursorCandidateIds = formattedWPs
+        .filter(wp => {
+          const existing = existingWpMap.get(wp.id)
+          return existing &&
+            existing.history_verification_status !== 'unavailable' &&
+            existing.history_verification_status !== 'unverified' &&
+            !(wp.testingStatus === EXACT_FORWARDED_TARGET_VALUE && existing.forwarding_count === 0)
+        })
+        .map(wp => wp.id)
+
+      if (cursorCandidateIds.length > 0) {
         throwIfCancelled('fetching-activities')
-        const batch = cursorCandidates.slice(i, i + CURSOR_BATCH_SIZE)
-        const cursors = await Promise.all(batch.map(wp => getActivitySyncCursor(projectId, wp.id)))
-        batch.forEach((wp, index) => activityCursors.set(wp.id, cursors[index]))
+        activityCursors = await getActivitySyncCursorsBatch(projectId, cursorCandidateIds)
         throwIfCancelled('fetching-activities')
       }
     }
@@ -1036,10 +1035,7 @@ export async function syncTicketBowlData(
 
     if (errors.length === 0) {
       throwIfCancelled('updating-cursors')
-      await Promise.all(pendingCursorUpdates.map(cursor => updateActivitySyncCursor(
-        projectId, cursor.workPackageId, cursor.lastActivityId,
-        cursor.lastActivitySyncedAt, cursor.totalActivitiesFetched
-      )))
+      await updateActivitySyncCursorsBatch(projectId, pendingCursorUpdates)
     }
 
     throwIfCancelled('complete')

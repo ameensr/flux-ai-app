@@ -8,18 +8,10 @@ import { ROUTES } from '@/lib/routes'
 import { useTheme } from '@/context/ThemeContext'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
-// Lazy load the heavy 3D globe component
-const DottedHorizonGlobe = lazy(() => 
-  import('@/components/landing/DottedHorizonGlobe').then(m => ({ default: m.DottedHorizonGlobe }))
-)
+import { DottedHorizonGlobe } from '@/components/landing/DottedHorizonGlobe'
 
 // Lazy load weather effects
 const WeatherEffect = lazy(() => import('@/components/landing/WeatherEffect'))
-
-// Simple placeholder while globe loads
-const GlobePlaceholder = () => (
-  <div className="w-full h-full" style={{ background: 'linear-gradient(to top, var(--bg), transparent)' }} />
-)
 
 const CAPABILITIES = [
   {
@@ -224,11 +216,9 @@ export const LandingPage: React.FC = () => {
         </motion.div>
       </main>
 
-      {/* Bottom Interactive 3D Geodesic Dot Horizon - Lazy loaded */}
+      {/* Bottom Interactive 3D Geodesic Dot Horizon */}
       <div className="relative z-10 w-full shrink-0 mt-auto">
-        <Suspense fallback={<GlobePlaceholder />}>
-          <DottedHorizonGlobe className="h-[220px] sm:h-[275px] md:h-[315px]" />
-        </Suspense>
+        <DottedHorizonGlobe className="h-[220px] sm:h-[275px] md:h-[315px]" />
 
         {/* Subtle minimalist footer trust bar */}
         <footer className="absolute bottom-3 sm:bottom-4 inset-x-0 px-6 sm:px-10 flex items-center justify-between max-w-[1380px] mx-auto text-[10px] font-medium tracking-[0.14em] uppercase pointer-events-none"

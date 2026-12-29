@@ -93,8 +93,17 @@ export async function markAnnouncementRead(announcementId: string, userId: strin
     .from('announcement_reads')
     .upsert(
       { announcement_id: announcementId, user_id: userId },
-      { onConflict: 'announcement_id,user_id' }
+      { onConflict: 'announcement_id,user_id', ignoreDuplicates: true }
     )
+}
+
+export async function markAnnouncementsReadBatch(announcementIds: string[], userId: string): Promise<void> {
+  if (announcementIds.length === 0) return
+  const uniqueIds = Array.from(new Set(announcementIds))
+  const rows = uniqueIds.map(announcement_id => ({ announcement_id, user_id: userId }))
+  await supabase
+    .from('announcement_reads')
+    .upsert(rows, { onConflict: 'announcement_id,user_id', ignoreDuplicates: true })
 }
 
 // ── Acknowledge ───────────────────────────────────────────────────────────────

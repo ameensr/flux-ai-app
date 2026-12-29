@@ -22,7 +22,14 @@ import { ReportNavigator, type ReportNavItem } from './report-preview/ReportNavi
 import { ReportActionBar } from './report-preview/ReportActionBar'
 import { SmoothDotCursor } from './report-preview/SmoothDotCursor'
 import { StatusBadge } from './report-preview/StatusBadge'
-import { ReportTableShell, reportTableHeadClass, reportTableRowClass } from './report-preview/ReportTableShell'
+import {
+  ReportTableShell,
+  reportTableHeadClass,
+  reportTableRowClass,
+  Report3DTableShell,
+  report3DTableHeadClass,
+  Fintech3DRow,
+} from './report-preview/ReportTableShell'
 import { ReportSkeleton } from './report-preview/ReportSkeleton'
 import { ReportRail } from './report-preview/ReportRail'
 import { RankedProgressList } from './report-preview/RankedProgressList'
@@ -2617,16 +2624,43 @@ Do not return markdown wraps, only raw JSON text.
           className="flex flex-col gap-5"
           style={{ display: vis.show_releaseTable === false ? 'none' : undefined }}
         >
-          <div className="flex items-center gap-2">
-            <CheckCheck className="w-5 h-5 text-accent-gold" />
-            <h2 className="text-2xl font-extrabold font-clash">Release Testing Status</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 ${
+                  theme === 'dark'
+                    ? 'bg-[#1E201E] border-white/[0.1] text-[#DDF53A]'
+                    : 'bg-white border-black/[0.08] text-[#111111] shadow-xs'
+                }`}
+              >
+                <CheckCheck className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              </div>
+              <div>
+                <span className={`text-[10px] font-semibold uppercase tracking-[0.16em] block ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+                  Execution Matrix
+                </span>
+                <h2 className={`text-2xl font-bold tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                  Release Testing Status
+                </h2>
+              </div>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tabular-nums border ${
+                theme === 'dark'
+                  ? 'bg-[#161716] border-white/[0.08] text-[#DDF53A]'
+                  : 'bg-white border-black/[0.06] text-[#111111]'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#DDF53A]" />
+              {data.releaseItems.length} Tasks
+            </span>
           </div>
-          <ReportTableShell theme={theme}>
-            <table className="w-full border-collapse text-left">
-              <thead className="sticky top-0 z-10">
-                <tr className={reportTableHeadClass(theme)}>
+          <Report3DTableShell theme={theme}>
+            <table className="w-full border-separate border-spacing-y-2.5 text-left">
+              <thead>
+                <tr className={report3DTableHeadClass(theme)}>
                   {releasePreviewColumns.map(col => (
-                    <th key={col.id} className={`py-3.5 px-5 ${col.id === 'status' || col.id === 'priority' ? 'text-center' : ''}`}>{col.label}</th>
+                    <th key={col.id} className={`py-2 px-5 ${col.id === 'status' || col.id === 'priority' ? 'text-center' : ''}`}>{col.label}</th>
                   ))}
                 </tr>
               </thead>
@@ -2634,55 +2668,64 @@ Do not return markdown wraps, only raw JSON text.
                 {data.releaseItems.map((item, idx) => {
                   const visibleColumnsList = releasePreviewColumns
                   return (
-                    <motion.tr
-                      key={item.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: idx * 0.04, duration: 0.3 }}
-                      className={reportTableRowClass(theme, idx)}
-                    >
+                    <Fintech3DRow key={item.id} theme={theme} idx={idx}>
                       {visibleColumnsList.map(col => {
                         if (col.kind === 'custom') {
-                          return <td key={col.id} className={`py-3.5 px-5 text-text-secondary ${theme === 'dark' ? 'text-white/70' : 'text-slate-600'}`}>{item.customFields?.[col.id] ?? ''}</td>
+                          return <td key={col.id} className={`py-3.5 px-5 ${theme === 'dark' ? 'text-[#B5B5AD]' : 'text-[#5C5C56]'}`}>{item.customFields?.[col.id] ?? ''}</td>
                         }
                         if (col.id === 'taskId') {
-                          return <td key={col.id} className="py-3.5 px-5 font-mono font-bold text-accent-gold">{item.taskId}</td>
+                          return (
+                            <td key={col.id} className="py-3.5 px-5 font-mono font-bold whitespace-nowrap">
+                              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-tight ${
+                                theme === 'dark' ? 'bg-white/[0.06] text-[#DDF53A]' : 'bg-[#F2F2F0] text-[#111111]'
+                              }`}>
+                                {item.taskId}
+                              </span>
+                            </td>
+                          )
                         }
                         if (col.id === 'featureName') {
-                          return <td key={col.id} className={`py-3.5 px-5 font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{item.featureName}</td>
+                          return (
+                            <td key={col.id} className={`py-3.5 px-5 font-semibold tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                              {item.featureName}
+                            </td>
+                          )
                         }
                         if (col.id === 'assignee') {
-                          return <td key={col.id} className="py-3.5 px-5 text-text-secondary">{item.assignee}</td>
+                          return <td key={col.id} className={`py-3.5 px-5 whitespace-nowrap ${theme === 'dark' ? 'text-[#A8A8A0]' : 'text-[#6E6E68]'}`}>{item.assignee}</td>
                         }
                         if (col.id === 'status') {
                           return (
-                            <td key={col.id} className="py-3.5 px-5 text-center">
+                            <td key={col.id} className="py-3.5 px-5 text-center whitespace-nowrap">
                               <StatusBadge status={item.status} theme={theme} />
                             </td>
                           )
                         }
                         if (col.id === 'priority') {
                           return (
-                            <td key={col.id} className="py-3.5 px-5 text-center">
-                              <span className={`text-[10px] font-bold ${item.priority === 'Critical' ? 'text-red-400' : item.priority === 'High' ? 'text-orange-400' : 'text-text-muted'}`}>{item.priority}</span>
+                            <td key={col.id} className="py-3.5 px-5 text-center whitespace-nowrap">
+                              <StatusBadge status={item.priority || 'Medium'} theme={theme} size="xs" />
                             </td>
                           )
                         }
                         if (col.id === 'remarks') {
-                          return <td key={col.id} className={`py-3.5 px-5 text-text-secondary ${theme === 'dark' ? 'text-white/70' : 'text-slate-600'}`}>{item.remarks}</td>
+                          return <td key={col.id} className={`py-3.5 px-5 ${theme === 'dark' ? 'text-[#A8A8A0]' : 'text-[#6E6E68]'}`}>{item.remarks}</td>
                         }
                         return null
                       })}
-                    </motion.tr>
+                    </Fintech3DRow>
                   )
                 })}
                 {data.releaseItems.length === 0 && (
-                  <tr><td colSpan={Math.max(1, releasePreviewColumns.length)} className="py-10 text-center text-xs text-text-muted">No release testing items configured yet.</td></tr>
+                  <tr>
+                    <td colSpan={Math.max(1, releasePreviewColumns.length)} className={`py-10 text-center text-xs ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+                      No release testing items configured yet.
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>
-          </ReportTableShell>
+          </Report3DTableShell>
         </motion.section>
 
         {/* ════════════════════════════════════════════════════════════
@@ -2840,90 +2883,106 @@ Do not return markdown wraps, only raw JSON text.
               </motion.div>
             )}
 
-            {/* Parent-Wise Status Table - Clickable */}
+            {/* Parent-Wise Status Table - Clickable Soft Modern Fintech 3D Preview Card */}
             {data.taskWiseStatus.parentWiseStatus?.length > 0 && data.taskWiseStatus.uniqueStatuses?.length > 0 && (
-              <div 
+              <motion.div
+                whileHover={{ y: -3, transition: { type: 'spring', stiffness: 280, damping: 24 } }}
                 onClick={() => setShowTaskWiseStatusModal(true)}
-                className={`rounded-2xl border relative overflow-hidden backdrop-blur-2xl cursor-pointer group transition-all duration-300 ${theme === 'dark' ? 'bg-gradient-to-b from-white/[0.06] to-white/[0.02] border-white/10 hover:border-indigo-400/30' : 'bg-gradient-to-b from-white/95 to-slate-50/90 border-slate-200/80 hover:border-indigo-400/40 hover:shadow-xl'}`}
+                className={`${classicCardClass(theme, true)} relative overflow-hidden cursor-pointer group`}
               >
-                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
-                {/* Hover Glow Effect */}
-                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl" />
-
-                {/* Click Indicator */}
-                <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-                  <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-accent-gold/10 border border-accent-gold/20">
-                    <span className="text-[9px] font-bold text-accent-gold uppercase tracking-wider">Click to Expand</span>
-                    <svg className="w-3 h-3 text-accent-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
+                <div className={`px-6 py-4 border-b flex items-center justify-between gap-3 ${
+                  theme === 'dark' ? 'border-white/[0.07] bg-[#191A19]' : 'border-black/[0.05] bg-[#F7F7F5]'
+                }`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 ${
+                        theme === 'dark'
+                          ? 'bg-[#1E201E] border-white/[0.1] text-[#DDF53A]'
+                          : 'bg-white border-black/[0.08] text-[#111111]'
+                      }`}
+                    >
+                      <BookOpen className="w-3.5 h-3.5" strokeWidth={1.85} />
+                    </span>
+                    <div className="min-w-0">
+                      <span className={`text-[10px] font-semibold uppercase tracking-[0.16em] block ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+                        Interactive 3D Matrix
+                      </span>
+                      <span className={`text-sm font-bold tracking-tight block truncate ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                        Parent-Wise Status Breakdown
+                      </span>
+                    </div>
                   </div>
-                </div>
-
-                <div className={`px-6 py-4 border-b relative z-10 ${theme === 'dark' ? 'border-white/5 bg-white/[0.02]' : 'border-slate-100 bg-slate-50'}`}>
-                  <div className="flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-accent-gold" />
-                    <span className="text-xs font-black uppercase tracking-widest text-accent-gold">Parent-Wise Status Breakdown</span>
-                    <span className={`ml-auto px-2 py-0.5 rounded-lg text-[10px] font-bold ${theme === 'dark' ? 'bg-white/5 text-white/50' : 'bg-slate-100 text-slate-500'}`}>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums ${
+                      theme === 'dark' ? 'bg-white/[0.07] text-[#B5B5AD]' : 'bg-white border border-black/[0.06] text-[#5C5C56]'
+                    }`}>
                       {data.taskWiseStatus.parentWiseStatus.length} Parents
+                    </span>
+                    <span
+                      className="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-semibold transition-transform duration-200 group-hover:scale-105"
+                      style={{ backgroundColor: '#DDF53A', color: '#111111' }}
+                    >
+                      Open 3D View ↗
                     </span>
                   </div>
                 </div>
-                <div className="overflow-x-auto max-h-[300px] overflow-y-auto relative z-10">
-                  <table className="w-full text-xs">
-                    <thead className={`sticky top-0 z-10 ${theme === 'dark' ? 'bg-[#0d1117]' : 'bg-slate-50'}`}>
-                      <tr className={theme === 'dark' ? 'border-b border-white/5' : 'border-b border-slate-200'}>
-                        <th className={`text-left py-3 px-4 font-black uppercase tracking-wider ${theme === 'dark' ? 'text-white/60' : 'text-slate-500'}`}>Parent</th>
-                        <th className={`text-right py-3 px-4 font-black uppercase tracking-wider ${theme === 'dark' ? 'text-white/60' : 'text-slate-500'}`}>Total</th>
+                <div className="overflow-x-auto max-h-[340px] overflow-y-auto px-3 sm:px-4 pt-2 pb-4" style={{ perspective: '1200px' }}>
+                  <table className="w-full border-separate border-spacing-y-2 text-xs">
+                    <thead>
+                      <tr className={report3DTableHeadClass(theme)}>
+                        <th className="text-left py-2 px-4">Parent</th>
+                        <th className="text-right py-2 px-4">Total</th>
                         {data.taskWiseStatus.uniqueStatuses.slice(0, 5).map((status: string) => (
-                          <th key={status} className={`text-right py-3 px-4 font-bold uppercase tracking-wider whitespace-nowrap ${theme === 'dark' ? 'text-white/50' : 'text-slate-400'}`}>
+                          <th key={status} className="text-right py-2 px-4 whitespace-nowrap">
                             {status}
                           </th>
                         ))}
                         {data.taskWiseStatus.uniqueStatuses.length > 5 && (
-                          <th className={`text-right py-3 px-4 font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-white/50' : 'text-slate-400'}`}>...</th>
+                          <th className="text-right py-2 px-4">...</th>
                         )}
                       </tr>
                     </thead>
                     <tbody>
                       {data.taskWiseStatus.parentWiseStatus.slice(0, 5).map((row: any, idx: number) => (
-                        <motion.tr
-                          key={row.parent}
-                          initial={{ opacity: 0, x: -10 }}
-                          whileInView={{ opacity: 1, x: 0 }}
-                          viewport={{ once: true }}
-                          transition={{ delay: Math.min(idx * 0.02, 0.3) }}
-                          className={`${theme === 'dark' ? 'border-b border-white/[0.03]' : 'border-b border-slate-100'} transition-colors`}
-                        >
-                          <td className={`py-3 px-4 font-semibold max-w-[200px] truncate ${theme === 'dark' ? 'text-white/90' : 'text-slate-800'}`} title={row.parent}>
+                        <Fintech3DRow key={row.parent} theme={theme} idx={idx}>
+                          <td className={`py-3 px-4 font-semibold max-w-[220px] truncate ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`} title={row.parent}>
                             {row.parent}
                           </td>
-                          <td className={`py-3 px-4 text-right font-black ${theme === 'dark' ? 'text-accent-gold' : 'text-amber-600'}`}>
-                            {row.total}
+                          <td className="py-3 px-4 text-right font-bold tabular-nums">
+                            <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-[11px] ${
+                              theme === 'dark' ? 'bg-[#DDF53A]/15 text-[#DDF53A]' : 'bg-[#DDF53A]/45 text-[#111111]'
+                            }`}>
+                              {row.total}
+                            </span>
                           </td>
                           {data.taskWiseStatus.uniqueStatuses.slice(0, 5).map((status: string) => {
                             const count = row.statusCounts?.[status] || 0
                             return (
-                              <td key={status} className={`py-3 px-4 text-right ${count > 0 ? (theme === 'dark' ? 'text-white/80' : 'text-slate-700') : (theme === 'dark' ? 'text-white/20' : 'text-slate-300')}`}>
+                              <td key={status} className={`py-3 px-4 text-right tabular-nums ${
+                                count > 0
+                                  ? theme === 'dark' ? 'text-[#E5E5DF] font-medium' : 'text-[#111111] font-medium'
+                                  : theme === 'dark' ? 'text-white/25' : 'text-black/25'
+                              }`}>
                                 {count || '—'}
                               </td>
                             )
                           })}
                           {data.taskWiseStatus.uniqueStatuses.length > 5 && (
-                            <td className={`py-3 px-4 text-right ${theme === 'dark' ? 'text-white/40' : 'text-slate-400'}`}>...</td>
+                            <td className={`py-3 px-4 text-right ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>...</td>
                           )}
-                        </motion.tr>
+                        </Fintech3DRow>
                       ))}
                     </tbody>
                   </table>
                   {data.taskWiseStatus.parentWiseStatus.length > 5 && (
-                    <div className={`py-3 px-4 text-center text-xs font-medium ${theme === 'dark' ? 'text-white/40 bg-white/[0.02]' : 'text-slate-400 bg-slate-50'}`}>
-                      + {data.taskWiseStatus.parentWiseStatus.length - 5} more parents • Click to view all
+                    <div className={`mt-1 py-2.5 px-4 rounded-xl text-center text-xs font-medium ${
+                      theme === 'dark' ? 'text-[#A8A8A0] bg-white/[0.03]' : 'text-[#5C5C56] bg-[#F7F7F5]'
+                    }`}>
+                      +{data.taskWiseStatus.parentWiseStatus.length - 5} more parents · Click to explore 3D matrix
                     </div>
                   )}
                 </div>
-              </div>
+              </motion.div>
             )}
 
             {/* Validation Summary */}
@@ -2986,16 +3045,43 @@ Do not return markdown wraps, only raw JSON text.
           className="flex flex-col gap-5"
           style={{ display: vis.show_supportLog === false ? 'none' : undefined }}
         >
-          <div className="flex items-center gap-2">
-            <Mail className="w-5 h-5 text-accent-gold" />
-            <h2 className="text-2xl font-extrabold font-clash">Support & Exception Log</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 ${
+                  theme === 'dark'
+                    ? 'bg-[#1E201E] border-white/[0.1] text-[#DDF53A]'
+                    : 'bg-white border-black/[0.08] text-[#111111] shadow-xs'
+                }`}
+              >
+                <Mail className="w-[18px] h-[18px]" strokeWidth={1.85} />
+              </div>
+              <div>
+                <span className={`text-[10px] font-semibold uppercase tracking-[0.16em] block ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+                  Escalation & Triage
+                </span>
+                <h2 className={`text-2xl font-bold tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>
+                  Support & Exception Log
+                </h2>
+              </div>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tabular-nums border ${
+                theme === 'dark'
+                  ? 'bg-[#161716] border-white/[0.08] text-[#9EB078]'
+                  : 'bg-white border-black/[0.06] text-[#111111]'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[#7C8B5C]" />
+              {data.supportTickets.length} Tickets
+            </span>
           </div>
-          <ReportTableShell theme={theme}>
-            <table className="w-full border-collapse text-left">
-              <thead className="sticky top-0 z-10">
-                <tr className={reportTableHeadClass(theme)}>
+          <Report3DTableShell theme={theme}>
+            <table className="w-full border-separate border-spacing-y-2.5 text-left">
+              <thead>
+                <tr className={report3DTableHeadClass(theme)}>
                   {supportPreviewColumns.map(col => (
-                    <th key={col.id} className="py-3.5 px-5">{col.label}</th>
+                    <th key={col.id} className={`py-2 px-5 ${col.id === 'status' || col.id === 'priority' ? 'text-center' : ''}`}>{col.label}</th>
                   ))}
                 </tr>
               </thead>
@@ -3003,55 +3089,60 @@ Do not return markdown wraps, only raw JSON text.
                 {data.supportTickets.map((ticket, idx) => {
                   const visibleColumnsList = supportPreviewColumns
                   return (
-                    <motion.tr
-                      key={ticket.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: idx * 0.04, duration: 0.3 }}
-                      className={reportTableRowClass(theme, idx)}
-                    >
+                    <Fintech3DRow key={ticket.id} theme={theme} idx={idx}>
                       {visibleColumnsList.map(col => {
                         if (col.kind === 'custom') {
-                          return <td key={col.id} className={`py-3.5 px-5 text-text-secondary ${theme === 'dark' ? 'text-white/70' : 'text-slate-600'}`}>{ticket.customFields?.[col.id] ?? ''}</td>
+                          return <td key={col.id} className={`py-3.5 px-5 ${theme === 'dark' ? 'text-[#B5B5AD]' : 'text-[#5C5C56]'}`}>{ticket.customFields?.[col.id] ?? ''}</td>
                         }
                         if (col.id === 'taskId') {
-                          return <td key={col.id} className="py-3.5 px-5 font-mono font-bold text-blue-400">{ticket.taskId}</td>
+                          return (
+                            <td key={col.id} className="py-3.5 px-5 font-mono font-bold whitespace-nowrap">
+                              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold tracking-tight ${
+                                theme === 'dark' ? 'bg-white/[0.06] text-[#DDF53A]' : 'bg-[#F2F2F0] text-[#111111]'
+                              }`}>
+                                {ticket.taskId}
+                              </span>
+                            </td>
+                          )
                         }
                         if (col.id === 'description') {
-                          return <td key={col.id} className={`py-3.5 px-5 font-semibold ${theme === 'dark' ? 'text-white' : 'text-slate-800'}`}>{ticket.description}</td>
+                          return <td key={col.id} className={`py-3.5 px-5 font-semibold tracking-tight ${theme === 'dark' ? 'text-[#F5F5F3]' : 'text-[#111111]'}`}>{ticket.description}</td>
                         }
                         if (col.id === 'assignedQA') {
-                          return <td key={col.id} className="py-3.5 px-5 text-text-secondary">{ticket.assignedQA}</td>
+                          return <td key={col.id} className={`py-3.5 px-5 whitespace-nowrap ${theme === 'dark' ? 'text-[#A8A8A0]' : 'text-[#6E6E68]'}`}>{ticket.assignedQA}</td>
                         }
                         if (col.id === 'status') {
                           return (
-                            <td key={col.id} className="py-3.5 px-5 text-center">
+                            <td key={col.id} className="py-3.5 px-5 text-center whitespace-nowrap">
                               <StatusBadge status={ticket.status} theme={theme} />
                             </td>
                           )
                         }
                         if (col.id === 'priority') {
                           return (
-                            <td key={col.id} className="py-3.5 px-5 text-center">
-                              <span className={`text-[10px] font-bold ${ticket.priority === 'Critical' ? 'text-red-400' : ticket.priority === 'High' ? 'text-orange-400' : 'text-text-muted'}`}>{ticket.priority}</span>
+                            <td key={col.id} className="py-3.5 px-5 text-center whitespace-nowrap">
+                              <StatusBadge status={ticket.priority || 'Medium'} theme={theme} size="xs" />
                             </td>
                           )
                         }
                         if (col.id === 'remarks') {
-                          return <td key={col.id} className={`py-3.5 px-5 text-text-secondary ${theme === 'dark' ? 'text-white/70' : 'text-slate-600'}`}>{ticket.remarks}</td>
+                          return <td key={col.id} className={`py-3.5 px-5 ${theme === 'dark' ? 'text-[#A8A8A0]' : 'text-[#6E6E68]'}`}>{ticket.remarks}</td>
                         }
                         return null
                       })}
-                    </motion.tr>
+                    </Fintech3DRow>
                   )
                 })}
                 {data.supportTickets.length === 0 && (
-                  <tr><td colSpan={Math.max(1, supportPreviewColumns.length)} className="py-10 text-center text-xs text-text-muted">No support tickets logged yet.</td></tr>
+                  <tr>
+                    <td colSpan={Math.max(1, supportPreviewColumns.length)} className={`py-10 text-center text-xs ${theme === 'dark' ? 'text-[#8C8C84]' : 'text-[#7A7A73]'}`}>
+                      No support tickets logged yet.
+                    </td>
+                  </tr>
                 )}
               </tbody>
             </table>
-          </ReportTableShell>
+          </Report3DTableShell>
         </motion.section>
 
         {/* ════════════════════════════════════════════════════════════

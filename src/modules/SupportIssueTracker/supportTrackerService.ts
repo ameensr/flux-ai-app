@@ -12,7 +12,6 @@ import type {
   SupportDropdownCategory
 } from './types'
 import { DEFAULT_TESTING_STATUSES, DEFAULT_IS_QA_MISS_OPTIONS, DEFAULT_RETESTING_STATUS_OPTIONS } from './types'
-import * as XLSX from 'xlsx'
 import { fetchProjectDropdownsByCategory } from '@/modules/ProjectHub/projectDropdownService'
 
 export const LOCAL_STORAGE_ISSUES_KEY = 'qaly_support_tracker_issues_v2'
@@ -515,22 +514,55 @@ export async function bulkDeleteSupportIssues(
   const deleted: string[] = []
   const failed: Array<{ id: string; reason: string }> = []
   const uniqueIds = [...new Set(ids)]
+  const validTargets: SupportIssue[] = []
 
   for (const id of uniqueIds) {
     const target = allIssues.find(i => i.id === id)
     if (!target) { failed.push({ id, reason: 'Record not found' }); continue }
-    try {
-      logHistoryEvent({
-        issue_id: target.issue_id, product_name: target.product_name,
-        user_name: currentUser.name, user_id: currentUser.id,
-        action: 'Bulk Delete', field: 'Record Removed',
-        old_value: `${target.issue_id} - ${target.description.slice(0, 40)}`,
-        new_value: '(Bulk Deleted)'
-      })
-      const { error } = await supabase.from('support_issues').delete().eq('id', id)
-      if (error) throw error
-      deleted.push(id)
-    } catch (err: any) { failed.push({ id, reason: err?.message || 'Delete failed' }) }
+    validTargets.push(target)
+  }
+
+  if (validTargets.length > 0) {
+    const validIds = validTargets.map(t => t.id)
+    const { data, error } = await supabase
+      .from('support_issues')
+      .delete()
+      .in('id', validIds)
+      .select('id')
+
+    if (!error) {
+      const deletedSet = new Set((data || []).map((r: any) => r.id))
+      for (const target of validTargets) {
+        if (deletedSet.has(target.id)) {
+          deleted.push(target.id)
+          logHistoryEvent({
+            issue_id: target.issue_id, product_name: target.product_name,
+            user_name: currentUser.name, user_id: currentUser.id,
+            action: 'Bulk Delete', field: 'Record Removed',
+            old_value: `${target.issue_id} - ${target.description.slice(0, 40)}`,
+            new_value: '(Bulk Deleted)'
+          })
+        } else {
+          failed.push({ id: target.id, reason: 'Permission denied or record not deleted' })
+        }
+      }
+    } else {
+      // Fallback per-row if batch failed
+      for (const target of validTargets) {
+        try {
+          const { error: singleErr } = await supabase.from('support_issues').delete().eq('id', target.id)
+          if (singleErr) throw singleErr
+          logHistoryEvent({
+            issue_id: target.issue_id, product_name: target.product_name,
+            user_name: currentUser.name, user_id: currentUser.id,
+            action: 'Bulk Delete', field: 'Record Removed',
+            old_value: `${target.issue_id} - ${target.description.slice(0, 40)}`,
+            new_value: '(Bulk Deleted)'
+          })
+          deleted.push(target.id)
+        } catch (err: any) { failed.push({ id: target.id, reason: err?.message || 'Delete failed' }) }
+      }
+    }
   }
 
   const remaining = allIssues.filter(i => !deleted.includes(i.id))
@@ -1331,7 +1363,8 @@ export function exportSupportIssuesToCSV(issues: SupportIssue[], filename = 'sup
   URL.revokeObjectURL(url)
 }
 
-export function exportSupportIssuesToExcel(issues: SupportIssue[], filename = 'support-issues.xlsx'): void {
+export async function exportSupportIssuesToExcel(issues: SupportIssue[], filename = 'support-issues.xlsx'): Promise<void> {
+  const XLSX = await import('xlsx')
   const data = issues.map(issue => {
     const row: Record<string, any> = {}
     EXPORT_HEADERS.forEach((h, i) => { row[h] = issueToExportRow(issue)[i] })
@@ -1376,11 +1409,12 @@ export const SUPPORT_IMPORT_HEADERS = [
   'Retesting Estimation (Hrs)'
 ] as const
 
-export function downloadImportTemplate(products: ProjectWithMembers[]): void {
-  downloadSupportImportTemplate(products)
+export function downloadImportTemplate(products: ProjectWithMembers[]): Promise<void> {
+  return downloadSupportImportTemplate(products)
 }
 
-export function downloadSupportImportTemplate(products: ProjectWithMembers[]): void {
+export async function downloadSupportImportTemplate(products: ProjectWithMembers[]): Promise<void> {
+  const XLSX = await import('xlsx')
   const workbook = XLSX.utils.book_new()
 
   // ── Sheet 1: Import Data ──────────────────────────────────────────────────

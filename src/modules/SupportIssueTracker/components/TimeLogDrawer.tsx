@@ -17,7 +17,6 @@ import { useSupportTrackerStore } from '../store'
 import type { SupportIssue, SupportIssueTimeLog } from '../types'
 import { calculateEffort } from '../types'
 import { EditTimeLogModal } from './EditTimeLogModal'
-import * as XLSX from 'xlsx'
 
 interface Props {
   isOpen: boolean
@@ -130,7 +129,8 @@ export function TimeLogDrawer({ isOpen, issue, onClose, onOpenAddHours, onAddHou
   }
 
   // Export Time Log for this issue to CSV/Excel
-  const handleExportTimeLog = () => {
+  const handleExportTimeLog = async () => {
+    const XLSX = await import('xlsx')
     const exportRows = logsWithCumulative.map((l, index) => ({
       'Entry #': index + 1,
       'Issue ID': issue.issue_id,

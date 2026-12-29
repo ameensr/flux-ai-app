@@ -180,7 +180,9 @@ const MODULE_ROUTES: Record<string, string> = {
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export const Dashboard = () => {
   const navigate = useNavigate()
-  const { profile, user, role } = useAppStore()
+  const profile = useAppStore((s) => s.profile)
+  const user = useAppStore((s) => s.user)
+  const role = useAppStore((s) => s.role)
   const { canView, can } = usePermissions()
   const displayName = profile?.full_name || user?.email?.split('@')[0] || 'there'
   const canViewQuickDetails = can('dashboard', 'can_view_quick_details')

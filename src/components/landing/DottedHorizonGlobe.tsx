@@ -152,7 +152,13 @@ function buildContinentColumns(): LandColumn[] {
   return cols
 }
 
-const LAND_COLUMNS = buildContinentColumns()
+let cachedLandColumns: LandColumn[] | null = null
+function getLandColumns(): LandColumn[] {
+  if (!cachedLandColumns) {
+    cachedLandColumns = buildContinentColumns()
+  }
+  return cachedLandColumns
+}
 
 function lerpColor(a: [number, number, number], b: [number, number, number], t: number): string {
   const c = Math.max(0, Math.min(1, t))
@@ -175,6 +181,11 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
   const { theme } = useTheme()
   const prefersReduced = usePrefersReducedMotion()
   const [isVisible, setIsVisible] = useState(true) // Start visible to avoid flash
+  const themeRef = useRef(theme)
+  const isVisibleRef = useRef(isVisible)
+  const drawStaticRef = useRef<(() => void) | null>(null)
+  themeRef.current = theme
+  isVisibleRef.current = isVisible
 
   // Pause animation when not visible (but keep initial render)
   useEffect(() => {
@@ -199,11 +210,12 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
     }
     if (!ctx) return
 
+    const landColumns = getLandColumns()
     let rafId = 0
     let disposed = false
     let lastFrameTime = 0
     const TARGET_FPS = prefersReduced ? 0 : 30 // Cap at 30fps for performance
-    const FRAME_INTERVAL = 1000 / TARGET_FPS
+    const FRAME_INTERVAL = TARGET_FPS > 0 ? 1000 / TARGET_FPS : 0
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
@@ -218,9 +230,13 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
 
     const drawFrame = (timeMs: number) => {
       if (disposed || !ctx) return
+      if (!prefersReduced && !isVisibleRef.current) {
+        rafId = 0
+        return
+      }
       
       // Throttle to target FPS (skip if not visible, but draw at least once)
-      if (!prefersReduced && isVisible && timeMs - lastFrameTime < FRAME_INTERVAL && timeMs > 0) {
+      if (!prefersReduced && isVisibleRef.current && timeMs - lastFrameTime < FRAME_INTERVAL && timeMs > 0) {
         rafId = requestAnimationFrame(drawFrame)
         return
       }
@@ -229,7 +245,7 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
       const width = canvas.width
       const height = canvas.height
       if (width === 0 || height === 0) {
-        if (!prefersReduced) rafId = requestAnimationFrame(drawFrame)
+        if (!prefersReduced && isVisibleRef.current) rafId = requestAnimationFrame(drawFrame)
         return
       }
 
@@ -260,7 +276,7 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
       const crestY = Math.max(18, h * 0.1) // top headroom so extruded horizon peaks never clip
       const cy = crestY + R
 
-      const isDark = theme === 'dark'
+      const isDark = themeRef.current === 'dark'
 
       // 1. Draw the smooth curved ocean sphere surface
       ctx.save()
@@ -304,8 +320,8 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
 
       const items: ProjectedCol[] = []
 
-      for (let i = 0; i < LAND_COLUMNS.length; i++) {
-        const col = LAND_COLUMNS[i]
+      for (let i = 0; i < landColumns.length; i++) {
+        const col = landColumns[i]
 
         const rx = col.x * cosY + col.z * sinY * 0.22
         const rz0 = -col.x * sinY * 0.22 + col.z * cosY
@@ -506,8 +522,20 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
       ctx.restore()
 
       // Continue animation only if visible and not reduced motion
-      if (!prefersReduced && isVisible) {
+      if (!prefersReduced && isVisibleRef.current) {
         rafId = requestAnimationFrame(drawFrame)
+      } else {
+        rafId = 0
+      }
+    }
+
+    drawStaticRef.current = () => {
+      if (!disposed && !rafId) {
+        if (prefersReduced || !isVisibleRef.current) {
+          drawFrame(0)
+        } else {
+          rafId = requestAnimationFrame(drawFrame)
+        }
       }
     }
 
@@ -515,7 +543,7 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
     drawFrame(0)
     
     // Start animation loop only if not reduced motion and visible
-    if (!prefersReduced && isVisible) {
+    if (!prefersReduced && isVisibleRef.current) {
       rafId = requestAnimationFrame(drawFrame)
     }
 
@@ -539,12 +567,18 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
 
     return () => {
       disposed = true
+      drawStaticRef.current = null
       if (rafId) cancelAnimationFrame(rafId)
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerleave', onPointerLeave)
     }
-  }, [theme, isVisible, prefersReduced])
+  }, [prefersReduced])
+
+  // Redraw / resume loop when theme or visibility changes without rebinding DOM listeners
+  useEffect(() => {
+    drawStaticRef.current?.()
+  }, [theme, isVisible])
 
   return (
     <div

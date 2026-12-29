@@ -147,6 +147,16 @@ function customValuesCacheKey(tableKey: DailyReportTableKey, projectId: string |
 // think the store changed on every render, triggering an infinite render loop.
 const EMPTY_CUSTOM_VALUES: CustomValuesMap = {}
 
+const COLUMN_CONFIG_TTL_MS = 15_000
+const columnFetchInFlight = new Map<string, Promise<void>>()
+const columnFetchTimestamp = new Map<string, number>()
+
+function invalidateColumnCache(tableKey: DailyReportTableKey): void {
+  for (const k of columnFetchTimestamp.keys()) {
+    if (k.startsWith(`${tableKey}:`)) columnFetchTimestamp.delete(k)
+  }
+}
+
 export const useColumnConfigStore = create<ColumnConfigState>((set, get) => ({
   supportColumns: fallbackDefaults('support'),
   releaseColumns: fallbackDefaults('release'),
@@ -159,61 +169,78 @@ export const useColumnConfigStore = create<ColumnConfigState>((set, get) => ({
   getScope: (tableKey) => tableKey === 'support' ? get().supportScope : get().releaseScope,
 
   fetchColumnConfigs: async (tableKey, projectId) => {
-    set({ loading: true })
-    try {
-      // 1. Try project-specific configuration first
-      let scope: 'organization' | 'project' = 'organization'
-      let rows: ColumnConfig[] = []
-
-      if (projectId) {
-        const { data: projectRows, error: projErr } = await supabase
-          .from('daily_report_column_configs')
-          .select('*')
-          .eq('table_key', tableKey)
-          .eq('project_id', projectId)
-          .order('display_order', { ascending: true })
-
-        if (!projErr && projectRows && projectRows.length > 0) {
-          rows = projectRows as unknown as ColumnConfig[]
-          scope = 'project'
-        }
-      }
-
-      // 2. Fall back to Organization Default
-      if (rows.length === 0) {
-        const { data: orgRows, error: orgErr } = await supabase
-          .from('daily_report_column_configs')
-          .select('*')
-          .eq('table_key', tableKey)
-          .is('project_id', null)
-          .order('display_order', { ascending: true })
-
-        if (orgErr) throw orgErr
-
-        rows = (orgRows && orgRows.length > 0)
-          ? orgRows as unknown as ColumnConfig[]
-          : fallbackDefaults(tableKey)
-        scope = 'organization'
-      }
-
-      const normalized = rows.map(r => ({ ...r, dropdown_options: r.dropdown_options || [] }))
-
-      if (tableKey === 'support') {
-        set({ supportColumns: sortByOrder(normalized), supportScope: scope, isDbAvailable: true })
-      } else {
-        set({ releaseColumns: sortByOrder(normalized), releaseScope: scope, isDbAvailable: true })
-      }
-    } catch (e) {
-      console.warn('[ColumnConfigStore] Failed to fetch column configs, using fallback defaults.', e)
-      const fb = fallbackDefaults(tableKey)
-      if (tableKey === 'support') {
-        set({ supportColumns: fb, supportScope: 'organization', isDbAvailable: false })
-      } else {
-        set({ releaseColumns: fb, releaseScope: 'organization', isDbAvailable: false })
-      }
-    } finally {
-      set({ loading: false })
+    const cacheKey = `${tableKey}:${projectId || 'org'}`
+    const lastFetched = columnFetchTimestamp.get(cacheKey) ?? 0
+    if (Date.now() - lastFetched < COLUMN_CONFIG_TTL_MS) {
+      return
     }
+    const existingFlight = columnFetchInFlight.get(cacheKey)
+    if (existingFlight) {
+      return existingFlight
+    }
+
+    const promise = (async () => {
+      set({ loading: true })
+      try {
+        // 1. Try project-specific configuration first
+        let scope: 'organization' | 'project' = 'organization'
+        let rows: ColumnConfig[] = []
+
+        if (projectId) {
+          const { data: projectRows, error: projErr } = await supabase
+            .from('daily_report_column_configs')
+            .select('*')
+            .eq('table_key', tableKey)
+            .eq('project_id', projectId)
+            .order('display_order', { ascending: true })
+
+          if (!projErr && projectRows && projectRows.length > 0) {
+            rows = projectRows as unknown as ColumnConfig[]
+            scope = 'project'
+          }
+        }
+
+        // 2. Fall back to Organization Default
+        if (rows.length === 0) {
+          const { data: orgRows, error: orgErr } = await supabase
+            .from('daily_report_column_configs')
+            .select('*')
+            .eq('table_key', tableKey)
+            .is('project_id', null)
+            .order('display_order', { ascending: true })
+
+          if (orgErr) throw orgErr
+
+          rows = (orgRows && orgRows.length > 0)
+            ? orgRows as unknown as ColumnConfig[]
+            : fallbackDefaults(tableKey)
+          scope = 'organization'
+        }
+
+        const normalized = rows.map(r => ({ ...r, dropdown_options: r.dropdown_options || [] }))
+        columnFetchTimestamp.set(cacheKey, Date.now())
+
+        if (tableKey === 'support') {
+          set({ supportColumns: sortByOrder(normalized), supportScope: scope, isDbAvailable: true })
+        } else {
+          set({ releaseColumns: sortByOrder(normalized), releaseScope: scope, isDbAvailable: true })
+        }
+      } catch (e) {
+        console.warn('[ColumnConfigStore] Failed to fetch column configs, using fallback defaults.', e)
+        const fb = fallbackDefaults(tableKey)
+        if (tableKey === 'support') {
+          set({ supportColumns: fb, supportScope: 'organization', isDbAvailable: false })
+        } else {
+          set({ releaseColumns: fb, releaseScope: 'organization', isDbAvailable: false })
+        }
+      } finally {
+        columnFetchInFlight.delete(cacheKey)
+        set({ loading: false })
+      }
+    })()
+
+    columnFetchInFlight.set(cacheKey, promise)
+    return promise
   },
 
   saveColumn: async (config) => {
@@ -255,6 +282,7 @@ export const useColumnConfigStore = create<ColumnConfigState>((set, get) => ({
 
       if (error) throw error
       const saved = { ...(data as any), dropdown_options: (data as any).dropdown_options || [] } as ColumnConfig
+      invalidateColumnCache(config.table_key)
 
       set((state) => {
         const key = config.table_key === 'support' ? 'supportColumns' : 'releaseColumns'
@@ -307,6 +335,7 @@ export const useColumnConfigStore = create<ColumnConfigState>((set, get) => ({
     }
 
     const saved = (data || []).map((r: any) => ({ ...r, dropdown_options: r.dropdown_options || [] })) as ColumnConfig[]
+    invalidateColumnCache(tableKey)
     const key = tableKey === 'support' ? 'supportColumns' : 'releaseColumns'
     set({ [key]: sortByOrder(saved) } as any)
   },
@@ -345,6 +374,9 @@ export const useColumnConfigStore = create<ColumnConfigState>((set, get) => ({
       console.error('[ColumnConfigStore] deleteColumn failed:', error)
       throw error
     }
+
+    invalidateColumnCache('support')
+    invalidateColumnCache('release')
 
     // RLS can silently delete 0 rows (no error) while the row still exists.
     if (!data || data.length === 0) {

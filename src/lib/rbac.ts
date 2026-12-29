@@ -8,6 +8,7 @@ export interface RolePermissionMap {
 }
 
 const cache = new Map<string, { data: RolePermissionMap; ts: number }>()
+const inFlightPermissions = new Map<string, Promise<RolePermissionMap>>()
 const CACHE_TTL_MS = 5 * 60 * 1000
 
 export const FALLBACK_MAPS: Record<string, RolePermissionMap> = {
@@ -270,20 +271,30 @@ export async function loadPermissionsForRole(roleKey: string): Promise<RolePermi
   const cached = cache.get(roleKey)
   if (cached && Date.now() - cached.ts < CACHE_TTL_MS) return cached.data
 
-  const { data, error } = await supabase.rpc('get_role_permissions', { p_role_key: roleKey })
+  const pending = inFlightPermissions.get(roleKey)
+  if (pending) return pending
 
-  if (error || !data || (data as { module_key: string; permission_key: string; is_enabled: boolean }[]).length === 0) {
-    return FALLBACK_MAPS[roleKey] ?? FALLBACK_MAPS.free
-  }
+  const request = (async () => {
+    const { data, error } = await supabase.rpc('get_role_permissions', { p_role_key: roleKey })
 
-  const map: RolePermissionMap = {}
-  for (const row of data as { module_key: string; permission_key: string; is_enabled: boolean }[]) {
-    if (!map[row.module_key]) map[row.module_key] = {}
-    map[row.module_key][row.permission_key] = row.is_enabled
-  }
+    if (error || !data || (data as { module_key: string; permission_key: string; is_enabled: boolean }[]).length === 0) {
+      return FALLBACK_MAPS[roleKey] ?? FALLBACK_MAPS.free
+    }
 
-  cache.set(roleKey, { data: map, ts: Date.now() })
-  return map
+    const map: RolePermissionMap = {}
+    for (const row of data as { module_key: string; permission_key: string; is_enabled: boolean }[]) {
+      if (!map[row.module_key]) map[row.module_key] = {}
+      map[row.module_key][row.permission_key] = row.is_enabled
+    }
+
+    cache.set(roleKey, { data: map, ts: Date.now() })
+    return map
+  })().finally(() => {
+    inFlightPermissions.delete(roleKey)
+  })
+
+  inFlightPermissions.set(roleKey, request)
+  return request
 }
 
 export function invalidatePermissionCache(roleKey?: string) {

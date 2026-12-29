@@ -45,11 +45,14 @@ function cacheKey(tableKey: DailyReportTableKey, projectId: string): string {
 const EMPTY_CUSTOM_VALUES: CustomValuesMap = {}
 
 export function useDynamicColumns(tableKey: DailyReportTableKey, projectId: string) {
-  const {
-    getColumns, getScope, fetchColumnConfigs, loading,
-    mergeCustomFieldValues, setCustomFieldValue: setCustomFieldValueInStore,
-    clearCustomFieldValuesForRows: clearCustomFieldValuesForRowsInStore,
-  } = useColumnConfigStore()
+  const columns = useColumnConfigStore(state => tableKey === 'support' ? state.supportColumns : state.releaseColumns)
+  const scope = useColumnConfigStore(state => tableKey === 'support' ? state.supportScope : state.releaseScope)
+  const loading = useColumnConfigStore(state => state.loading)
+  const getColumns = useColumnConfigStore(state => state.getColumns)
+  const fetchColumnConfigs = useColumnConfigStore(state => state.fetchColumnConfigs)
+  const mergeCustomFieldValues = useColumnConfigStore(state => state.mergeCustomFieldValues)
+  const setCustomFieldValueInStore = useColumnConfigStore(state => state.setCustomFieldValue)
+  const clearCustomFieldValuesForRowsInStore = useColumnConfigStore(state => state.clearCustomFieldValuesForRows)
   const customValues = useColumnConfigStore(state => state.customFieldValues[cacheKey(tableKey, projectId)] ?? EMPTY_CUSTOM_VALUES)
 
   useEffect(() => {
@@ -57,14 +60,8 @@ export function useDynamicColumns(tableKey: DailyReportTableKey, projectId: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tableKey, projectId])
 
-  const columns = getColumns(tableKey)
   const customColumns = columns.filter(c => !c.is_system)
   // Which column configuration is actually active for the table right now:
-  // 'project' = this project has its own saved column configuration;
-  // 'organization' = falling back to the shared Organization Default preset
-  // (either because the project has none of its own, or no project is
-  // selected). Surfaced in the table UI so users know which preset is loaded.
-  const scope = getScope(tableKey)
 
   // Load custom field values for a given set of row ids (skips rows already loaded)
   const loadCustomValuesForRows = useCallback(async (rowIds: string[]) => {

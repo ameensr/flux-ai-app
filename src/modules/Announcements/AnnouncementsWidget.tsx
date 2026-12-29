@@ -19,26 +19,14 @@ import { DetailModal } from './AnnouncementsPage'
 
 function AnnouncementItem({
   announcement,
-  onMarkRead,
   onClick,
 }: {
   announcement: AnnouncementWithMeta
-  onMarkRead: (id: string) => void
   onClick: () => void
 }) {
   const pCfg = PRIORITY_CONFIG[announcement.priority]
   const cCfg = CATEGORY_CONFIG[announcement.category]
   const isNew = Date.now() - new Date(announcement.publish_date || announcement.created_at).getTime() < 48 * 60 * 60 * 1000
-
-  // Mark as read once on first mount (not on every re-render)
-  const markedRef = useRef(false)
-  useEffect(() => {
-    if (!announcement.is_read && !markedRef.current) {
-      markedRef.current = true
-      onMarkRead(announcement.id)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   return (
     <div
@@ -94,10 +82,17 @@ function AnnouncementItem({
 
 export function AnnouncementsWidget() {
   const navigate = useNavigate()
-  const { user, role } = useAppStore()
-  const { announcements, loading, fetchForUser, markRead, acknowledge } = useAnnouncementsStore()
+  const user = useAppStore((s) => s.user)
+  const role = useAppStore((s) => s.role)
+  const announcements = useAnnouncementsStore((s) => s.announcements)
+  const loading = useAnnouncementsStore((s) => s.loading)
+  const fetchForUser = useAnnouncementsStore((s) => s.fetchForUser)
+  const markRead = useAnnouncementsStore((s) => s.markRead)
+  const markReadBatch = useAnnouncementsStore((s) => s.markReadBatch)
+  const acknowledge = useAnnouncementsStore((s) => s.acknowledge)
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<AnnouncementWithMeta | null>(null)
   const hasFetched = useRef(false)
+  const markedBatchRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     if (user?.id && role && !hasFetched.current) {
@@ -106,9 +101,19 @@ export function AnnouncementsWidget() {
     }
   }, [user?.id, role, fetchForUser])
 
-  const handleMarkRead = (id: string) => {
-    if (user?.id) markRead(id, user.id)
-  }
+  // Show max 5 announcements
+  const visible = announcements.slice(0, 5)
+
+  // Batch mark visible unread announcements in a single upsert request
+  useEffect(() => {
+    if (!user?.id || visible.length === 0) return
+    const unreadIds = visible
+      .filter((a) => !a.is_read && !markedBatchRef.current.has(a.id))
+      .map((a) => a.id)
+    if (unreadIds.length === 0) return
+    unreadIds.forEach((id) => markedBatchRef.current.add(id))
+    void markReadBatch(unreadIds, user.id)
+  }, [user?.id, visible, markReadBatch])
 
   const handleOpen = (a: AnnouncementWithMeta) => {
     if (!a.is_read && user?.id) markRead(a.id, user.id)
@@ -118,9 +123,6 @@ export function AnnouncementsWidget() {
   const handleAcknowledge = (id: string) => {
     if (user?.id) acknowledge(id, user.id)
   }
-
-  // Show max 5 announcements
-  const visible = announcements.slice(0, 5)
 
   return (
     <div className="glass-panel rounded-[24px] p-5 sm:p-6">
@@ -162,7 +164,6 @@ export function AnnouncementsWidget() {
             <AnnouncementItem
               key={a.id}
               announcement={a}
-              onMarkRead={handleMarkRead}
               onClick={() => handleOpen(a)}
             />
           ))}

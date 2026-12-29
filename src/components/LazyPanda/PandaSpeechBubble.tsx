@@ -17,6 +17,10 @@ import {
 } from './pandaMessages'
 import { usePandaConfigStore } from './pandaConfig'
 
+const devLog = (...args: unknown[]) => {
+  if (import.meta.env.DEV) console.log(...args)
+}
+
 interface PandaSpeechBubbleProps {
   className?: string
   compact?: boolean
@@ -37,42 +41,42 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({
 
   // Detect and pick message on mount
   useEffect(() => {
-    console.log('[PandaSpeechBubble] Initializing...')
-    console.log('[PandaSpeechBubble] globalConfig.enabled:', globalConfig.enabled)
-    console.log('[PandaSpeechBubble] messagesConfig.enabled:', messagesConfig.enabled)
+    devLog('[PandaSpeechBubble] Initializing...')
+    devLog('[PandaSpeechBubble] globalConfig.enabled:', globalConfig.enabled)
+    devLog('[PandaSpeechBubble] messagesConfig.enabled:', messagesConfig.enabled)
 
     if (!globalConfig.enabled || !messagesConfig.enabled) {
-      console.log('[PandaSpeechBubble] Disabled, not showing message')
+      devLog('[PandaSpeechBubble] Disabled, not showing message')
       return
     }
 
     if (!shouldShowMessage(messagesConfig.frequency)) {
-      console.log('[PandaSpeechBubble] shouldShowMessage returned false')
+      devLog('[PandaSpeechBubble] shouldShowMessage returned false')
       return
     }
 
     const picked = pickMessage(messagesConfig)
-    console.log('[PandaSpeechBubble] Picked message:', picked)
+    devLog('[PandaSpeechBubble] Picked message:', picked)
 
     if (picked) {
       setMessage(picked)
       markMessageShown()
-      console.log('[PandaSpeechBubble] Message set, category:', picked.category)
+      devLog('[PandaSpeechBubble] Message set, category:', picked.category)
     }
   }, [])
 
   // Get interactive responses for the category
   const responses = useMemo(() => {
     if (!message) {
-      console.log('[PandaSpeechBubble] responses: No message')
+      devLog('[PandaSpeechBubble] responses: No message')
       return null
     }
 
-    console.log('[PandaSpeechBubble] Looking for responses for category:', message.category)
-    console.log('[PandaSpeechBubble] Available categories in INTERACTIVE_RESPONSES:', Object.keys(INTERACTIVE_RESPONSES))
+    devLog('[PandaSpeechBubble] Looking for responses for category:', message.category)
+    devLog('[PandaSpeechBubble] Available categories in INTERACTIVE_RESPONSES:', Object.keys(INTERACTIVE_RESPONSES))
 
     const found = INTERACTIVE_RESPONSES[message.category] ?? null
-    console.log('[PandaSpeechBubble] Found responses:', found)
+    devLog('[PandaSpeechBubble] Found responses:', found)
 
     return found
   }, [message])
@@ -82,20 +86,20 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({
   }
 
   const handleResponse = (option: { label: string; emoji: string; reply: string }) => {
-    console.log('[PandaSpeechBubble] handleResponse called with:', option)
+    devLog('[PandaSpeechBubble] handleResponse called with:', option)
     setSelectedResponse(option.reply)
     setShowReply(true)
-    console.log('[PandaSpeechBubble] showReply set to true, reply:', option.reply)
+    devLog('[PandaSpeechBubble] showReply set to true, reply:', option.reply)
     // Auto-dismiss after showing reply
     setTimeout(() => {
-      console.log('[PandaSpeechBubble] Auto-dismissing after reply')
+      devLog('[PandaSpeechBubble] Auto-dismissing after reply')
       setDismissed(true)
     }, 3500)
   }
 
   // Don't render if no message, dismissed, or globally disabled
   if (!message || dismissed || !globalConfig.enabled || !messagesConfig.enabled) {
-    console.log('[PandaSpeechBubble] Not rendering:', {
+    devLog('[PandaSpeechBubble] Not rendering:', {
       hasMessage: !!message,
       dismissed,
       globalEnabled: globalConfig.enabled,
@@ -104,7 +108,7 @@ export const PandaSpeechBubble: React.FC<PandaSpeechBubbleProps> = ({
     return null
   }
 
-  console.log('[PandaSpeechBubble] Rendering with:', {
+  devLog('[PandaSpeechBubble] Rendering with:', {
     message: message.text,
     category: message.category,
     hasResponses: !!responses,

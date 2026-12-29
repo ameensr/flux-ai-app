@@ -50,6 +50,46 @@ export async function getActivitySyncCursor(
 }
 
 /**
+ * Batch fetches activity sync cursors for multiple work packages in one/few queries.
+ */
+export async function getActivitySyncCursorsBatch(
+  projectId: string,
+  workPackageIds: number[]
+): Promise<Map<number, ActivitySyncCursor>> {
+  const result = new Map<number, ActivitySyncCursor>()
+  if (workPackageIds.length === 0) return result
+
+  const CHUNK_SIZE = 200
+  for (let i = 0; i < workPackageIds.length; i += CHUNK_SIZE) {
+    const chunk = workPackageIds.slice(i, i + CHUNK_SIZE)
+    try {
+      const { data, error } = await supabase
+        .from('ticket_bowl_activity_sync_cursor')
+        .select('*')
+        .eq('project_id', projectId)
+        .in('work_package_id', chunk)
+
+      if (!error && data) {
+        for (const row of data) {
+          const wpId = Number(row.work_package_id)
+          result.set(wpId, {
+            projectId: row.project_id,
+            workPackageId: wpId,
+            lastActivityId: Number(row.last_activity_id),
+            lastActivitySyncedAt: row.last_activity_synced_at,
+            totalActivitiesFetched: row.total_activities_fetched || 0,
+            lastSyncAt: row.last_sync_at,
+          })
+        }
+      }
+    } catch {
+      // Non-fatal: missing cursors fall back to full activity check
+    }
+  }
+  return result
+}
+
+/**
  * Updates or creates the activity sync cursor for a work package.
  */
 export async function updateActivitySyncCursor(
@@ -73,6 +113,42 @@ export async function updateActivitySyncCursor(
     )
   } catch (err) {
     console.error(`[Incremental Sync] Failed to update cursor for WP#${workPackageId}:`, err)
+  }
+}
+
+/**
+ * Batch upserts activity sync cursors for multiple work packages in chunks.
+ */
+export async function updateActivitySyncCursorsBatch(
+  projectId: string,
+  cursors: Array<{
+    workPackageId: number
+    lastActivityId: number
+    lastActivitySyncedAt: string
+    totalActivitiesFetched: number
+  }>
+): Promise<void> {
+  if (cursors.length === 0) return
+  const syncedAt = new Date().toISOString()
+  const CHUNK_SIZE = 100
+
+  for (let i = 0; i < cursors.length; i += CHUNK_SIZE) {
+    const chunk = cursors.slice(i, i + CHUNK_SIZE).map(c => ({
+      project_id: projectId,
+      work_package_id: c.workPackageId,
+      last_activity_id: c.lastActivityId,
+      last_activity_synced_at: c.lastActivitySyncedAt,
+      total_activities_fetched: c.totalActivitiesFetched,
+      last_sync_at: syncedAt,
+    }))
+
+    try {
+      await supabase
+        .from('ticket_bowl_activity_sync_cursor')
+        .upsert(chunk, { onConflict: 'project_id,work_package_id' })
+    } catch (err) {
+      console.error(`[Incremental Sync] Failed to batch update ${chunk.length} cursor(s):`, err)
+    }
   }
 }
 

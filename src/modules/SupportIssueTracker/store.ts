@@ -33,7 +33,7 @@ interface SupportTrackerState {
   isRefreshing: boolean
   drillDownTarget: string | null
 
-  fetchInitialData: () => Promise<void>
+  fetchInitialData: (force?: boolean) => Promise<void>
   refreshData: () => Promise<void>
   setFilters: (filters: Partial<SupportFilters>) => void
   resetFilters: () => void
@@ -89,6 +89,10 @@ const DEFAULT_FILTERS: SupportFilters = {
   estimationLock: 'all'
 }
 
+const SUPPORT_STORE_TTL_MS = 60_000
+let lastSupportFetchedAt = 0
+let inFlightSupportInitialFetch: Promise<void> | null = null
+
 export const useSupportTrackerStore = create<SupportTrackerState>((set, get) => ({
   issues: [],
   products: [],
@@ -100,23 +104,41 @@ export const useSupportTrackerStore = create<SupportTrackerState>((set, get) => 
   isRefreshing: false,
   drillDownTarget: null,
 
-  fetchInitialData: async () => {
-    try {
-      set({ loading: true })
-      const products = await fetchProductsFromProjectHub()
-      // Determine the selected project for scoped dropdown fetch
-      const selectedProductId = get().filters.selectedProductId
-      const scopedProjectId = selectedProductId !== 'all' ? selectedProductId : products[0]?.id
-      const [timeLogs, history, dropdownConfigs] = await Promise.all([
-        fetchSupportTimeLogs(), fetchSupportHistory(),
-        fetchProjectScopedDropdownConfigs(scopedProjectId)
-      ])
-      const issues = await fetchSupportIssues(products, timeLogs)
-      set({ products, issues, history, dropdownConfigs, timeLogs, loading: false })
-    } catch (err) {
-      console.error('[SupportTrackerStore] fetchInitialData error:', err)
-      set({ loading: false })
+  fetchInitialData: async (force = false) => {
+    if (!force && get().products.length > 0 && Date.now() - lastSupportFetchedAt < SUPPORT_STORE_TTL_MS) {
+      if (get().loading) set({ loading: false })
+      return
     }
+    if (inFlightSupportInitialFetch) {
+      return inFlightSupportInitialFetch
+    }
+
+    const promise = (async () => {
+      try {
+        if (get().issues.length === 0 && get().products.length === 0) {
+          set({ loading: true })
+        }
+        const products = await fetchProductsFromProjectHub()
+        // Determine the selected project for scoped dropdown fetch
+        const selectedProductId = get().filters.selectedProductId
+        const scopedProjectId = selectedProductId !== 'all' ? selectedProductId : products[0]?.id
+        const [timeLogs, history, dropdownConfigs] = await Promise.all([
+          fetchSupportTimeLogs(), fetchSupportHistory(),
+          fetchProjectScopedDropdownConfigs(scopedProjectId)
+        ])
+        const issues = await fetchSupportIssues(products, timeLogs)
+        lastSupportFetchedAt = Date.now()
+        set({ products, issues, history, dropdownConfigs, timeLogs, loading: false })
+      } catch (err) {
+        console.error('[SupportTrackerStore] fetchInitialData error:', err)
+        set({ loading: false })
+      } finally {
+        inFlightSupportInitialFetch = null
+      }
+    })()
+
+    inFlightSupportInitialFetch = promise
+    return promise
   },
 
   refreshData: async () => {
@@ -130,6 +152,7 @@ export const useSupportTrackerStore = create<SupportTrackerState>((set, get) => 
         fetchProjectScopedDropdownConfigs(scopedProjectId)
       ])
       const issues = await fetchSupportIssues(products, timeLogs)
+      lastSupportFetchedAt = Date.now()
       set({ products, issues, history, dropdownConfigs, timeLogs, isRefreshing: false })
     } catch (err) {
       console.error('[SupportTrackerStore] refreshData error:', err)

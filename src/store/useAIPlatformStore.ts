@@ -26,11 +26,15 @@ interface AIPlatformStore {
   /** False until a successful fetch — fail closed while unknown. */
   configLoaded: boolean
   updatedAt: string | null
-  fetchConfig: () => Promise<void>
+  fetchConfig: (force?: boolean) => Promise<void>
   updateConfig: (enabled: boolean, allowedUserIds: string[]) => Promise<void>
   /** True when the given user is on the allowlist. */
   isUserAllowed: (userId: string | null | undefined) => boolean
 }
+
+let inFlightAIPlatformFetch: Promise<void> | null = null
+let lastAIPlatformFetchAt = 0
+const AI_PLATFORM_TTL_MS = 60_000
 
 export const useAIPlatformStore = create<AIPlatformStore>((set, get) => ({
   enabled: false,
@@ -49,43 +53,58 @@ export const useAIPlatformStore = create<AIPlatformStore>((set, get) => ({
     return allowedUserIds.includes(userId.trim().toLowerCase())
   },
 
-  fetchConfig: async () => {
-    try {
-      const { data, error } = await supabase
-        .from('ai_platform_config')
-        .select('enabled, allowed_user_ids, updated_at')
-        .eq('id', CONFIG_ID)
-        .maybeSingle()
+  fetchConfig: async (force = false) => {
+    if (!force && get().configLoaded && Date.now() - lastAIPlatformFetchAt < AI_PLATFORM_TTL_MS) {
+      return
+    }
+    if (inFlightAIPlatformFetch && !force) {
+      return inFlightAIPlatformFetch
+    }
 
-      if (error) throw error
-      if (data) {
+    const request = (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('ai_platform_config')
+          .select('enabled, allowed_user_ids, updated_at')
+          .eq('id', CONFIG_ID)
+          .maybeSingle()
+
+        if (error) throw error
+        lastAIPlatformFetchAt = Date.now()
+        if (data) {
+          set({
+            enabled: data.enabled !== false,
+            allowedUserIds: normalizeIds(data.allowed_user_ids),
+            updatedAt: data.updated_at ?? null,
+            loading: false,
+            configLoaded: true,
+          })
+          return
+        }
+        // Row missing — treat as disabled until an admin saves config
         set({
-          enabled: data.enabled !== false,
-          allowedUserIds: normalizeIds(data.allowed_user_ids),
-          updatedAt: data.updated_at ?? null,
+          enabled: false,
+          allowedUserIds: [],
           loading: false,
           configLoaded: true,
+          updatedAt: null,
         })
-        return
+      } catch (e) {
+        console.warn('[AI Platform] Failed to fetch config:', e)
+        // Fail closed: do not leave "enabled + empty allowlist" (= everyone)
+        set({
+          enabled: false,
+          allowedUserIds: [],
+          loading: false,
+          configLoaded: false,
+        })
+      } finally {
+        inFlightAIPlatformFetch = null
       }
-      // Row missing — treat as disabled until an admin saves config
-      set({
-        enabled: false,
-        allowedUserIds: [],
-        loading: false,
-        configLoaded: true,
-        updatedAt: null,
-      })
-    } catch (e) {
-      console.warn('[AI Platform] Failed to fetch config:', e)
-      // Fail closed: do not leave "enabled + empty allowlist" (= everyone)
-      set({
-        enabled: false,
-        allowedUserIds: [],
-        loading: false,
-        configLoaded: false,
-      })
-    }
+    })()
+
+    inFlightAIPlatformFetch = request
+    return request
   },
 
   updateConfig: async (enabled: boolean, allowedUserIds: string[]) => {

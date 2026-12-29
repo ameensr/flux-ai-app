@@ -508,37 +508,71 @@ async function fetchDashboardSupportIssues(projectIds: string[]): Promise<Suppor
   }
 }
 
+interface PulseCacheEntry {
+  data: {
+    summary: ProjectPulseSummary
+    risks: AIRiskItem[]
+    scopedProjectsCount: number
+  }
+  timestamp: number
+}
+
+const PULSE_CACHE_TTL_MS = 60_000
+const pulseDataCache = new Map<string, PulseCacheEntry>()
+const inFlightPulseFetches = new Map<string, Promise<PulseCacheEntry['data']>>()
+
 /**
  * Main coordinator function to fetch and compute Project Pulse data.
  * Optimized for dashboard - only fetches active/incomplete items.
  */
-export async function loadProjectPulseData(ctx: ScopeContext, canUseAI: boolean) {
-  // 1. Fetch projects first (needed for scoping)
-  const allProjects = await fetchProjectHubProjects().catch(() => [])
-  
-  // 2. Scope projects by role and membership
-  const scopedProjects = scopeProjects(allProjects, ctx)
-  const scopedProjectIds = scopedProjects.map(p => p.id).filter(Boolean)
-  
-  // 3. Fetch only active/incomplete tasks and issues (with limits)
-  const [allTasks, allIssues] = await Promise.all([
-    fetchDashboardReleaseTasks(scopedProjectIds),
-    fetchDashboardSupportIssues(scopedProjectIds),
-  ])
-
-  // 4. Apply role-based scoping
-  const scopedTasks = scopeReleaseTasks(allTasks, scopedProjects, ctx)
-  const scopedIssues = scopeSupportIssues(allIssues, scopedProjects, ctx)
-
-  // 5. Compute counters
-  const summary = calculateProjectPulseSummary(scopedProjects, scopedTasks, scopedIssues)
-
-  // 6. Generate AI Risk Summary
-  const risks = await fetchAIRiskSummary(scopedProjects, scopedTasks, scopedIssues, canUseAI)
-
-  return {
-    summary,
-    risks,
-    scopedProjectsCount: scopedProjects.length,
+export async function loadProjectPulseData(ctx: ScopeContext, canUseAI: boolean, force = false) {
+  const cacheKey = `${ctx.userId || 'anon'}:${ctx.role || 'free'}:${canUseAI ? '1' : '0'}`
+  if (!force) {
+    const cached = pulseDataCache.get(cacheKey)
+    if (cached && Date.now() - cached.timestamp < PULSE_CACHE_TTL_MS) {
+      return cached.data
+    }
+    const existingFlight = inFlightPulseFetches.get(cacheKey)
+    if (existingFlight) {
+      return existingFlight
+    }
   }
+
+  const fetchPromise = (async () => {
+    // 1. Fetch projects first (needed for scoping)
+    const allProjects = await fetchProjectHubProjects().catch(() => [])
+    
+    // 2. Scope projects by role and membership
+    const scopedProjects = scopeProjects(allProjects, ctx)
+    const scopedProjectIds = scopedProjects.map(p => p.id).filter(Boolean)
+    
+    // 3. Fetch only active/incomplete tasks and issues (with limits)
+    const [allTasks, allIssues] = await Promise.all([
+      fetchDashboardReleaseTasks(scopedProjectIds),
+      fetchDashboardSupportIssues(scopedProjectIds),
+    ])
+
+    // 4. Apply role-based scoping
+    const scopedTasks = scopeReleaseTasks(allTasks, scopedProjects, ctx)
+    const scopedIssues = scopeSupportIssues(allIssues, scopedProjects, ctx)
+
+    // 5. Compute counters
+    const summary = calculateProjectPulseSummary(scopedProjects, scopedTasks, scopedIssues)
+
+    // 6. Generate AI Risk Summary
+    const risks = await fetchAIRiskSummary(scopedProjects, scopedTasks, scopedIssues, canUseAI)
+
+    const result = {
+      summary,
+      risks,
+      scopedProjectsCount: scopedProjects.length,
+    }
+    pulseDataCache.set(cacheKey, { data: result, timestamp: Date.now() })
+    return result
+  })().finally(() => {
+    inFlightPulseFetches.delete(cacheKey)
+  })
+
+  inFlightPulseFetches.set(cacheKey, fetchPromise)
+  return fetchPromise
 }

@@ -90,6 +90,18 @@ function CinematicNavyWavePanel({
   const reduced = usePrefersReducedMotion()
   const { isDark } = useTheme()
   const globalConfig = usePandaConfigStore(s => s.config)
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setIsDesktop(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   // Zero-rerender spring motion values so continuous wave breathing & mouse parallax stay silky-smooth
   const pointerX = useMotionValue(0)
@@ -331,6 +343,7 @@ function CinematicNavyWavePanel({
               scale: { delay: 0.25, duration: 0.55, ease: [0.22, 1, 0.36, 1] },
               y: { delay: 0.8, duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
             }}
+            aria-label="Lazy Panda"
             className="flex items-center justify-center pt-1"
           >
             <LazyPanda isSignUp={isSignUp} onReady={onPandaReady} />
@@ -363,6 +376,18 @@ export const AuthPage = () => {
   const passwordInputRef = useRef<HTMLInputElement>(null)
 
   const globalConfig = usePandaConfigStore(s => s.config)
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => setIsDesktop(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   // Lazy Panda event refs (desktop wave showcase & mobile compact pill)
   const desktopPandaRef = useRef<((event: PandaEvent) => void) | null>(null)
@@ -417,22 +442,10 @@ export const AuthPage = () => {
     pandaSend({ type: 'LOGIN_START' })
     try {
       if (isLogin) {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
 
-        if (data.user) {
-          const { data: profile, error: profileError } = await supabase
-            .from('profiles')
-            .select('status')
-            .eq('id', data.user.id)
-            .single()
-
-          if (!profileError && profile && profile.status === 'inactive') {
-            await supabase.auth.signOut()
-            throw new Error('Your account has been disabled. Please contact support.')
-          }
-        }
-
+        // Account status check is performed once in App.tsx handleSession via get_my_profile
         pandaSend({ type: 'LOGIN_SUCCESS' })
         toast({ variant: 'success', title: 'Welcome back', description: 'Authenticated successfully.' })
       } else {
@@ -630,8 +643,8 @@ export const AuthPage = () => {
 
                   {/* Centered Form Content */}
                   <div className="w-full max-w-[340px] mx-auto my-auto py-2">
-                    {/* Mobile Compact Lazy Panda Presentation (visible < lg) */}
-                    {globalConfig.enabled && (
+                    {/* Mobile Compact Lazy Panda Presentation (visible only when < lg to avoid dual mascot mounts) */}
+                    {!isDesktop && globalConfig.enabled && (
                       <motion.div
                         variants={staggerItem}
                         className="lg:hidden flex items-center justify-center mb-3"
@@ -928,10 +941,12 @@ export const AuthPage = () => {
               </div>
 
               {/* ── RIGHT COLUMN: Rounded Sculptural Wave Panel + Interactive Lazy Panda ── */}
-              <CinematicNavyWavePanel
-                isSignUp={!isLogin}
-                onPandaReady={registerDesktopPanda}
-              />
+              {isDesktop && (
+                <CinematicNavyWavePanel
+                  isSignUp={!isLogin}
+                  onPandaReady={registerDesktopPanda}
+                />
+              )}
 
             </div>
           </motion.div>

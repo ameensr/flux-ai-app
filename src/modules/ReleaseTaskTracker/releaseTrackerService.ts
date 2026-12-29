@@ -22,7 +22,6 @@ import {
   calculateEffort,
   computeTotalEstimation
 } from './types'
-import * as XLSX from 'xlsx'
 import { fetchProjectDropdownsByCategory } from '@/modules/ProjectHub/projectDropdownService'
 
 export const LOCAL_STORAGE_TASKS_KEY = 'qaly_release_tracker_tasks_v1'
@@ -817,6 +816,7 @@ export async function bulkDeleteReleaseTasks(
   const failed: Array<{ id: string; reason: string }> = []
 
   const uniqueIds = [...new Set(ids)]
+  const validTargets: ReleaseTask[] = []
 
   for (const id of uniqueIds) {
     const target = allTasks.find(t => t.id === id)
@@ -824,29 +824,64 @@ export async function bulkDeleteReleaseTasks(
       failed.push({ id, reason: 'Record not found' })
       continue
     }
-    try {
-      logReleaseHistoryEvent({
-        task_id: target.task_id,
-        product_name: target.product_name,
-        release_version: target.release_version,
-        user_name: currentUser.name,
-        user_id: currentUser.id,
-        action: 'Task Deleted',
-        field: 'Bulk Delete',
-        old_value: `${target.task_id} - ${target.description.slice(0, 40)}`,
-        new_value: '(Bulk Deleted)'
-      })
-      // Soft delete first, fallback to hard delete
-      const { error } = await supabase
-        .from('release_tasks')
-        .update({ is_deleted: true, updated_at: new Date().toISOString() })
-        .eq('id', id)
-      if (error) {
-        await supabase.from('release_tasks').delete().eq('id', id)
+    validTargets.push(target)
+  }
+
+  if (validTargets.length > 0) {
+    const validIds = validTargets.map(t => t.id)
+    const { data, error } = await supabase
+      .from('release_tasks')
+      .update({ is_deleted: true, updated_at: new Date().toISOString() })
+      .in('id', validIds)
+      .select('id')
+
+    if (!error) {
+      const deletedSet = new Set((data || []).map((r: any) => r.id))
+      for (const target of validTargets) {
+        if (deletedSet.has(target.id)) {
+          deleted.push(target.id)
+          logReleaseHistoryEvent({
+            task_id: target.task_id,
+            product_name: target.product_name,
+            release_version: target.release_version,
+            user_name: currentUser.name,
+            user_id: currentUser.id,
+            action: 'Task Deleted',
+            field: 'Bulk Delete',
+            old_value: `${target.task_id} - ${target.description.slice(0, 40)}`,
+            new_value: '(Bulk Deleted)'
+          })
+        } else {
+          failed.push({ id: target.id, reason: 'Permission denied or task not updated' })
+        }
       }
-      deleted.push(id)
-    } catch (err: any) {
-      failed.push({ id, reason: err?.message || 'Delete failed' })
+    } else {
+      // Fallback per-row if batch update fails
+      for (const target of validTargets) {
+        try {
+          const { error: singleErr } = await supabase
+            .from('release_tasks')
+            .update({ is_deleted: true, updated_at: new Date().toISOString() })
+            .eq('id', target.id)
+          if (singleErr) {
+            await supabase.from('release_tasks').delete().eq('id', target.id)
+          }
+          logReleaseHistoryEvent({
+            task_id: target.task_id,
+            product_name: target.product_name,
+            release_version: target.release_version,
+            user_name: currentUser.name,
+            user_id: currentUser.id,
+            action: 'Task Deleted',
+            field: 'Bulk Delete',
+            old_value: `${target.task_id} - ${target.description.slice(0, 40)}`,
+            new_value: '(Bulk Deleted)'
+          })
+          deleted.push(target.id)
+        } catch (err: any) {
+          failed.push({ id: target.id, reason: err?.message || 'Delete failed' })
+        }
+      }
     }
   }
 
@@ -1707,7 +1742,8 @@ export async function saveReleaseDropdownConfigs(
 // 7. EXPORT (Excel / CSV) - Requirement 22
 // ══════════════════════════════════════════════════════════════════════════════
 
-export function exportReleaseTasksToExcel(tasks: ReleaseTask[], filename?: string): void {
+export async function exportReleaseTasksToExcel(tasks: ReleaseTask[], filename?: string): Promise<void> {
+  const XLSX = await import('xlsx')
   const rows = tasks.map((t, idx) => {
     const total = computeTotalEstimation(t as any)
     const act = Number(t.actual_hours) || 0
@@ -1852,7 +1888,8 @@ export const RELEASE_IMPORT_HEADERS = [
   'Comments'
 ] as const
 
-export function downloadReleaseImportTemplate(products: ProjectWithMembers[]): void {
+export async function downloadReleaseImportTemplate(products: ProjectWithMembers[]): Promise<void> {
+  const XLSX = await import('xlsx')
   const workbook = XLSX.utils.book_new()
 
   // ── Sheet 1: Import Data ─────────────────────────────────────────────────

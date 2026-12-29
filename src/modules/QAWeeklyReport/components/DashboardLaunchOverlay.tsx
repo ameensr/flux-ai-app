@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock'
 import { CinematicBoardroomIntro } from '@/components/CinematicBoardroomIntro'
 import type { ReportHeroScreenData } from '@/components/CinematicBoardroomIntro/reportHeroScreen'
 import {
@@ -104,6 +105,7 @@ export const DashboardLaunchOverlay: React.FC<DashboardLaunchOverlayProps> = ({
 
   const shouldShowOverlay = (open && configState !== 'disabled') || finishing
   const shouldRenderBoardroom = open && configState === 'enabled'
+  useBodyScrollLock(shouldShowOverlay)
   const title = projectName || 'Executive Briefing'
   const subtitle = weekStart && weekEnd
     ? `QA Report Sprint: ${weekStart} – ${weekEnd}`

@@ -1,12 +1,8 @@
-import React, { Suspense, lazy, createContext, useContext } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, Outlet } from 'react-router-dom'
+import React, { Suspense, lazy } from 'react'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
-import type { AuthUser } from '@/store/useAppStore'
+import type { AuthUser, Profile } from '@/store/useAppStore'
 import { useAppStore } from '@/store/useAppStore'
-import type { Profile } from '@/store/useAppStore'
-import { DashboardLayout } from '@/components/layout/DashboardLayout'
-import { LandingPage } from '@/pages/LandingPage'
-import { AuthPage } from '@/pages/AuthPage'
 import { supabase, isSessionExpired, markSessionStart, clearSessionStart } from '@/lib/supabase'
 import {
   clearRecoverySessionMarker,
@@ -17,29 +13,37 @@ import {
   persistRecoverySessionMarker,
 } from '@/lib/authRecovery'
 import { Toaster } from '@/components/ui/toaster'
-import { AIRestrictedModal } from '@/components/ai/AIRestrictedModal'
+import { toast } from '@/hooks/use-toast'
 import { loadPermissionsForRole, FALLBACK_MAPS } from '@/lib/rbac'
 import { ProtectedRoute } from '@/components/router/ProtectedRoute'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { ROUTES } from '@/lib/routes'
 import { useIdleTimeout } from '@/hooks/useIdleTimeout'
-import { SessionTimeoutWarning } from '@/components/ui/SessionTimeoutWarning'
+import { IdleContext } from '@/context/IdleContext'
 import { logLoginEvent } from '@/services/loginActivity'
 import { useMaintenanceStore } from '@/store/useMaintenanceStore'
 import { useAIPlatformStore } from '@/store/useAIPlatformStore'
-import { useToast } from '@/hooks/use-toast'
 import { ConfirmProvider } from '@/components/ui/ConfirmDialog'
-import { PandaIdleNotification } from '@/components/LazyPanda'
 import { FloatingThemeToggle } from '@/components/ui/FloatingThemeToggle'
 import { QubePageLoader, QubeFullPageLoader } from '@/components/ui/QubeLoader'
-import { TicketBowlSyncProvider } from '@/context/TicketBowlSyncContext'
 
-// ── Idle timeout context ──────────────────────────────────────────────────────
-type RegisterOperationFn = (key: string) => () => void
-const IdleContext = createContext<RegisterOperationFn>(() => () => { })
-export function useRegisterActiveOperation(): RegisterOperationFn {
-  return useContext(IdleContext)
-}
+export { useRegisterActiveOperation } from '@/context/IdleContext'
+
+// ── Lazy-loaded public & authenticated shells ─────────────────────────────────
+const LandingPage = lazy(() => import('@/pages/LandingPage').then(m => ({ default: m.LandingPage })))
+const AuthPage = lazy(() => import('@/pages/AuthPage').then(m => ({ default: m.AuthPage })))
+const DashboardWrapper = lazy(() =>
+  import('@/components/layout/AuthenticatedShell').then(m => ({ default: m.DashboardWrapper })),
+)
+const PandaIdleNotification = lazy(() =>
+  import('@/components/LazyPanda/PandaIdleNotification').then(m => ({ default: m.PandaIdleNotification })),
+)
+const AIRestrictedModal = lazy(() =>
+  import('@/components/ai/AIRestrictedModal').then(m => ({ default: m.AIRestrictedModal })),
+)
+const SessionTimeoutWarning = lazy(() =>
+  import('@/components/ui/SessionTimeoutWarning').then(m => ({ default: m.SessionTimeoutWarning })),
+)
 
 // ── Lazy-loaded page modules ──────────────────────────────────────────────────
 const Dashboard = lazy(() => import('@/pages/Dashboard').then(m => ({ default: m.Dashboard })))
@@ -56,9 +60,8 @@ const ReportPreviewDashboard = lazy(() => import('@/modules/QAWeeklyReport/compo
 const Settings = lazy(() => import('@/pages/Settings').then(m => ({ default: m.Settings })))
 const AdminPanel = lazy(() => import('@/pages/AdminPanel').then(m => ({ default: m.AdminPanel })))
 const EnterpriseAdmin = lazy(() => import('@/pages/EnterpriseAdmin').then(m => ({ default: m.EnterpriseAdmin })))
-const AICopilot = lazy(() => import('@/components/ai/AICopilot').then(m => ({ default: m.AICopilot })))
 const RequireFullNameGate = lazy(() =>
-  import('@/components/ai/RequireFullNameGate').then(m => ({ default: m.RequireFullNameGate }))
+  import('@/components/ai/RequireFullNameGate').then(m => ({ default: m.RequireFullNameGate })),
 )
 const DailyUpdateReport = lazy(() => import('@/modules/DailyUpdateReport').then(m => ({ default: m.DailyUpdateReport })))
 const BugStatus = lazy(() => import('@/modules/BugStatus').then(m => ({ default: m.BugStatus })))
@@ -73,6 +76,38 @@ const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then(m 
 const QalyAiEngine404 = lazy(() => import('@/pages/qalyaiengine404/App'))
 const QalyAiEngine401 = lazy(() => import('@/pages/qalyaiengine401/App'))
 
+const AuthReadyContext = React.createContext<boolean>(false)
+
+function hasFastPublicSkip(): boolean {
+  try {
+    if (typeof window === 'undefined') return false
+    const path = window.location.pathname
+    const isPublic =
+      path === ROUTES.landing ||
+      path === ROUTES.login ||
+      path === ROUTES.signup ||
+      path === ROUTES.qalyAiEngine404 ||
+      path === ROUTES.qalyAiEngine401
+    if (!isPublic) return false
+    const hasAuthCallback =
+      window.location.hash.includes('access_token=') ||
+      window.location.hash.includes('error=') ||
+      window.location.search.includes('code=') ||
+      window.location.search.includes('type=recovery') ||
+      window.location.search.includes('error=')
+    if (hasAuthCallback) return false
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && /^sb-.*-auth-token$/.test(k)) {
+        return false
+      }
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
 // ── Loaders ───────────────────────────────────────────────────────────────────
 function PageLoader() {
   return <QubePageLoader />
@@ -84,8 +119,12 @@ function FullPageLoader() {
 
 // ── Auth guard ────────────────────────────────────────────────────────────────
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAppStore()
+  const authReady = React.useContext(AuthReadyContext)
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated)
   const location = useLocation()
+  if (!authReady) {
+    return <FullPageLoader />
+  }
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.login} state={{ from: location }} replace />
   }
@@ -93,7 +132,8 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 }
 
 function RedirectIfAuth({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isPasswordRecovery } = useAppStore()
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated)
+  const isPasswordRecovery = useAppStore((s) => s.isPasswordRecovery)
   if (isPasswordRecovery) {
     return <Navigate to={ROUTES.resetPassword} replace />
   }
@@ -104,8 +144,8 @@ function RedirectIfAuth({ children }: { children: React.ReactNode }) {
 }
 
 function RecoveryRouteGuard() {
-  const isPasswordRecovery = useAppStore(s => s.isPasswordRecovery)
-  const recoveryError = useAppStore(s => s.recoveryError)
+  const isPasswordRecovery = useAppStore((s) => s.isPasswordRecovery)
+  const recoveryError = useAppStore((s) => s.recoveryError)
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -120,48 +160,12 @@ function RecoveryRouteGuard() {
 
 // ── Maintenance guard for standalone routes (e.g. /report-preview) ─────────
 function MaintenanceGuard({ children }: { children: React.ReactNode }) {
-  const { role } = useAppStore()
-  const { isRoleLocked, loading: maintenanceLoading } = useMaintenanceStore()
-  // Use inline loader (not full-page) since config is fetched at startup
+  const role = useAppStore((s) => s.role)
+  const isRoleLocked = useMaintenanceStore((s) => s.isRoleLocked)
+  const maintenanceLoading = useMaintenanceStore((s) => s.loading)
   if (maintenanceLoading) return <PageLoader />
   if (isRoleLocked(role)) return <Navigate to={ROUTES.maintenance} replace />
   return <>{children}</>
-}
-
-// ── Dashboard Layout wrapper (renders <Outlet /> for child routes) ─────────────
-function DashboardWrapper() {
-  const { phase, secondsLeft, stayLoggedIn, logoutNow, registerOperation } = useIdleTimeout()
-  const { role } = useAppStore()
-  const { isRoleLocked, loading: maintenanceLoading } = useMaintenanceStore()
-
-  // Maintenance config is fetched in parallel during AuthInitializer startup,
-  // so it's almost always ready by the time this renders. Show a subtle inline
-  // loader (not full-page) to avoid blocking the entire layout on navigation.
-  if (maintenanceLoading) return <PageLoader />
-
-  // Redirect locked roles to maintenance page
-  if (isRoleLocked(role)) {
-    return <Navigate to={ROUTES.maintenance} replace />
-  }
-
-  return (
-    <IdleContext.Provider value={registerOperation}>
-      <TicketBowlSyncProvider>
-        <DashboardLayout>
-          <Suspense fallback={<PageLoader />}>
-            <Outlet />
-          </Suspense>
-          <Suspense fallback={null}><AICopilot /></Suspense>
-        </DashboardLayout>
-        <SessionTimeoutWarning
-          visible={phase === 'warning'}
-          secondsLeft={secondsLeft}
-          onStay={stayLoggedIn}
-          onLogout={logoutNow}
-        />
-      </TicketBowlSyncProvider>
-    </IdleContext.Provider>
-  )
 }
 
 // ── Report Preview wrapper (standalone, no sidebar) ───────────────────────────
@@ -174,46 +178,44 @@ function ReportPreviewWrapper() {
           <ReportPreviewDashboard />
         </Suspense>
       </ErrorBoundary>
-      <SessionTimeoutWarning
-        visible={phase === 'warning'}
-        secondsLeft={secondsLeft}
-        onStay={stayLoggedIn}
-        onLogout={logoutNow}
-      />
+      {phase === 'warning' && (
+        <Suspense fallback={null}>
+          <SessionTimeoutWarning
+            visible
+            secondsLeft={secondsLeft}
+            onStay={stayLoggedIn}
+            onLogout={logoutNow}
+          />
+        </Suspense>
+      )}
     </IdleContext.Provider>
   )
 }
 
 // ── Auth initializer ──────────────────────────────────────────────────────────
 function AuthInitializer({ children }: { children: React.ReactNode }) {
-  const { toast } = useToast()
-  const {
-    setUser,
-    setProfile,
-    setPermissionMap,
-    setPermissionsLoaded,
-    setPasswordRecovery,
-    setRecoveryError,
-    initSession,
-  } = useAppStore()
-  const isAuthenticated = useAppStore(s => s.isAuthenticated)
-
-  const [ready, setReady] = React.useState(false)
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated)
+  const [authReady, setAuthReady] = React.useState(false)
+  const [canRenderShell, setCanRenderShell] = React.useState(() => hasFastPublicSkip())
   const initPromiseRef = React.useRef<Promise<void> | null>(null)
 
   React.useEffect(() => {
+    const {
+      setUser,
+      setProfile,
+      setPermissionMap,
+      setPermissionsLoaded,
+      setPasswordRecovery,
+      setRecoveryError,
+      initSession,
+    } = useAppStore.getState()
+
     const handleSession = (user: User, isNewLogin = false): Promise<void> => {
-      // Single-flight only while a load is in progress — must clear when done
-      // so role/profile changes (e.g. SQL promote to super_admin) are picked up
-      // on refresh, token refresh, and re-login.
       if (initPromiseRef.current) return initPromiseRef.current
 
       initPromiseRef.current = (async () => {
         try {
-          // ── Absolute Session Timeout Check ─────────────────────────────────
-          // If this is NOT a fresh login, check if the session has exceeded max age
           if (!isNewLogin && isSessionExpired()) {
-            console.log('[App] Session expired (absolute timeout) - forcing logout')
             clearSessionStart()
             await supabase.auth.signOut()
             toast({
@@ -223,12 +225,10 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
             return
           }
 
-          // Mark session start for new logins
           if (isNewLogin) {
             markSessionStart()
           }
 
-          // Prefer SECURITY DEFINER RPC so badge/role still load if RLS SELECT is broken
           const [{ data: rpcRows, error: rpcError }] = await Promise.all([
             supabase.rpc('get_my_profile'),
             useMaintenanceStore.getState().fetchConfig(),
@@ -241,7 +241,6 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
 
           let data = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows
 
-          // Fallback: direct table read (works when profiles_read_authenticated exists)
           if (!data) {
             const { data: row, error: profileError } = await supabase
               .from('profiles')
@@ -252,37 +251,34 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
             data = row
           }
 
-          // Heal missing profile row (auth user without trigger insert)
           if (!data) {
-            const { error: createError } = await supabase.from('profiles').upsert(
-              {
-                id: user.id,
-                email: user.email ?? '',
-                full_name:
-                  user.user_metadata?.full_name
-                  ?? user.user_metadata?.name
-                  ?? null,
-                status: 'active',
-              },
-              { onConflict: 'id' },
-            )
+            const { data: healed, error: createError } = await supabase
+              .from('profiles')
+              .upsert(
+                {
+                  id: user.id,
+                  email: user.email ?? '',
+                  full_name:
+                    user.user_metadata?.full_name ??
+                    user.user_metadata?.name ??
+                    null,
+                  status: 'active',
+                },
+                { onConflict: 'id' },
+              )
+              .select('*')
+              .maybeSingle()
             if (createError) console.warn('[App] profile create error:', createError)
-
-            const { data: rpcRetry } = await supabase.rpc('get_my_profile')
-            data = Array.isArray(rpcRetry) ? rpcRetry[0] : rpcRetry
-            if (!data) {
-              const { data: row } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', user.id)
-                .maybeSingle()
-              data = row
-            }
+            data = healed
           }
 
           if (data && data.status === 'inactive') {
             await supabase.auth.signOut()
-            toast({ variant: 'destructive', title: 'Account Disabled', description: 'Your account has been disabled. Please contact support.' })
+            toast({
+              variant: 'destructive',
+              title: 'Account Disabled',
+              description: 'Your account has been disabled. Please contact support.',
+            })
             return
           }
 
@@ -311,7 +307,8 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
           setPasswordRecovery(false)
           setRecoveryError(urlErr)
           window.history.replaceState(null, '', ROUTES.resetPassword)
-          setReady(true)
+          setAuthReady(true)
+          setCanRenderShell(true)
           return
         }
 
@@ -328,12 +325,11 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
             setRecoveryError(null)
           }
 
-          // Check absolute session timeout before restoring session
           if (!isRecovery && isSessionExpired()) {
-            console.log('[App] Session expired on page load - signing out')
             clearSessionStart()
             await supabase.auth.signOut()
-            setReady(true)
+            setAuthReady(true)
+            setCanRenderShell(true)
             return
           }
           await handleSession(session.user, false)
@@ -341,25 +337,11 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
       } catch (e) {
         console.warn('[App] getSession error:', e)
       } finally {
-        setReady(true)
+        setAuthReady(true)
+        setCanRenderShell(true)
       }
     }
-    checkInitialSession()
-
-    // Realtime: re-fetch maintenance / AI platform config whenever admin changes it
-    const maintenanceChannel = supabase
-      .channel('maintenance_config_changes')
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'maintenance_config' }, () => {
-        useMaintenanceStore.getState().fetchConfig()
-      })
-      .subscribe()
-
-    const aiPlatformChannel = supabase
-      .channel('ai_platform_config_changes')
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ai_platform_config' }, () => {
-        useAIPlatformStore.getState().fetchConfig()
-      })
-      .subscribe()
+    void checkInitialSession()
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'INITIAL_SESSION') return
@@ -367,7 +349,10 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
         persistRecoverySessionMarker(session.user.id, session.expires_at)
         setPasswordRecovery(true)
         setRecoveryError(null)
-        handleSession(session.user, true).then(() => setReady(true))
+        handleSession(session.user, true).then(() => {
+          setAuthReady(true)
+          setCanRenderShell(true)
+        })
       } else if (event === 'SIGNED_IN' && session?.user) {
         const isRecoverySignIn =
           isJwtRecoveryAmr(session) ||
@@ -384,20 +369,21 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
           setRecoveryError(null)
         }
 
-        // Fresh login - mark session start and handle
-        handleSession(session.user, true).then(() => setReady(true))
+        handleSession(session.user, true).then(() => {
+          setAuthReady(true)
+          setCanRenderShell(true)
+        })
         if (!isRecoverySignIn) {
           logLoginEvent(session.user.id, 'sign_in')
         }
       } else if (event === 'TOKEN_REFRESHED' && session?.user) {
-        // Token refresh - check absolute timeout
         if (isSessionExpired()) {
-          console.log('[App] Session expired during token refresh - signing out')
           clearSessionStart()
           supabase.auth.signOut()
           return
         }
-        handleSession(session.user, false)
+        // Only update auth user token; profile/config updates flow via store TTL and Realtime channels
+        setUser(session.user as unknown as AuthUser)
       } else if (event === 'SIGNED_OUT') {
         initPromiseRef.current = null
         clearSessionStart()
@@ -407,36 +393,68 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
         setProfile(null)
         setPermissionMap({})
         setPermissionsLoaded(false)
-        setReady(true)
+        setAuthReady(true)
+        setCanRenderShell(true)
       }
     })
 
     return () => {
       subscription.unsubscribe()
-      supabase.removeChannel(maintenanceChannel)
-      supabase.removeChannel(aiPlatformChannel)
     }
   }, [])
 
-  if (!ready) return <FullPageLoader />
+  // Subscribe to Realtime config updates only for authenticated sessions
+  React.useEffect(() => {
+    if (!isAuthenticated) return
+
+    const maintenanceChannel = supabase
+      .channel('maintenance_config_changes')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'maintenance_config' }, () => {
+        void useMaintenanceStore.getState().fetchConfig(true)
+      })
+      .subscribe()
+
+    const aiPlatformChannel = supabase
+      .channel('ai_platform_config_changes')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'ai_platform_config' }, () => {
+        void useAIPlatformStore.getState().fetchConfig(true)
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(maintenanceChannel)
+      supabase.removeChannel(aiPlatformChannel)
+    }
+  }, [isAuthenticated])
+
+  if (!canRenderShell) return <FullPageLoader />
   return (
-    <>
-      <Suspense fallback={null}>
-        <RequireFullNameGate />
-      </Suspense>
+    <AuthReadyContext.Provider value={authReady}>
+      {isAuthenticated && (
+        <Suspense fallback={null}>
+          <RequireFullNameGate />
+        </Suspense>
+      )}
       {children}
       <FloatingThemeToggle />
       <Toaster />
-      <AIRestrictedModal />
+      {isAuthenticated && (
+        <Suspense fallback={null}>
+          <AIRestrictedModal />
+        </Suspense>
+      )}
       <SessionExpiredToast />
-      {isAuthenticated && <PandaIdleNotification />}
-    </>
+      {isAuthenticated && (
+        <Suspense fallback={null}>
+          <PandaIdleNotification />
+        </Suspense>
+      )}
+    </AuthReadyContext.Provider>
   )
 }
 
 /** Shows the idle-logout flash message after a hard redirect to /login */
 function SessionExpiredToast() {
-  const { toast } = useToast()
   React.useEffect(() => {
     try {
       const raw = sessionStorage.getItem('qaly-session-expired')
@@ -448,7 +466,7 @@ function SessionExpiredToast() {
         description: payload.description || 'You have been logged out due to inactivity.',
       })
     } catch { /* ignore */ }
-  }, [toast])
+  }, [])
   return null
 }
 
@@ -459,53 +477,55 @@ export default function App() {
       <ConfirmProvider>
         <AuthInitializer>
           <RecoveryRouteGuard />
-          <Routes>
-            {/* Public routes */}
-            <Route path={ROUTES.landing} element={<RedirectIfAuth><LandingPage /></RedirectIfAuth>} />
-            <Route path={ROUTES.login} element={<RedirectIfAuth><AuthPage /></RedirectIfAuth>} />
-            <Route path={ROUTES.signup} element={<RedirectIfAuth><AuthPage /></RedirectIfAuth>} />
-            <Route path={ROUTES.resetPassword} element={<Suspense fallback={<FullPageLoader />}><ResetPasswordPage /></Suspense>} />
-            <Route path={ROUTES.qalyAiEngine404} element={<Suspense fallback={<FullPageLoader />}><QalyAiEngine404 /></Suspense>} />
-            <Route path={ROUTES.qalyAiEngine401} element={<Suspense fallback={<FullPageLoader />}><QalyAiEngine401 /></Suspense>} />
+          <Suspense fallback={<FullPageLoader />}>
+            <Routes>
+              {/* Public routes */}
+              <Route path={ROUTES.landing} element={<RedirectIfAuth><LandingPage /></RedirectIfAuth>} />
+              <Route path={ROUTES.login} element={<RedirectIfAuth><AuthPage /></RedirectIfAuth>} />
+              <Route path={ROUTES.signup} element={<RedirectIfAuth><AuthPage /></RedirectIfAuth>} />
+              <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
+              <Route path={ROUTES.qalyAiEngine404} element={<QalyAiEngine404 />} />
+              <Route path={ROUTES.qalyAiEngine401} element={<QalyAiEngine401 />} />
 
-            {/* Report Preview — standalone page, no sidebar */}
-            <Route path={ROUTES.reportPreview} element={<RequireAuth><ProtectedRoute moduleKey="qa-report"><MaintenanceGuard><ReportPreviewWrapper /></MaintenanceGuard></ProtectedRoute></RequireAuth>} />
+              {/* Report Preview — standalone page, no sidebar */}
+              <Route path={ROUTES.reportPreview} element={<RequireAuth><ProtectedRoute moduleKey="qa-report"><MaintenanceGuard><ReportPreviewWrapper /></MaintenanceGuard></ProtectedRoute></RequireAuth>} />
 
-            {/* Maintenance page — standalone, no sidebar */}
-            <Route path={ROUTES.maintenance} element={<RequireAuth><MaintenancePage /></RequireAuth>} />
+              {/* Maintenance page — standalone, no sidebar */}
+              <Route path={ROUTES.maintenance} element={<RequireAuth><MaintenancePage /></RequireAuth>} />
 
-            {/* Protected dashboard routes — uses layout with sidebar */}
-            <Route element={<RequireAuth><ProtectedRoute><DashboardWrapper /></ProtectedRoute></RequireAuth>}>
-              <Route path={ROUTES.dashboard} element={<Dashboard />} />
-              <Route path={ROUTES.projectHub} element={<ProjectHub />} />
-              <Route path={`${ROUTES.projectHub}/:projectId`} element={<ProjectDetail />} />
-              <Route path={`${ROUTES.projectHub}/:projectId/dropdown-config`} element={<ProtectedRoute moduleKey="project-hub"><ProjectDropdownConfig /></ProtectedRoute>} />
-              <Route path={ROUTES.bugRefiner} element={<BugRefiner />} />
-              <Route path={ROUTES.testGenerator} element={<TestCaseGenerator />} />
-              <Route path={ROUTES.writingAssistant} element={<WritingAssistant />} />
-              <Route path={ROUTES.qaReport} element={<QAWeeklyReport />} />
-              <Route path={ROUTES.dailyReport} element={<DailyUpdateReport />} />
-              <Route path={ROUTES.bugStatus} element={<BugStatus />} />
-              <Route path={ROUTES.ticketBowl} element={<ProtectedRoute moduleKey="ticket-bowl"><TicketBowl /></ProtectedRoute>} />
-              <Route path={ROUTES.timesheet} element={<ProtectedRoute moduleKey="timesheet"><Timesheet /></ProtectedRoute>} />
-              <Route path={ROUTES.markdownFileGen} element={<ProtectedRoute moduleKey="markdown-file-gen"><MarkdownFileGen /></ProtectedRoute>} />
-              <Route path="/story-pot" element={<Navigate to={ROUTES.ticketBowl} replace />} />
-              <Route path={ROUTES.supportTracker} element={<ProtectedRoute moduleKey="support-tracker"><SupportIssueTracker /></ProtectedRoute>} />
-              <Route path="/support-issue-tracker" element={<Navigate to={ROUTES.supportTracker} replace />} />
-              <Route path={ROUTES.releaseTracker} element={<ProtectedRoute moduleKey="release-tracker"><ReleaseTaskTracker /></ProtectedRoute>} />
-              <Route path="/release-task-tracker" element={<Navigate to={ROUTES.releaseTracker} replace />} />
-              <Route path={ROUTES.qaReportConfig} element={<QAReportConfig />} />
+              {/* Protected dashboard routes — uses lazy AuthenticatedShell with sidebar */}
+              <Route element={<RequireAuth><ProtectedRoute><DashboardWrapper /></ProtectedRoute></RequireAuth>}>
+                <Route path={ROUTES.dashboard} element={<Dashboard />} />
+                <Route path={ROUTES.projectHub} element={<ProjectHub />} />
+                <Route path={`${ROUTES.projectHub}/:projectId`} element={<ProjectDetail />} />
+                <Route path={`${ROUTES.projectHub}/:projectId/dropdown-config`} element={<ProtectedRoute moduleKey="project-hub"><ProjectDropdownConfig /></ProtectedRoute>} />
+                <Route path={ROUTES.bugRefiner} element={<BugRefiner />} />
+                <Route path={ROUTES.testGenerator} element={<TestCaseGenerator />} />
+                <Route path={ROUTES.writingAssistant} element={<WritingAssistant />} />
+                <Route path={ROUTES.qaReport} element={<QAWeeklyReport />} />
+                <Route path={ROUTES.dailyReport} element={<DailyUpdateReport />} />
+                <Route path={ROUTES.bugStatus} element={<BugStatus />} />
+                <Route path={ROUTES.ticketBowl} element={<ProtectedRoute moduleKey="ticket-bowl"><TicketBowl /></ProtectedRoute>} />
+                <Route path={ROUTES.timesheet} element={<ProtectedRoute moduleKey="timesheet"><Timesheet /></ProtectedRoute>} />
+                <Route path={ROUTES.markdownFileGen} element={<ProtectedRoute moduleKey="markdown-file-gen"><MarkdownFileGen /></ProtectedRoute>} />
+                <Route path="/story-pot" element={<Navigate to={ROUTES.ticketBowl} replace />} />
+                <Route path={ROUTES.supportTracker} element={<ProtectedRoute moduleKey="support-tracker"><SupportIssueTracker /></ProtectedRoute>} />
+                <Route path="/support-issue-tracker" element={<Navigate to={ROUTES.supportTracker} replace />} />
+                <Route path={ROUTES.releaseTracker} element={<ProtectedRoute moduleKey="release-tracker"><ReleaseTaskTracker /></ProtectedRoute>} />
+                <Route path="/release-task-tracker" element={<Navigate to={ROUTES.releaseTracker} replace />} />
+                <Route path={ROUTES.qaReportConfig} element={<QAReportConfig />} />
 
-              <Route path={ROUTES.aiNews} element={<AINews />} />
-              <Route path={ROUTES.settings} element={<Settings />} />
-              <Route path={ROUTES.admin} element={<ProtectedRoute adminOnly><AdminPanel /></ProtectedRoute>} />
-              <Route path={`${ROUTES.admin}/*`} element={<ProtectedRoute adminOnly><AdminPanel /></ProtectedRoute>} />
-              <Route path={`${ROUTES.enterprise}/*`} element={<ProtectedRoute adminOnly><EnterpriseAdmin /></ProtectedRoute>} />
-            </Route>
+                <Route path={ROUTES.aiNews} element={<AINews />} />
+                <Route path={ROUTES.settings} element={<Settings />} />
+                <Route path={ROUTES.admin} element={<ProtectedRoute adminOnly><AdminPanel /></ProtectedRoute>} />
+                <Route path={`${ROUTES.admin}/*`} element={<ProtectedRoute adminOnly><AdminPanel /></ProtectedRoute>} />
+                <Route path={`${ROUTES.enterprise}/*`} element={<ProtectedRoute adminOnly><EnterpriseAdmin /></ProtectedRoute>} />
+              </Route>
 
-            {/* Unknown URLs — public 404 (no auth required) */}
-            <Route path="*" element={<Suspense fallback={<FullPageLoader />}><QalyAiEngine404 /></Suspense>} />
-          </Routes>
+              {/* Unknown URLs — public 404 (no auth required) */}
+              <Route path="*" element={<QalyAiEngine404 />} />
+            </Routes>
+          </Suspense>
         </AuthInitializer>
       </ConfirmProvider>
     </BrowserRouter>

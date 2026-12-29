@@ -43,8 +43,6 @@ export default defineConfig({
           if (id.includes('framer-motion')) return 'framer'
           // Lucide icons — shared across all pages
           if (id.includes('lucide-react')) return 'createLucideIcon'
-          // PPTXGenJS — only loaded by report export
-          if (id.includes('pptxgenjs')) return 'pptx'
           // Mammoth — only loaded by document import
           if (id.includes('mammoth')) return 'mammoth'
         },

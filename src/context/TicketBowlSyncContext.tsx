@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import { useBackgroundSync } from '@/hooks/useBackgroundSync'
@@ -69,8 +69,14 @@ export function TicketBowlSyncProvider({ children }: { children: ReactNode }) {
   const progress = sync.syncProgress
   const percent = progress ? getSyncProgressPercent(progress) : 0
 
+  const activeProjectId = target?.projectId || null
+  const contextValue = useMemo<TicketBowlSyncContextValue>(
+    () => ({ ...sync, activeProjectId, startSyncFor }),
+    [sync, activeProjectId, startSyncFor],
+  )
+
   return (
-    <TicketBowlSyncContext.Provider value={{ ...sync, activeProjectId: target?.projectId || null, startSyncFor }}>
+    <TicketBowlSyncContext.Provider value={contextValue}>
       {children}
       {sync.isSyncing && (
         <Link

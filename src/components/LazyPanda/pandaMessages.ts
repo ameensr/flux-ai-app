@@ -216,40 +216,44 @@ function setLastMessageId(id: string): void {
 
 // ── Context Detection ─────────────────────────────────────────────────────────
 
+const devLog = (...args: unknown[]) => {
+  if (import.meta.env.DEV) console.log(...args)
+}
+
 export function detectMessageCategory(): MessageCategory | null {
   const now = new Date()
   const day = now.getDay() // 0=Sun, 6=Sat
   const hour = now.getHours()
 
-  console.log('[detectMessageCategory] Current time:', { day, hour, dayName: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day] })
+  devLog('[detectMessageCategory] Current time:', { day, hour, dayName: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day] })
 
   if (day === 0 || day === 6) {
-    console.log('[detectMessageCategory] Detected: weekend')
+    devLog('[detectMessageCategory] Detected: weekend')
     return 'weekend'
   }
   if (hour >= 22 || hour < 4) {
-    console.log('[detectMessageCategory] Detected: late_night')
+    devLog('[detectMessageCategory] Detected: late_night')
     return 'late_night'
   }
   if (hour >= 4 && hour < 6) {
-    console.log('[detectMessageCategory] Detected: early_morning')
+    devLog('[detectMessageCategory] Detected: early_morning')
     return 'early_morning'
   }
   if (day === 1 && hour < 12) {
-    console.log('[detectMessageCategory] Detected: first_of_week')
+    devLog('[detectMessageCategory] Detected: first_of_week')
     return 'first_of_week'
   }
-  console.log('[detectMessageCategory] Detected: general (no interactive responses)')
+  devLog('[detectMessageCategory] Detected: general (no interactive responses)')
   return 'general'
 }
 
 /** Pick a random message for the detected category */
 export function pickMessage(config: SmartMessagesConfig): SmartMessage | null {
-  console.log('[pickMessage] Starting...')
+  devLog('[pickMessage] Starting...')
 
   // If broadcast is active, show it instead of any regular message
   if (config.broadcast?.enabled && config.broadcast.text) {
-    console.log('[pickMessage] Broadcast active, returning broadcast message')
+    devLog('[pickMessage] Broadcast active, returning broadcast message')
     return {
       id: 'broadcast',
       text: config.broadcast.text,
@@ -261,37 +265,37 @@ export function pickMessage(config: SmartMessagesConfig): SmartMessage | null {
   }
 
   const category = detectMessageCategory()
-  console.log('[pickMessage] Detected category:', category)
+  devLog('[pickMessage] Detected category:', category)
 
   if (!category) {
-    console.log('[pickMessage] No category detected')
+    devLog('[pickMessage] No category detected')
     return null
   }
 
   // Check if category is enabled
   if (category === 'weekend') {
     const dayName = new Date().getDay() === 0 ? 'sunday' : 'saturday'
-    console.log('[pickMessage] Weekend detected, checking if', dayName, 'is active:', config.activeDays[dayName as keyof typeof config.activeDays])
+    devLog('[pickMessage] Weekend detected, checking if', dayName, 'is active:', config.activeDays[dayName as keyof typeof config.activeDays])
     if (!config.activeDays[dayName as keyof typeof config.activeDays]) return null
   }
   if (category === 'late_night' && !config.lateNightEnabled) {
-    console.log('[pickMessage] Late night disabled')
+    devLog('[pickMessage] Late night disabled')
     return null
   }
   if (category === 'early_morning' && !config.earlyMorningEnabled) {
-    console.log('[pickMessage] Early morning disabled')
+    devLog('[pickMessage] Early morning disabled')
     return null
   }
   if (category === 'first_of_week' && !config.firstOfWeekEnabled) {
-    console.log('[pickMessage] First of week disabled')
+    devLog('[pickMessage] First of week disabled')
     return null
   }
 
   const eligible = config.messages.filter(m => m.enabled && m.category === category)
-  console.log('[pickMessage] Eligible messages for', category, ':', eligible.length)
+  devLog('[pickMessage] Eligible messages for', category, ':', eligible.length)
 
   if (eligible.length === 0) {
-    console.log('[pickMessage] No eligible messages')
+    devLog('[pickMessage] No eligible messages')
     return null
   }
 
@@ -299,12 +303,12 @@ export function pickMessage(config: SmartMessagesConfig): SmartMessage | null {
     const lastId = getLastMessageId()
     const filtered = eligible.length > 1 ? eligible.filter(m => m.id !== lastId) : eligible
     const chosen = filtered[Math.floor(Math.random() * filtered.length)]
-    console.log('[pickMessage] Randomly chose message:', chosen.id, chosen.text)
+    devLog('[pickMessage] Randomly chose message:', chosen.id, chosen.text)
     setLastMessageId(chosen.id)
     return chosen
   }
 
-  console.log('[pickMessage] Returning first eligible message:', eligible[0].id, eligible[0].text)
+  devLog('[pickMessage] Returning first eligible message:', eligible[0].id, eligible[0].text)
   return eligible[0]
 }
 

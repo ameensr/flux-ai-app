@@ -2,7 +2,9 @@
 // React hook encapsulating state, progressive loading, queries, sync, and interactions for Ticket Bowl
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useToast } from '@/hooks/use-toast'
+import { ROUTES } from '@/lib/routes'
 import type { OpenProjectConfig } from '@/services/openproject'
 import {
   queryTicketBowlWorkPackages,
@@ -66,6 +68,7 @@ export function useTicketBowl({
   autoLoad = true,
 }: UseTicketBowlOptions) {
   const { toast } = useToast()
+  const navigate = useNavigate()
 
   // Filters State
   const [filters, setFiltersState] = useState<TicketBowlFilters>({
@@ -386,8 +389,8 @@ export function useTicketBowl({
       title: 'Exported to Release Task Tracker',
       description: `${payload.length} ticket(s) prepared for Release Task Tracker.`,
     })
-    window.location.href = '/release-tracker?import=ticketbowl'
-  }, [tickets, selectedTicketIds, toast])
+    navigate(`${ROUTES.releaseTracker}?import=ticketbowl`)
+  }, [tickets, selectedTicketIds, toast, navigate])
 
   // Export to Support Issue Tracker
   const exportToSupportTracker = useCallback((itemsToExport?: TicketBowlWorkPackage[]) => {
@@ -414,8 +417,8 @@ export function useTicketBowl({
       title: 'Exported to Support Issue Tracker',
       description: `${payload.length} ticket(s) prepared for Support Issue Tracker.`,
     })
-    window.location.href = '/support-tracker?import=ticketbowl'
-  }, [tickets, selectedTicketIds, toast])
+    navigate(`${ROUTES.supportTracker}?import=ticketbowl`)
+  }, [tickets, selectedTicketIds, toast, navigate])
 
   // Export every ticket matching the current filters, not just the visible page.
   const exportToCsv = useCallback(async () => {

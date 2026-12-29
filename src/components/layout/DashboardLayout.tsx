@@ -37,7 +37,9 @@ function resolvePageMeta(pathname: string): { section: string; title: string } {
 }
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
-  const { isSidebarOpen, setSidebarOpen, profile } = useAppStore()
+  const isSidebarOpen = useAppStore((s) => s.isSidebarOpen)
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen)
+  const profile = useAppStore((s) => s.profile)
   const { isDark } = useTheme()
   const { pathname } = useLocation()
 

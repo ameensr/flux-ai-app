@@ -354,6 +354,9 @@ export function useBackgroundSync({
         return
       }
 
+      let lastDbProgressAt = 0
+      let lastDbProgressPhase = ''
+
       // Perform sync with progress updates
       const result = await syncTicketBowlData(
         syncConfig,
@@ -375,17 +378,24 @@ export function useBackgroundSync({
             },
           }))
 
-          // Also persist to database for cross-tab sync
-          if (syncJobId) progressWriteQueue = progressWriteQueue.then(async () => {
-            await updateSyncJob(syncJobId!, {
-              phase: progress.phase,
-              progress_current: progress.current,
-              progress_total: progress.total,
-              progress_message: progress.message || null,
+          // Throttle cross-tab DB sync_jobs writes (phase change, completion, or >= 1500ms elapsed)
+          const now = Date.now()
+          const phaseChanged = progress.phase !== lastDbProgressPhase
+          const isTerminal = progress.phase === 'complete' || progress.phase === 'committing'
+          if (syncJobId && (phaseChanged || isTerminal || now - lastDbProgressAt >= 1500)) {
+            lastDbProgressAt = now
+            lastDbProgressPhase = progress.phase
+            progressWriteQueue = progressWriteQueue.then(async () => {
+              await updateSyncJob(syncJobId!, {
+                phase: progress.phase,
+                progress_current: progress.current,
+                progress_total: progress.total,
+                progress_message: progress.message || null,
+              })
+            }).catch(error => {
+              console.warn('[useBackgroundSync] Could not save sync progress:', error)
             })
-          }).catch(error => {
-            console.warn('[useBackgroundSync] Could not save sync progress:', error)
-          })
+          }
         },
         {
           useIncrementalActivities: true,

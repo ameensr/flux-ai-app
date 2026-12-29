@@ -106,27 +106,40 @@ export const WeatherEffect: React.FC<{ className?: string }> = ({ className = ''
   // Fetch weather on mount or use forced mode
   useEffect(() => {
     if (!isEnabled) return
+    let cancelled = false
 
     if (config.weatherMode === 'auto') {
       // Auto mode: fetch real weather from API
-      fetchWeatherByIP().then(setWeather)
-    } else {
-      // Forced mode: use configured weather type and intensity
-      fetchWeatherByIP().then(data => {
-        setWeather({
-          type: config.weatherMode as WeatherType,
-          intensity: config.weatherIntensity,
-          location: data.location, // Still show location from API
-        })
-      }).catch(() => {
-        // If API fails, still show forced weather without location
-        setWeather({
-          type: config.weatherMode as WeatherType,
-          intensity: config.weatherIntensity,
-        })
+      fetchWeatherByIP().then((data) => {
+        if (!cancelled) setWeather(data)
       })
+    } else if (!config.weatherShowBadge) {
+      // Forced mode without badge needs no IP lookup
+      setWeather({
+        type: config.weatherMode as WeatherType,
+        intensity: config.weatherIntensity,
+      })
+    } else {
+      // Forced mode with location badge: apply forced weather immediately and enrich location in background
+      setWeather({
+        type: config.weatherMode as WeatherType,
+        intensity: config.weatherIntensity,
+      })
+      fetchWeatherByIP().then(data => {
+        if (!cancelled && data.location) {
+          setWeather({
+            type: config.weatherMode as WeatherType,
+            intensity: config.weatherIntensity,
+            location: data.location,
+          })
+        }
+      }).catch(() => {})
     }
-  }, [isEnabled, config.weatherMode, config.weatherIntensity])
+
+    return () => {
+      cancelled = true
+    }
+  }, [isEnabled, config.weatherMode, config.weatherIntensity, config.weatherShowBadge])
 
   // Visibility observer
   useEffect(() => {
@@ -204,13 +217,15 @@ export const WeatherEffect: React.FC<{ className?: string }> = ({ className = ''
   // Main animation loop
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || !weather || !isEnabled) return
+    if (!canvas || !weather || !isEnabled || !isVisible) return
 
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
     let rafId = 0
     let disposed = false
+    let lastFrameTime = 0
+    const FRAME_INTERVAL = 1000 / 30 // 30fps cap for smooth low-CPU background weather
     const isDark = theme === 'dark'
 
     const resize = () => {
@@ -226,10 +241,12 @@ export const WeatherEffect: React.FC<{ className?: string }> = ({ className = ''
     window.addEventListener('resize', resize)
 
     const drawFrame = (timeMs: number) => {
-      if (disposed || !ctx || !isVisible) {
-        if (!disposed) rafId = requestAnimationFrame(drawFrame)
+      if (disposed || !ctx) return
+      if (lastFrameTime > 0 && timeMs - lastFrameTime < FRAME_INTERVAL) {
+        rafId = requestAnimationFrame(drawFrame)
         return
       }
+      lastFrameTime = timeMs
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const w = canvas.width / dpr

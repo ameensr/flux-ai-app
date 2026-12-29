@@ -52,6 +52,10 @@ const DEFAULT_CONFIG: AppConfig = {
   lazyPandaQuickEnabled: true,
 }
 
+let inFlightAppConfigFetch: Promise<void> | null = null
+let lastAppConfigFetchAt = 0
+const APP_CONFIG_TTL_MS = 60_000
+
 export const useAppConfigStore = create<AppConfigState>()(
   persist(
     (set, get) => ({
@@ -59,26 +63,38 @@ export const useAppConfigStore = create<AppConfigState>()(
       loading: false,
 
       fetchConfig: async () => {
-        set({ loading: true })
-        try {
-          const { data, error } = await supabase
-            .from('app_config')
-            .select('*')
-            .eq('config_key', 'global')
-            .single()
-
-          if (error && error.code !== 'PGRST116') {
-            console.warn('[AppConfig] Fetch error:', error)
-          }
-
-          if (data?.config_value) {
-            set({ config: { ...DEFAULT_CONFIG, ...data.config_value } })
-          }
-        } catch (err) {
-          console.warn('[AppConfig] Failed to fetch:', err)
-        } finally {
-          set({ loading: false })
+        if (inFlightAppConfigFetch) return inFlightAppConfigFetch
+        if (lastAppConfigFetchAt > 0 && Date.now() - lastAppConfigFetchAt < APP_CONFIG_TTL_MS) {
+          return
         }
+
+        set({ loading: true })
+        const request = (async () => {
+          try {
+            const { data, error } = await supabase
+              .from('app_config')
+              .select('config_value')
+              .eq('config_key', 'global')
+              .maybeSingle()
+
+            if (error && error.code !== 'PGRST116') {
+              console.warn('[AppConfig] Fetch error:', error)
+            }
+
+            lastAppConfigFetchAt = Date.now()
+            if (data?.config_value) {
+              set({ config: { ...DEFAULT_CONFIG, ...data.config_value } })
+            }
+          } catch (err) {
+            console.warn('[AppConfig] Failed to fetch:', err)
+          } finally {
+            set({ loading: false })
+            inFlightAppConfigFetch = null
+          }
+        })()
+
+        inFlightAppConfigFetch = request
+        return request
       },
 
       updateConfig: async (updates) => {
@@ -103,15 +119,11 @@ export const useAppConfigStore = create<AppConfigState>()(
       },
 
       setWeatherEnabled: (enabled) => {
-        const newConfig = { ...get().config, weatherEnabled: enabled }
-        set({ config: newConfig })
-        get().updateConfig({ weatherEnabled: enabled })
+        void get().updateConfig({ weatherEnabled: enabled })
       },
 
       setWeatherShowBadge: (show) => {
-        const newConfig = { ...get().config, weatherShowBadge: show }
-        set({ config: newConfig })
-        get().updateConfig({ weatherShowBadge: show })
+        void get().updateConfig({ weatherShowBadge: show })
       },
     }),
     {

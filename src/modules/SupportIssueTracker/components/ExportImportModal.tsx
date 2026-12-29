@@ -20,7 +20,6 @@ import {
   parseImportRow,
   logHistoryEvent
 } from '../supportTrackerService'
-import * as XLSX from 'xlsx'
 import type { RowIssue } from '@/modules/DailyUpdateReport/components/ValidationTooltip'
 
 interface Props {
@@ -59,12 +58,12 @@ export function ExportImportModal({ isOpen, initialTab = 'export', onClose, onIm
   const [isProcessing, setIsProcessing] = useState(false)
   const [importSummary, setImportSummary] = useState<string | null>(null)
 
-  const handleExport = (format: 'excel' | 'csv') => {
+  const handleExport = async (format: 'excel' | 'csv') => {
     const timestamp = new Date().toISOString().split('T')[0]
     const filename = `support-issues-report-${timestamp}.${format === 'excel' ? 'xlsx' : 'csv'}`
 
     if (format === 'excel') {
-      exportSupportIssuesToExcel(filteredIssues, filename)
+      await exportSupportIssuesToExcel(filteredIssues, filename)
     } else {
       exportSupportIssuesToCSV(filteredIssues, filename)
     }
@@ -95,8 +94,9 @@ export function ExportImportModal({ isOpen, initialTab = 'export', onClose, onIm
     setImportFile(file)
     setImportSummary(null)
     const reader = new FileReader()
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       try {
+        const XLSX = await import('xlsx')
         const data = new Uint8Array(event.target?.result as ArrayBuffer)
         const workbook = XLSX.read(data, { type: 'array' })
         const worksheet = workbook.Sheets[workbook.SheetNames[0]]
@@ -315,7 +315,7 @@ export function ExportImportModal({ isOpen, initialTab = 'export', onClose, onIm
 
                 <button
                   type="button"
-                  onClick={() => downloadSupportImportTemplate(products)}
+                  onClick={() => { void downloadSupportImportTemplate(products) }}
                   className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />

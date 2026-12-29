@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -85,23 +85,157 @@ const SectionLabel = ({ label, visible }: { label: string; visible: boolean }) =
   </AnimatePresence>
 )
 
+const isPathActive = (pathname: string, itemPath: string) =>
+  pathname === itemPath || pathname.startsWith(itemPath + '/')
+
+const NavItem = React.memo(({
+  item,
+  isSubItem = false,
+  isSidebarOpen,
+  active,
+}: {
+  item: { path: string; label: string; icon: React.ComponentType<{ className?: string }>; moduleKey: string }
+  isSubItem?: boolean
+  isSidebarOpen: boolean
+  active: boolean
+}) => (
+  <Link
+    to={item.path}
+    title={!isSidebarOpen ? item.label : undefined}
+    aria-label={item.label}
+    aria-current={active ? 'page' : undefined}
+    className={cn(
+      'qaly-nav-item relative',
+      active && 'active',
+      !isSidebarOpen && 'w-10 h-10 mx-auto justify-center px-0 rounded-full',
+      isSubItem && isSidebarOpen && 'text-[12.5px] py-1.5'
+    )}
+  >
+    <item.icon className={cn('shrink-0 relative z-10', isSidebarOpen ? (isSubItem ? 'w-3.5 h-3.5' : 'w-4 h-4') : 'w-[18px] h-[18px]')} />
+    <AnimatePresence>
+      {isSidebarOpen && (
+        <motion.span
+          initial={{ opacity: 0, x: -6 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -6 }}
+          transition={{ duration: 0.18 }}
+          className="text-[13px] font-medium truncate relative z-10"
+        >
+          {item.label}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  </Link>
+))
+
+const NavGroup = React.memo(({
+  group,
+  pathname,
+  isSidebarOpen,
+  isQaGroupOpen,
+  onToggleQaGroup,
+}: {
+  group: NavGroupEntry
+  pathname: string
+  isSidebarOpen: boolean
+  isQaGroupOpen: boolean
+  onToggleQaGroup: () => void
+}) => {
+  const isAnyActive = group.items.some(it => isPathActive(pathname, it.path))
+
+  if (!isSidebarOpen) {
+    return (
+      <div className="flex flex-col gap-0.5">
+        {group.items.map(subItem => (
+          <NavItem
+            key={subItem.path}
+            item={subItem}
+            isSidebarOpen={false}
+            active={isPathActive(pathname, subItem.path)}
+          />
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        onClick={onToggleQaGroup}
+        className={cn(
+          'qaly-nav-item w-full flex items-center justify-between text-left select-none',
+          isAnyActive && 'font-semibold',
+        )}
+        style={{
+          color: isAnyActive ? 'var(--accent)' : 'var(--text-secondary)',
+        }}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <group.icon className="w-4 h-4 shrink-0" />
+          <span className="text-[13px] tracking-tight truncate">{group.label}</span>
+        </div>
+        <ChevronDown
+          className={cn(
+            'w-3.5 h-3.5 transition-transform duration-200 shrink-0 text-slate-400',
+            isQaGroupOpen && 'rotate-180'
+          )}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {isQaGroupOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden flex flex-col gap-0.5 pl-3 border-l ml-3 my-0.5"
+            style={{ borderColor: 'var(--border)' }}
+          >
+            {group.items.map(subItem => (
+              <NavItem
+                key={subItem.path}
+                item={subItem}
+                isSubItem
+                isSidebarOpen={true}
+                active={isPathActive(pathname, subItem.path)}
+              />
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+})
+
 export const Sidebar = () => {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const { isSidebarOpen, setSidebarOpen, profile, setUser, setProfile } = useAppStore()
+  const isSidebarOpen = useAppStore((s) => s.isSidebarOpen)
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen)
+  const profile = useAppStore((s) => s.profile)
+  const setUser = useAppStore((s) => s.setUser)
+  const setProfile = useAppStore((s) => s.setProfile)
   const { canView, permissionsLoaded } = usePermissions()
   const [signOutOpen, setSignOutOpen] = useState(false)
   const [isQaGroupOpen, setIsQaGroupOpen] = useState(true)
 
   useEffect(() => {
-    if (window.innerWidth < 1024) setSidebarOpen(false)
-  }, [pathname])
+    if (window.innerWidth < 1024 && useAppStore.getState().isSidebarOpen) {
+      setSidebarOpen(false)
+    }
+  }, [pathname, setSidebarOpen])
 
   useEffect(() => {
-    const onResize = () => { if (window.innerWidth < 1024) setSidebarOpen(false) }
-    window.addEventListener('resize', onResize)
+    const onResize = () => {
+      if (window.innerWidth < 1024 && useAppStore.getState().isSidebarOpen) {
+        setSidebarOpen(false)
+      }
+    }
+    window.addEventListener('resize', onResize, { passive: true })
     return () => window.removeEventListener('resize', onResize)
-  }, [])
+  }, [setSidebarOpen])
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
@@ -111,10 +245,7 @@ export const Sidebar = () => {
     navigate(ROUTES.login, { replace: true })
   }
 
-  const isActive = (itemPath: string) =>
-    pathname === itemPath || pathname.startsWith(itemPath + '/')
-
-  const isQaGroupActive = isActive(ROUTES.supportTracker) || isActive(ROUTES.releaseTracker)
+  const isQaGroupActive = isPathActive(pathname, ROUTES.supportTracker) || isPathActive(pathname, ROUTES.releaseTracker)
 
   useEffect(() => {
     if (isQaGroupActive) {
@@ -122,35 +253,41 @@ export const Sidebar = () => {
     }
   }, [pathname, isQaGroupActive])
 
-  const visibleEntries: NavEntry[] = permissionsLoaded
-    ? (ALL_NAV_CONFIG.map(entry => {
+  const visibleEntries = useMemo<NavEntry[]>(() => {
+    if (!permissionsLoaded) return ALL_NAV_CONFIG
+    return ALL_NAV_CONFIG.map(entry => {
       if (entry.type === 'item') {
         return canView(entry.moduleKey) ? entry : null
-      } else {
-        const visibleSubs = entry.items.filter(sub => canView(sub.moduleKey))
-        if (visibleSubs.length === 0) return null
-        return { ...entry, items: visibleSubs }
       }
-    }).filter(Boolean) as NavEntry[])
-    : ALL_NAV_CONFIG
+      const visibleSubs = entry.items.filter(sub => canView(sub.moduleKey))
+      if (visibleSubs.length === 0) return null
+      return { ...entry, items: visibleSubs }
+    }).filter(Boolean) as NavEntry[]
+  }, [permissionsLoaded, canView])
 
-  const mainEntries = visibleEntries.filter(
-    e => e.type === 'group' || !['settings', 'project-hub', 'admin'].includes(e.moduleKey)
+  const mainEntries = useMemo(
+    () => visibleEntries.filter(
+      e => e.type === 'group' || !['settings', 'project-hub', 'admin'].includes(e.moduleKey)
+    ),
+    [visibleEntries]
   )
-  const bottomEntries = visibleEntries.filter(
-    e => e.type === 'item' && ['settings', 'project-hub', 'admin'].includes(e.moduleKey)
-  ) as NavItemEntry[]
+  const bottomEntries = useMemo(
+    () => visibleEntries.filter(
+      e => e.type === 'item' && ['settings', 'project-hub', 'admin'].includes(e.moduleKey)
+    ) as NavItemEntry[],
+    [visibleEntries]
+  )
 
   const displayName = profile?.full_name?.trim() || ''
   const hasName = displayName.length > 0
   const emailLocal = profile?.email?.split('@')[0] || ''
-  const initials = (hasName ? displayName : emailLocal || '?')
+  const initials = useMemo(() => (hasName ? displayName : emailLocal || '?')
     .split(/[\s._-]+/)
     .filter(Boolean)
     .map(w => w[0])
     .slice(0, 2)
     .join('')
-    .toUpperCase() || '?'
+    .toUpperCase() || '?', [hasName, displayName, emailLocal])
   const roleLabel = profile
     ? (({
       super_admin: 'Super Admin',
@@ -172,103 +309,6 @@ export const Sidebar = () => {
       : profile?.role === 'pro'
         ? 'bg-violet-400'
         : 'bg-slate-400'
-
-  const NavItem = ({
-    item,
-    isSubItem = false,
-  }: {
-    item: { path: string; label: string; icon: React.ComponentType<{ className?: string }>; moduleKey: string }
-    isSubItem?: boolean
-  }) => {
-    const active = isActive(item.path)
-    return (
-      <Link
-        to={item.path}
-        title={!isSidebarOpen ? item.label : undefined}
-        aria-label={item.label}
-        aria-current={active ? 'page' : undefined}
-        className={cn(
-          'qaly-nav-item relative',
-          active && 'active',
-          !isSidebarOpen && 'w-10 h-10 mx-auto justify-center px-0 rounded-full',
-          isSubItem && isSidebarOpen && 'text-[12.5px] py-1.5'
-        )}
-      >
-        <item.icon className={cn('shrink-0 relative z-10', isSidebarOpen ? (isSubItem ? 'w-3.5 h-3.5' : 'w-4 h-4') : 'w-[18px] h-[18px]')} />
-        <AnimatePresence>
-          {isSidebarOpen && (
-            <motion.span
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -6 }}
-              transition={{ duration: 0.18 }}
-              className="text-[13px] font-medium truncate relative z-10"
-            >
-              {item.label}
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </Link>
-    )
-  }
-
-  const NavGroup = ({ group }: { group: NavGroupEntry }) => {
-    const isAnyActive = group.items.some(it => isActive(it.path))
-
-    if (!isSidebarOpen) {
-      return (
-        <div className="flex flex-col gap-0.5">
-          {group.items.map(subItem => (
-            <NavItem key={subItem.path} item={subItem} />
-          ))}
-        </div>
-      )
-    }
-
-    return (
-      <div className="flex flex-col">
-        <button
-          type="button"
-          onClick={() => setIsQaGroupOpen(prev => !prev)}
-          className={cn(
-            'qaly-nav-item w-full flex items-center justify-between text-left select-none',
-            isAnyActive && 'font-semibold',
-          )}
-          style={{
-            color: isAnyActive ? 'var(--accent)' : 'var(--text-secondary)',
-          }}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <group.icon className="w-4 h-4 shrink-0" />
-            <span className="text-[13px] tracking-tight truncate">{group.label}</span>
-          </div>
-          <ChevronDown
-            className={cn(
-              'w-3.5 h-3.5 transition-transform duration-200 shrink-0 text-slate-400',
-              isQaGroupOpen && 'rotate-180'
-            )}
-          />
-        </button>
-
-        <AnimatePresence initial={false}>
-          {isQaGroupOpen && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden flex flex-col gap-0.5 pl-3 border-l ml-3 my-0.5"
-              style={{ borderColor: 'var(--border)' }}
-            >
-              {group.items.map(subItem => (
-                <NavItem key={subItem.path} item={subItem} isSubItem />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    )
-  }
 
   return (
     <>
@@ -346,9 +386,25 @@ export const Sidebar = () => {
           <SectionLabel label="Workspace" visible={isSidebarOpen} />
           {mainEntries.map(entry => {
             if (entry.type === 'group') {
-              return <NavGroup key={entry.groupKey} group={entry} />
+              return (
+                <NavGroup
+                  key={entry.groupKey}
+                  group={entry}
+                  pathname={pathname}
+                  isSidebarOpen={isSidebarOpen}
+                  isQaGroupOpen={isQaGroupOpen}
+                  onToggleQaGroup={() => setIsQaGroupOpen(prev => !prev)}
+                />
+              )
             }
-            return <NavItem key={entry.path} item={entry} />
+            return (
+              <NavItem
+                key={entry.path}
+                item={entry}
+                isSidebarOpen={isSidebarOpen}
+                active={isPathActive(pathname, entry.path)}
+              />
+            )
           })}
         </nav>
 
@@ -356,7 +412,14 @@ export const Sidebar = () => {
         <div className="px-2 pb-3 flex flex-col gap-0.5 relative z-10">
           <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, var(--divider), transparent)', margin: '4px 4px 8px' }} />
 
-          {bottomEntries.map(item => <NavItem key={item.path} item={item} />)}
+          {bottomEntries.map(item => (
+            <NavItem
+              key={item.path}
+              item={item}
+              isSidebarOpen={isSidebarOpen}
+              active={isPathActive(pathname, item.path)}
+            />
+          ))}
 
           {/* Account card — identity + sign out */}
           {profile ? (

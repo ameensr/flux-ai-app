@@ -13,7 +13,6 @@ import { usePermissions } from '@/hooks/usePermissions'
 import { useAppStore } from '@/store/useAppStore'
 import { useReleaseTrackerStore } from '../store'
 import { exportReleaseTasksToExcel, exportReleaseTasksToCSV, generateNextTaskId, downloadReleaseImportTemplate } from '../releaseTrackerService'
-import * as XLSX from 'xlsx'
 import type { RowIssue } from '@/modules/DailyUpdateReport/components/ValidationTooltip'
 
 interface Props {
@@ -57,14 +56,14 @@ export function ReleaseExportImportModal({
 
   if (!isOpen) return null
 
-  const handleExport = (format: 'xlsx' | 'csv') => {
+  const handleExport = async (format: 'xlsx' | 'csv') => {
     try {
       const dateStr = new Date().toISOString().split('T')[0]
       const relLabel = filters.selectedRelease !== 'all' ? `_${filters.selectedRelease}` : ''
       const filename = `Release_Tasks${relLabel}_${dateStr}.${format}`
 
       if (format === 'xlsx') {
-        exportReleaseTasksToExcel(filteredTasks, filename)
+        await exportReleaseTasksToExcel(filteredTasks, filename)
       } else {
         exportReleaseTasksToCSV(filteredTasks, filename)
       }
@@ -91,6 +90,7 @@ export function ReleaseExportImportModal({
 
     try {
       const buffer = await file.arrayBuffer()
+      const XLSX = await import('xlsx')
       const workbook = XLSX.read(buffer, { type: 'array' })
       const firstSheetName = workbook.SheetNames[0]
       const worksheet = workbook.Sheets[firstSheetName]
@@ -377,7 +377,7 @@ export function ReleaseExportImportModal({
 
                 <button
                   type="button"
-                  onClick={() => downloadReleaseImportTemplate(products)}
+                  onClick={() => { void downloadReleaseImportTemplate(products) }}
                   className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />

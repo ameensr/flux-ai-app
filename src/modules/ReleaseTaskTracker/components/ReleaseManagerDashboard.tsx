@@ -18,34 +18,43 @@ import { useReleaseTrackerStore } from '../store'
 import type { ProductReleaseSummary } from '../types'
 
 export function ReleaseManagerDashboard() {
-  const {
-    products,
-    filters,
-    setFilters,
-    resetFilters,
-    setSelectedProduct,
-    setSelectedRelease,
-    getKPICounters,
-    getReleaseProgress,
-    getProductReleaseSummaries,
-    getAvailableReleases,
-    getTesterWorkloads,
-    getStatusDistribution,
-    dropdownConfigs,
-    setDrillDownRelease
-  } = useReleaseTrackerStore()
+  const tasks = useReleaseTrackerStore((s) => s.tasks)
+  const timeLogs = useReleaseTrackerStore((s) => s.timeLogs)
+  const products = useReleaseTrackerStore((s) => s.products)
+  const filters = useReleaseTrackerStore((s) => s.filters)
+  const dropdownConfigs = useReleaseTrackerStore((s) => s.dropdownConfigs)
+  const setFilters = useReleaseTrackerStore((s) => s.setFilters)
+  const resetFilters = useReleaseTrackerStore((s) => s.resetFilters)
+  const setSelectedProduct = useReleaseTrackerStore((s) => s.setSelectedProduct)
+  const setSelectedRelease = useReleaseTrackerStore((s) => s.setSelectedRelease)
+  const setDrillDownRelease = useReleaseTrackerStore((s) => s.setDrillDownRelease)
+  const getKPICounters = useReleaseTrackerStore((s) => s.getKPICounters)
+  const getReleaseProgress = useReleaseTrackerStore((s) => s.getReleaseProgress)
+  const getProductReleaseSummaries = useReleaseTrackerStore((s) => s.getProductReleaseSummaries)
+  const getAvailableReleases = useReleaseTrackerStore((s) => s.getAvailableReleases)
+  const getTesterWorkloads = useReleaseTrackerStore((s) => s.getTesterWorkloads)
+  const getStatusDistribution = useReleaseTrackerStore((s) => s.getStatusDistribution)
 
   // Collapsible sections state
   const [isDashboardOpen, setIsDashboardOpen] = useState(true)
   const [isSummaryExpanded, setIsSummaryExpanded] = useState(true)
   const [showFilters, setShowFilters] = useState(false)
 
-  const kpis = getKPICounters()
-  const releaseProgress = getReleaseProgress()
-  const summaries = getProductReleaseSummaries()
-  const availableReleases = getAvailableReleases()
-  const testerWorkloads = getTesterWorkloads()
-  const statusDistribution = getStatusDistribution()
+  const kpis = useMemo(() => getKPICounters(), [getKPICounters, tasks, timeLogs, filters])
+  const releaseProgress = useMemo(() => getReleaseProgress(), [getReleaseProgress, tasks, filters])
+  const availableReleases = useMemo(() => getAvailableReleases(), [getAvailableReleases, tasks, filters.selectedProductId])
+  const summaries = useMemo(
+    () => (isDashboardOpen && isSummaryExpanded ? getProductReleaseSummaries() : []),
+    [getProductReleaseSummaries, tasks, products, filters, isDashboardOpen, isSummaryExpanded]
+  )
+  const testerWorkloads = useMemo(
+    () => (isDashboardOpen ? getTesterWorkloads() : []),
+    [getTesterWorkloads, tasks, timeLogs, filters, dropdownConfigs, isDashboardOpen]
+  )
+  const statusDistribution = useMemo(
+    () => (isDashboardOpen ? getStatusDistribution() : []),
+    [getStatusDistribution, tasks, filters, dropdownConfigs, isDashboardOpen]
+  )
 
   // Active secondary filters count
   const secondaryFiltersCount = useMemo(() => {

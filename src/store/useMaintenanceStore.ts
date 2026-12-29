@@ -43,7 +43,7 @@ const DEFAULT_CONFIG: MaintenanceConfig = {
 interface MaintenanceStore {
   config: MaintenanceConfig
   loading: boolean
-  fetchConfig: () => Promise<void>
+  fetchConfig: (force?: boolean) => Promise<void>
   updateConfig: (patch: Partial<MaintenanceConfig>) => Promise<void>
   /** Check if a given role is currently locked out */
   isRoleLocked: (role: string) => boolean
@@ -53,44 +53,63 @@ interface MaintenanceStore {
   minutesUntilStart: () => number | null
 }
 
+let inFlightMaintenanceFetch: Promise<void> | null = null
+let lastMaintenanceFetchAt = 0
+const MAINTENANCE_TTL_MS = 60_000
+
 export const useMaintenanceStore = create<MaintenanceStore>((set, get) => ({
   config: DEFAULT_CONFIG,
   loading: true,
 
-  fetchConfig: async () => {
-    try {
-      const { data, error } = await supabase
-        .from('maintenance_config')
-        .select('*')
-        .limit(1)
-        .single()
-
-      if (error) throw error
-      if (data) {
-        set({
-          config: {
-            id: data.id,
-            enabled: data.enabled,
-            maintenance_type: data.maintenance_type,
-            reason: data.reason || DEFAULT_CONFIG.reason,
-            start_time: data.start_time,
-            end_time: data.end_time,
-            locked_roles: data.locked_roles || [],
-            allowed_roles: data.allowed_roles || ['super_admin', 'admin'],
-            show_countdown: data.show_countdown ?? true,
-            show_branding: data.show_branding ?? true,
-            support_email: data.support_email || DEFAULT_CONFIG.support_email,
-            custom_message: data.custom_message,
-            updated_by: data.updated_by,
-            updated_at: data.updated_at,
-          },
-          loading: false,
-        })
-      }
-    } catch (e) {
-      console.warn('[Maintenance] Failed to fetch config:', e)
-      set({ loading: false })
+  fetchConfig: async (force = false) => {
+    if (!force && !get().loading && Date.now() - lastMaintenanceFetchAt < MAINTENANCE_TTL_MS) {
+      return
     }
+    if (inFlightMaintenanceFetch && !force) {
+      return inFlightMaintenanceFetch
+    }
+
+    const request = (async () => {
+      try {
+        const { data, error } = await supabase
+          .from('maintenance_config')
+          .select('*')
+          .limit(1)
+          .single()
+
+        if (error) throw error
+        if (data) {
+          lastMaintenanceFetchAt = Date.now()
+          set({
+            config: {
+              id: data.id,
+              enabled: data.enabled,
+              maintenance_type: data.maintenance_type,
+              reason: data.reason || DEFAULT_CONFIG.reason,
+              start_time: data.start_time,
+              end_time: data.end_time,
+              locked_roles: data.locked_roles || [],
+              allowed_roles: data.allowed_roles || ['super_admin', 'admin'],
+              show_countdown: data.show_countdown ?? true,
+              show_branding: data.show_branding ?? true,
+              support_email: data.support_email || DEFAULT_CONFIG.support_email,
+              custom_message: data.custom_message,
+              updated_by: data.updated_by,
+              updated_at: data.updated_at,
+            },
+            loading: false,
+          })
+        }
+      } catch (e) {
+        console.warn('[Maintenance] Failed to fetch config:', e)
+        set({ loading: false })
+      } finally {
+        inFlightMaintenanceFetch = null
+      }
+    })()
+
+    inFlightMaintenanceFetch = request
+    return request
   },
 
   updateConfig: async (patch) => {
