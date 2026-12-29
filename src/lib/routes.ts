@@ -73,6 +73,9 @@ export const ROUTES = {
   // Timesheet Module
   timesheet: '/timesheet',
 
+  // MarkDown File Gen Module
+  markdownFileGen: '/markdown-file-gen',
+
   // QA Weekly Report Config
   qaReportConfig: '/qa-report/configuration', // Project Configurations (name/code/description/status)
 
@@ -117,6 +120,7 @@ export const ROUTE_MODULE_KEY: Partial<Record<AppRoute, string>> = {
   [ROUTES.releaseTracker]: 'release-tracker',
   [ROUTES.ticketBowl]: 'ticket-bowl',
   [ROUTES.timesheet]: 'timesheet',
+  [ROUTES.markdownFileGen]: 'markdown-file-gen',
   // project dropdown config is nested under project-hub
 }
 

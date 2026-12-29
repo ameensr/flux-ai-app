@@ -392,6 +392,21 @@ export const MODULE_PERMISSIONS: Record<string, ModulePermissionDefinition> = {
     ],
     description: 'Automated timesheet generation from work logs with Task ID mapping and Excel export'
   },
+
+  // ── MarkDown File Gen Module ────────────────────────────────────────────────
+
+  'markdown-file-gen': {
+    moduleKey: 'markdown-file-gen',
+    moduleName: 'MarkDown File Gen',
+    supportedPermissions: [
+      'can_view',    // Access the module and view conversion history (markdown.read)
+      'can_create',  // Upload documents and initiate conversions (markdown.create)
+      'can_edit',    // Edit generated Markdown content (markdown.edit)
+      'can_export',  // Download generated Markdown files (markdown.download)
+      'can_delete',  // Delete conversion history and generated files (markdown.delete)
+    ],
+    description: 'Convert PDF, Word, and Excel documents to structured Markdown files'
+  },
 }
 
 /**
