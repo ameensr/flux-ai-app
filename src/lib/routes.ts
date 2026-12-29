@@ -49,6 +49,7 @@ export const ROUTES = {
   enterpriseMaintenance: '/admin/enterprise/maintenance',
   enterpriseAI: '/admin/enterprise/ai',
   enterprisePanda: '/admin/enterprise/panda',
+  enterpriseAppConfig: '/admin/enterprise/app-config',
   enterpriseTeams: '/admin/enterprise/teams',
 
   // Daily Update Report (the centralized Configuration page/route was
@@ -108,6 +109,7 @@ export const ROUTE_MODULE_KEY: Partial<Record<AppRoute, string>> = {
   [ROUTES.enterpriseMaintenance]: 'admin',
   [ROUTES.enterpriseAI]: 'admin',
   [ROUTES.enterprisePanda]: 'admin',
+  [ROUTES.enterpriseAppConfig]: 'admin',
   [ROUTES.enterpriseTeams]: 'admin',
   [ROUTES.dailyReport]: 'daily-report',
   [ROUTES.bugStatus]: 'bug-status',

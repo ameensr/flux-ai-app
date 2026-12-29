@@ -13,6 +13,9 @@ const DottedHorizonGlobe = lazy(() =>
   import('@/components/landing/DottedHorizonGlobe').then(m => ({ default: m.DottedHorizonGlobe }))
 )
 
+// Lazy load weather effects
+const WeatherEffect = lazy(() => import('@/components/landing/WeatherEffect'))
+
 // Simple placeholder while globe loads
 const GlobePlaceholder = () => (
   <div className="w-full h-full" style={{ background: 'linear-gradient(to top, var(--bg), transparent)' }} />
@@ -56,6 +59,10 @@ export const LandingPage: React.FC = () => {
         color: 'var(--text-primary)',
       }}
     >
+      {/* Live Weather Effects Overlay */}
+      <Suspense fallback={null}>
+        <WeatherEffect className="z-[5]" />
+      </Suspense>
       {/* Minimal Editorial Top Header */}
       <header className="relative z-40 w-full max-w-[1380px] mx-auto px-6 sm:px-10 pt-6 sm:pt-8 flex items-center justify-between shrink-0">
         <div className="flex items-center">

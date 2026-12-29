@@ -10,9 +10,10 @@ import { PermissionTemplates } from './PermissionTemplates'
 import { AuditLogs } from './AuditLogs'
 import { MaintenanceSettings } from './MaintenanceSettings'
 import { AIPlatformSettings } from './AIPlatformSettings'
+import { AppConfigSettings } from './AppConfigSettings'
 import {
   Users, Shield, Layers, Activity, RefreshCw, ChevronLeft, ChevronRight,
-  Wrench, Bot, PawPrint,
+  Wrench, Bot, PawPrint, Settings2,
 } from 'lucide-react'
 import { ROUTES } from '@/lib/routes'
 import { SilentBoundary } from '@/components/ErrorBoundary'
@@ -70,12 +71,10 @@ const BASE_TABS = [
   { path: ROUTES.enterpriseAI, label: 'AI Platform', icon: Bot, short: 'AI' },
 ] as const
 
-const PANDA_TAB = {
-  path: ROUTES.enterprisePanda,
-  label: 'Lazy Panda',
-  icon: PawPrint,
-  short: 'Panda',
-} as const
+const SUPER_ADMIN_TABS = [
+  { path: ROUTES.enterpriseAppConfig, label: 'App Configuration', icon: Settings2, short: 'App Config' },
+  { path: ROUTES.enterprisePanda, label: 'Lazy Panda', icon: PawPrint, short: 'Panda' },
+] as const
 
 export function EnterpriseAdmin() {
   const navigate = useNavigate()
@@ -86,7 +85,7 @@ export function EnterpriseAdmin() {
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
 
-  const TABS = isSuperAdmin ? [...BASE_TABS, PANDA_TAB] : [...BASE_TABS]
+  const TABS = isSuperAdmin ? [...BASE_TABS, ...SUPER_ADMIN_TABS] : [...BASE_TABS]
 
   const activeTab = TABS.find(t => pathname === t.path)?.path
     ?? (pathname === ROUTES.enterprisePanda && !isSuperAdmin ? ROUTES.enterpriseUsers : undefined)
@@ -129,6 +128,12 @@ export function EnterpriseAdmin() {
       case ROUTES.enterpriseAudit: return <TabBoundary><AuditLogs /></TabBoundary>
       case ROUTES.enterpriseMaintenance: return <TabBoundary><MaintenanceSettings /></TabBoundary>
       case ROUTES.enterpriseAI: return <TabBoundary><AIPlatformSettings /></TabBoundary>
+      case ROUTES.enterpriseAppConfig:
+        return isSuperAdmin ? (
+          <TabBoundary><AppConfigSettings /></TabBoundary>
+        ) : (
+          <TabBoundary><UserManagement /></TabBoundary>
+        )
       case ROUTES.enterprisePanda:
         return isSuperAdmin ? (
           <TabBoundary>
