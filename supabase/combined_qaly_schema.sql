@@ -4759,6 +4759,121 @@ FROM timesheet_drafts d
 CROSS JOIN LATERAL jsonb_array_elements(timesheet_entry_array(d.entries)) WITH ORDINALITY AS entries(item, ordinality)
 ON CONFLICT (draft_id, entry_index) DO NOTHING;
 
+-- ============================================================================
+-- Migration 106: Project-Level Configuration — Boardroom Animation Toggle
+-- (source: 106_project_boardroom_config.sql)
+-- ============================================================================
+
+ALTER TABLE public.projects
+  ALTER COLUMN metadata SET DEFAULT '{}'::jsonb;
+
+UPDATE public.projects
+SET metadata = '{}'::jsonb
+WHERE metadata IS NULL;
+
+CREATE OR REPLACE FUNCTION public.get_project_boardroom_animation_enabled(
+  p_project_id UUID DEFAULT NULL,
+  p_project_name TEXT DEFAULT NULL
+)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_metadata JSONB;
+BEGIN
+  IF p_project_id IS NOT NULL THEN
+    SELECT metadata INTO v_metadata
+    FROM public.projects
+    WHERE id = p_project_id
+    LIMIT 1;
+  END IF;
+
+  IF v_metadata IS NULL AND p_project_name IS NOT NULL AND length(trim(p_project_name)) > 0 THEN
+    SELECT metadata INTO v_metadata
+    FROM public.projects
+    WHERE lower(trim(name)) = lower(trim(p_project_name))
+    LIMIT 1;
+  END IF;
+
+  IF v_metadata IS NULL OR NOT (v_metadata ? 'boardroom_animation_enabled') THEN
+    RETURN TRUE;
+  END IF;
+
+  RETURN COALESCE((v_metadata->>'boardroom_animation_enabled')::BOOLEAN, TRUE);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_project_boardroom_animation_enabled(UUID, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_project_boardroom_animation_enabled(UUID, TEXT) TO authenticated;
+
+-- ============================================================================
+-- Migration: 107_markdown_file_gen_module.sql
+-- Module: MarkDown File Gen
+-- Description: Document-to-Markdown conversion tool with RBAC integration
+-- ============================================================================
+
+-- 1. Register 'markdown-file-gen' in RBAC modules registry
+INSERT INTO modules (module_key, module_name, route_path, icon, is_active, sort_order)
+VALUES ('markdown-file-gen', 'MarkDown File Gen', '/markdown-file-gen', 'FileDown', true, 27)
+ON CONFLICT (module_key) DO UPDATE SET
+  module_name = EXCLUDED.module_name,
+  route_path = EXCLUDED.route_path,
+  icon = EXCLUDED.icon,
+  is_active = EXCLUDED.is_active,
+  sort_order = EXCLUDED.sort_order;
+
+-- 2. Populate role_module_permissions for 'markdown-file-gen'
+DO $$
+DECLARE
+  v_module_id UUID;
+  v_perm_view UUID;
+  v_perm_create UUID;
+  v_perm_edit UUID;
+  v_perm_export UUID;
+  v_role RECORD;
+BEGIN
+  SELECT id INTO v_module_id FROM modules WHERE module_key = 'markdown-file-gen';
+  SELECT id INTO v_perm_view FROM permissions WHERE permission_key = 'can_view';
+  SELECT id INTO v_perm_create FROM permissions WHERE permission_key = 'can_create';
+  SELECT id INTO v_perm_edit FROM permissions WHERE permission_key = 'can_edit';
+  SELECT id INTO v_perm_export FROM permissions WHERE permission_key = 'can_export';
+
+  FOR v_role IN SELECT id, role_key FROM roles LOOP
+    -- can_view (markdown.read) - all roles
+    IF v_perm_view IS NOT NULL THEN
+      INSERT INTO role_module_permissions (role_id, module_id, permission_id, is_enabled)
+      VALUES (v_role.id, v_module_id, v_perm_view, true)
+      ON CONFLICT (role_id, module_id, permission_id) DO UPDATE SET is_enabled = true;
+    END IF;
+
+    -- can_create (markdown.create) - all except guest
+    IF v_perm_create IS NOT NULL THEN
+      INSERT INTO role_module_permissions (role_id, module_id, permission_id, is_enabled)
+      VALUES (v_role.id, v_module_id, v_perm_create, v_role.role_key != 'guest')
+      ON CONFLICT (role_id, module_id, permission_id) DO UPDATE SET is_enabled = EXCLUDED.is_enabled;
+    END IF;
+
+    -- can_edit (markdown.edit) - all except free and guest
+    IF v_perm_edit IS NOT NULL THEN
+      INSERT INTO role_module_permissions (role_id, module_id, permission_id, is_enabled)
+      VALUES (v_role.id, v_module_id, v_perm_edit, v_role.role_key NOT IN ('free', 'guest'))
+      ON CONFLICT (role_id, module_id, permission_id) DO UPDATE SET is_enabled = EXCLUDED.is_enabled;
+    END IF;
+
+    -- can_export (markdown.download) - all except free and guest
+    IF v_perm_export IS NOT NULL THEN
+      INSERT INTO role_module_permissions (role_id, module_id, permission_id, is_enabled)
+      VALUES (v_role.id, v_module_id, v_perm_export, v_role.role_key NOT IN ('free', 'guest'))
+      ON CONFLICT (role_id, module_id, permission_id) DO UPDATE SET is_enabled = EXCLUDED.is_enabled;
+    END IF;
+  END LOOP;
+END $$;
+
+-- END OF MIGRATION: 107_markdown_file_gen_module.sql
+
 -- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 -- 109_database_storage_analytics.sql
 -- Streamlined PostgreSQL + Supabase Storage measurement for the Database Storage section.
