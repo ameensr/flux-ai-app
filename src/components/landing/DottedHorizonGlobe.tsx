@@ -379,99 +379,60 @@ export const DottedHorizonGlobe: React.FC<{ className?: string }> = ({ className
         glowCenterY /= glowCount
       }
 
-      // Premium soft beam effect - ethereal light emanating from highlighted region
+      // Soft radial atmospheric aura anchored to the highlighted landmass (feathered before y = 0 so it never clips)
       if (glowCount > 0) {
+        const safeTopReach = Math.max(28, glowCenterY - 10)
+        const auraRx = Math.min(w * 0.28, 220)
+        const auraRy = safeTopReach
+
         ctx.save()
-        
-        // Outer atmospheric haze
-        const hazeRadius = Math.min(w, h) * 0.6
-        const hazeGrad = ctx.createRadialGradient(
-          glowCenterX, glowCenterY - 20, 0,
-          glowCenterX, glowCenterY - 20, hazeRadius
-        )
+
+        // 1. Wide organic atmospheric haze scaled strictly inside canvas headroom
+        ctx.save()
+        ctx.translate(glowCenterX, glowCenterY)
+        ctx.scale(auraRx, auraRy)
+        const hazeGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
         if (isDark) {
-          hazeGrad.addColorStop(0, 'rgba(100, 160, 220, 0.12)')
-          hazeGrad.addColorStop(0.3, 'rgba(80, 140, 200, 0.06)')
-          hazeGrad.addColorStop(0.6, 'rgba(60, 120, 180, 0.02)')
-          hazeGrad.addColorStop(1, 'rgba(60, 120, 180, 0)')
+          hazeGrad.addColorStop(0, 'rgba(110, 168, 228, 0.14)')
+          hazeGrad.addColorStop(0.38, 'rgba(84, 142, 206, 0.065)')
+          hazeGrad.addColorStop(0.74, 'rgba(60, 118, 182, 0.018)')
+          hazeGrad.addColorStop(1, 'rgba(60, 118, 182, 0)')
         } else {
-          hazeGrad.addColorStop(0, 'rgba(100, 140, 200, 0.15)')
-          hazeGrad.addColorStop(0.3, 'rgba(80, 120, 180, 0.08)')
-          hazeGrad.addColorStop(0.6, 'rgba(60, 100, 160, 0.03)')
-          hazeGrad.addColorStop(1, 'rgba(60, 100, 160, 0)')
+          hazeGrad.addColorStop(0, 'rgba(92, 134, 196, 0.12)')
+          hazeGrad.addColorStop(0.38, 'rgba(84, 126, 188, 0.055)')
+          hazeGrad.addColorStop(0.74, 'rgba(72, 112, 174, 0.015)')
+          hazeGrad.addColorStop(1, 'rgba(72, 112, 174, 0)')
         }
         ctx.fillStyle = hazeGrad
-        ctx.fillRect(0, 0, w, h)
+        ctx.beginPath()
+        ctx.arc(0, 0, 1, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.restore()
 
-        // Vertical soft beam - light pillar effect
-        const beamWidth = 120
-        const beamGrad = ctx.createLinearGradient(
-          glowCenterX - beamWidth, 0,
-          glowCenterX + beamWidth, 0
-        )
+        // 2. Tapered vertical-elliptical bloom centered slightly above the cluster crest
+        const plumeRx = Math.min(72, auraRx * 0.45)
+        const plumeRy = Math.max(24, safeTopReach * 0.88)
+        const breathAlpha = prefersReduced ? 1 : 0.88 + Math.sin(timeMs * 0.0014) * 0.12
+        ctx.save()
+        ctx.translate(glowCenterX, glowCenterY - 4)
+        ctx.scale(plumeRx, plumeRy)
+        const coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
         if (isDark) {
-          beamGrad.addColorStop(0, 'rgba(100, 160, 220, 0)')
-          beamGrad.addColorStop(0.3, 'rgba(120, 170, 230, 0.04)')
-          beamGrad.addColorStop(0.5, 'rgba(140, 190, 255, 0.08)')
-          beamGrad.addColorStop(0.7, 'rgba(120, 170, 230, 0.04)')
-          beamGrad.addColorStop(1, 'rgba(100, 160, 220, 0)')
-        } else {
-          beamGrad.addColorStop(0, 'rgba(60, 100, 160, 0)')
-          beamGrad.addColorStop(0.3, 'rgba(80, 120, 180, 0.06)')
-          beamGrad.addColorStop(0.5, 'rgba(100, 140, 200, 0.12)')
-          beamGrad.addColorStop(0.7, 'rgba(80, 120, 180, 0.06)')
-          beamGrad.addColorStop(1, 'rgba(60, 100, 160, 0)')
-        }
-        ctx.fillStyle = beamGrad
-        ctx.fillRect(glowCenterX - beamWidth, 0, beamWidth * 2, glowCenterY + 50)
-
-        // Core glow - intense center bloom
-        const coreRadius = 60
-        const coreGrad = ctx.createRadialGradient(
-          glowCenterX, glowCenterY - 10, 0,
-          glowCenterX, glowCenterY - 10, coreRadius
-        )
-        if (isDark) {
-          coreGrad.addColorStop(0, 'rgba(160, 200, 255, 0.25)')
-          coreGrad.addColorStop(0.2, 'rgba(140, 180, 240, 0.15)')
-          coreGrad.addColorStop(0.5, 'rgba(100, 150, 210, 0.06)')
+          coreGrad.addColorStop(0, `rgba(154, 198, 252, ${(0.22 * breathAlpha).toFixed(3)})`)
+          coreGrad.addColorStop(0.35, `rgba(122, 172, 232, ${(0.1 * breathAlpha).toFixed(3)})`)
+          coreGrad.addColorStop(0.72, `rgba(92, 142, 206, ${(0.03 * breathAlpha).toFixed(3)})`)
           coreGrad.addColorStop(1, 'rgba(80, 130, 190, 0)')
         } else {
-          coreGrad.addColorStop(0, 'rgba(80, 130, 200, 0.2)')
-          coreGrad.addColorStop(0.2, 'rgba(60, 110, 180, 0.12)')
-          coreGrad.addColorStop(0.5, 'rgba(40, 90, 160, 0.05)')
-          coreGrad.addColorStop(1, 'rgba(40, 90, 160, 0)')
+          coreGrad.addColorStop(0, `rgba(68, 114, 182, ${(0.16 * breathAlpha).toFixed(3)})`)
+          coreGrad.addColorStop(0.35, `rgba(74, 120, 186, ${(0.075 * breathAlpha).toFixed(3)})`)
+          coreGrad.addColorStop(0.72, `rgba(74, 120, 186, ${(0.02 * breathAlpha).toFixed(3)})`)
+          coreGrad.addColorStop(1, 'rgba(74, 120, 186, 0)')
         }
         ctx.fillStyle = coreGrad
         ctx.beginPath()
-        ctx.arc(glowCenterX, glowCenterY - 10, coreRadius, 0, Math.PI * 2)
+        ctx.arc(0, 0, 1, 0, Math.PI * 2)
         ctx.fill()
-
-        // Animated pulse ring (subtle)
-        if (!prefersReduced) {
-          const pulsePhase = (timeMs * 0.001) % (Math.PI * 2)
-          const pulseScale = 1 + Math.sin(pulsePhase) * 0.15
-          const pulseOpacity = 0.08 + Math.sin(pulsePhase) * 0.04
-          const pulseRadius = 45 * pulseScale
-          
-          const pulseGrad = ctx.createRadialGradient(
-            glowCenterX, glowCenterY, pulseRadius * 0.7,
-            glowCenterX, glowCenterY, pulseRadius
-          )
-          if (isDark) {
-            pulseGrad.addColorStop(0, `rgba(180, 210, 255, 0)`)
-            pulseGrad.addColorStop(0.5, `rgba(180, 210, 255, ${pulseOpacity})`)
-            pulseGrad.addColorStop(1, `rgba(180, 210, 255, 0)`)
-          } else {
-            pulseGrad.addColorStop(0, `rgba(60, 100, 160, 0)`)
-            pulseGrad.addColorStop(0.5, `rgba(60, 100, 160, ${pulseOpacity})`)
-            pulseGrad.addColorStop(1, `rgba(60, 100, 160, 0)`)
-          }
-          ctx.fillStyle = pulseGrad
-          ctx.beginPath()
-          ctx.arc(glowCenterX, glowCenterY, pulseRadius, 0, Math.PI * 2)
-          ctx.fill()
-        }
+        ctx.restore()
 
         ctx.restore()
       }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@/lib/routes'
@@ -23,6 +23,8 @@ import { EventGreetingBubble } from '@/components/LazyPanda/EventGreetingBubble'
 import { DailyQuote, TodaysHighlights } from '@/components/LazyPanda/AssistantPanel'
 import { usePandaConfigStore } from '@/components/LazyPanda/pandaConfig'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+
+const WeatherEffect = lazy(() => import('@/components/landing/WeatherEffect'))
 
 // ── Stagger entrance variants ─────────────────────────────────────────────────
 
@@ -510,6 +512,9 @@ export const AuthPage = () => {
   if (signupSuccessEmail) {
     return (
       <div className="h-dvh max-h-dvh relative overflow-hidden" style={outerBgStyle}>
+        <Suspense fallback={null}>
+          <WeatherEffect className="z-[5]" />
+        </Suspense>
         <div className="relative z-10 h-full">
           <FitToBox className="px-4">
             <motion.div
@@ -561,6 +566,9 @@ export const AuthPage = () => {
   // ── Main Split-Card Login / Signup View ─────────────────────────────────────
   return (
     <div className="h-dvh max-h-dvh relative overflow-hidden" style={outerBgStyle}>
+      <Suspense fallback={null}>
+        <WeatherEffect className="z-[5]" />
+      </Suspense>
       <div className="relative z-10 h-full">
         <FitToBox className="px-3 sm:px-6 py-4">
           <motion.div

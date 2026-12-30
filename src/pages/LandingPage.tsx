@@ -53,7 +53,7 @@ export const LandingPage: React.FC = () => {
     >
       {/* Live Weather Effects Overlay */}
       <Suspense fallback={null}>
-        <WeatherEffect className="z-[5]" />
+        <WeatherEffect className="z-[5]" badgeClassName="bottom-11 sm:bottom-12 left-6 sm:left-10" />
       </Suspense>
       {/* Minimal Editorial Top Header */}
       <header className="relative z-40 w-full max-w-[1380px] mx-auto px-6 sm:px-10 pt-6 sm:pt-8 flex items-center justify-between shrink-0">

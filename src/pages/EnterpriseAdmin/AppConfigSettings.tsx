@@ -4,7 +4,13 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { GlassCard } from '@/components/ui/GlassCard'
 import { cn } from '@/lib/utils'
-import { useAppConfigStore, WEATHER_MODES, type WeatherMode } from '@/store/useAppConfigStore'
+import {
+  useAppConfigStore,
+  WEATHER_MODES,
+  WEATHER_QUALITIES,
+  type WeatherMode,
+  type WeatherQuality,
+} from '@/store/useAppConfigStore'
 import { useMaintenanceStore, type MaintenanceType } from '@/store/useMaintenanceStore'
 import { usePandaConfigStore, type PandaFeatureToggles } from '@/components/LazyPanda/pandaConfig'
 import { supabase } from '@/lib/supabase'
@@ -203,6 +209,11 @@ export function AppConfigSettings() {
     await updateAppConfig({ weatherIntensity: intensity })
   }
 
+  const handleWeatherQualityChange = async (quality: WeatherQuality) => {
+    await updateAppConfig({ weatherQuality: quality })
+    toast({ variant: 'success', title: quality === 'auto' ? 'Quality: Auto' : `Quality set to ${quality}` })
+  }
+
   if (maintLoading) {
     return (
       <div className="flex items-center justify-center py-24">
@@ -305,6 +316,43 @@ export function AppConfigSettings() {
             </div>
           )}
 
+          {/* Quality Level Selector */}
+          <div className="mb-4">
+            <label className="text-[10px] font-bold uppercase tracking-widest block mb-2" style={{ color: 'var(--text-muted)' }}>
+              Rendering Quality
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {WEATHER_QUALITIES.map(q => {
+                const active = (appConfig.weatherQuality ?? 'auto') === q.value
+                return (
+                  <button
+                    key={q.value}
+                    type="button"
+                    onClick={() => handleWeatherQualityChange(q.value)}
+                    disabled={!appConfig.weatherEnabled}
+                    className={cn(
+                      'flex flex-col items-start px-3 py-2 rounded-xl text-left transition-all',
+                      !appConfig.weatherEnabled && 'opacity-40 cursor-not-allowed'
+                    )}
+                    style={{
+                      background: active ? 'var(--accent)' : 'var(--hover)',
+                      color: active ? '#fff' : 'var(--text-primary)',
+                      border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+                    }}
+                  >
+                    <span className="text-[11px] font-semibold leading-tight">{q.label}</span>
+                    <span
+                      className="text-[9px] leading-tight mt-0.5"
+                      style={{ color: active ? 'rgba(255,255,255,0.82)' : 'var(--text-muted)' }}
+                    >
+                      {q.desc}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
           {/* Additional Options */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex items-center justify-between p-3 rounded-xl" style={{ background: 'var(--hover)', border: '1px solid var(--border)' }}>
@@ -319,7 +367,9 @@ export function AppConfigSettings() {
             </div>
             <div className="p-3 rounded-xl" style={{ background: 'var(--hover)', border: '1px solid var(--border)' }}>
               <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Data Sources</span>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-primary)' }}>ipapi.co (location) • Open-Meteo (weather)</p>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-primary)' }}>
+                Device GPS (if permitted) / ipapi.co / ipinfo.io / GeoJS (geo) • Open-Meteo / wttr.in (weather)
+              </p>
             </div>
           </div>
         </div>

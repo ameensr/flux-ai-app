@@ -20,12 +20,22 @@ export const WEATHER_MODES: { value: WeatherMode; label: string; icon: string }[
   { value: 'fog', label: 'Fog', icon: '🌁' },
 ]
 
+export type WeatherQuality = 'auto' | 'low' | 'medium' | 'high'
+
+export const WEATHER_QUALITIES: { value: WeatherQuality; label: string; desc: string }[] = [
+  { value: 'auto', label: 'Auto', desc: 'Adapts to device' },
+  { value: 'low', label: 'Low', desc: 'Minimal layers' },
+  { value: 'medium', label: 'Medium', desc: 'Balanced visuals' },
+  { value: 'high', label: 'High', desc: 'Full atmosphere' },
+]
+
 export interface AppConfig {
   // Weather Effect
   weatherEnabled: boolean
   weatherShowBadge: boolean
   weatherMode: WeatherMode // 'auto' = live weather, others = forced effect
   weatherIntensity: number // 0.1 to 1.0
+  weatherQuality: WeatherQuality // 'auto' | 'low' | 'medium' | 'high'
   
   // Maintenance Mode (references useMaintenanceStore but quick toggle here)
   maintenanceQuickEnabled: boolean
@@ -48,6 +58,7 @@ const DEFAULT_CONFIG: AppConfig = {
   weatherShowBadge: true,
   weatherMode: 'auto',
   weatherIntensity: 0.6,
+  weatherQuality: 'auto',
   maintenanceQuickEnabled: false,
   lazyPandaQuickEnabled: true,
 }
