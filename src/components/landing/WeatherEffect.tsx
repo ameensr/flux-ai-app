@@ -31,6 +31,15 @@ import {
 
 export type { WeatherType }
 
+/** All valid runtime weather types. Used to sanitize stale cached/persisted values. */
+const VALID_WEATHER_TYPES = new Set<string>([
+  'clear', 'clouds', 'rain', 'drizzle', 'snow', 'thunderstorm', 'mist', 'fog',
+])
+
+function sanitizeWeatherType(type: string): WeatherType {
+  return VALID_WEATHER_TYPES.has(type) ? (type as WeatherType) : 'clear'
+}
+
 interface WeatherData {
   type: WeatherType
   intensity: number // 0-1
@@ -93,19 +102,19 @@ export const WeatherEffect: React.FC<{
       }, LIVE_WEATHER_REFRESH_MS)
     } else if (!config.weatherShowBadge) {
       setWeather({
-        type: config.weatherMode as WeatherType,
+        type: sanitizeWeatherType(config.weatherMode),
         intensity: config.weatherIntensity,
       })
     } else {
       setWeather({
-        type: config.weatherMode as WeatherType,
+        type: sanitizeWeatherType(config.weatherMode),
         intensity: config.weatherIntensity,
       })
       resolveVisitorGeo()
         .then((geo) => {
           if (!cancelled && geo?.city) {
             setWeather({
-              type: config.weatherMode as WeatherType,
+              type: sanitizeWeatherType(config.weatherMode),
               intensity: config.weatherIntensity,
               location: geo.city,
             })

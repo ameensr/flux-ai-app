@@ -296,7 +296,7 @@ function CinematicNavyWavePanel({
       {/* Subtle ambient glow + counter-rotating orbital constellation rings behind Lazy Panda */}
       <motion.div
         aria-hidden="true"
-        animate={reduced ? undefined : { scale: [1, 1.08, 1], opacity: [0.35, 0.56, 0.35] }}
+        animate={reduced ? {} : { scale: [1, 1.08, 1], opacity: [0.35, 0.56, 0.35] }}
         transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
         className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full blur-3xl"
         style={{

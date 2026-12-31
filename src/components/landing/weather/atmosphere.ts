@@ -465,7 +465,9 @@ const MOOD_PALETTES_LIGHT: Record<WeatherType, WeatherMoodPalette> = {
 }
 
 export function createMoodState(type: WeatherType, isDark: boolean): MoodCrossfadeState {
-  const palette = (isDark ? MOOD_PALETTES_DARK : MOOD_PALETTES_LIGHT)[type]
+  const map = isDark ? MOOD_PALETTES_DARK : MOOD_PALETTES_LIGHT
+  // Guard against stale cached/persisted values (e.g. 'auto') that fall outside the WeatherType union
+  const palette = map[type] ?? map.clear
   return {
     currentRgb: [...palette.tintRgb],
     currentAlpha: palette.tintAlpha,
@@ -480,7 +482,8 @@ export function updateMoodState(
   isDark: boolean,
   dt: number
 ): void {
-  const target = (isDark ? MOOD_PALETTES_DARK : MOOD_PALETTES_LIGHT)[type]
+  const map = isDark ? MOOD_PALETTES_DARK : MOOD_PALETTES_LIGHT
+  const target = map[type] ?? map.clear
   const rate = 1 - Math.exp(-dt * 2.2)
   for (let i = 0; i < 3; i++) {
     mood.currentRgb[i] += (target.tintRgb[i] - mood.currentRgb[i]) * rate
