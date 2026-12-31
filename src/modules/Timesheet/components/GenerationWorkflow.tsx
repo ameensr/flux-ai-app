@@ -225,7 +225,7 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
   }, [sourceEntries, selectedMonth, selectedYear, setProcessing, setProcessingResult, toast, getTaskIdMap, getConfirmedAttendanceMap, manualEntries, entries])
 
   const handleExport = useCallback(async () => {
-    if (!canExport || entries.length === 0 || blockers.length > 0) return
+    if (!canExport || entries.length === 0) return
     if (!employeeId.trim()) {
       toast({ variant: 'destructive', title: 'Employee ID Required', description: 'Please enter your Employee ID' })
       return
@@ -505,21 +505,29 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
         </div>
       )}
 
+      {/* Issues section - warnings only, not blocking */}
       <div className={`rounded-xl p-3 ${blockers.length ? 'bg-amber-500/10' : 'bg-emerald-500/10'}`}>
         <p className="flex items-center gap-2 text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
           {blockers.length ? <AlertTriangle className="w-4 h-4 text-amber-400" /> : <CheckCircle className="w-4 h-4 text-emerald-400" />}
-          {blockers.length ? `${blockers.length} ${blockers.length === 1 ? 'item' : 'items'} to resolve before export` : 'Ready to export'}
+          {blockers.length ? `${blockers.length} ${blockers.length === 1 ? 'issue' : 'issues'} found (optional to fix)` : 'Ready to export'}
         </p>
-        {blockers.length > 0 && <div className="mt-2 space-y-1">
-          {blockers.map(blocker => (
-            <button key={blocker.label} type="button" onClick={() => {
-              if (blocker.step === 1) setShowAttendance(true)
-              setStep(blocker.step)
-            }} className="block text-left text-xs hover:underline" style={{ color: 'var(--accent)' }}>
-              {blocker.label} →
-            </button>
-          ))}
-        </div>}
+        {blockers.length > 0 && (
+          <>
+            <p className="text-xs mt-1 mb-2" style={{ color: 'var(--text-muted)' }}>
+              You can download now or fix these issues first
+            </p>
+            <div className="space-y-1">
+              {blockers.map(blocker => (
+                <button key={blocker.label} type="button" onClick={() => {
+                  if (blocker.step === 1) setShowAttendance(true)
+                  setStep(blocker.step)
+                }} className="block text-left text-xs hover:underline" style={{ color: 'var(--accent)' }}>
+                  {blocker.label} →
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Actions */}
@@ -546,12 +554,12 @@ export function GenerationWorkflow({ canEdit = true, canExport = true }: Props) 
         </button>
         <button
           onClick={handleExport}
-          disabled={isExporting || !canExport || !processingResult || blockers.length > 0}
+          disabled={isExporting || !canExport || !processingResult || !employeeId.trim()}
           className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium disabled:opacity-50"
           style={{ background: canExport ? 'var(--accent)' : 'var(--hover)', color: canExport ? 'var(--accent-fg)' : 'var(--text-muted)' }}
         >
           {!canExport ? <Lock className="w-4 h-4" /> : isExporting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-          {isExporting ? 'Exporting...' : 'Download'}
+          {isExporting ? 'Exporting...' : blockers.length > 0 ? 'Download Anyway' : 'Download'}
         </button>
       </div>
     </div>

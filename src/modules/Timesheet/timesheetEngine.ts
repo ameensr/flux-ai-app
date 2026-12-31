@@ -1066,11 +1066,6 @@ export async function exportToExcel(
   month: number,
   year: number
 ): Promise<Blob> {
-  for (const entry of entries) {
-    if (entry.absenceMarking || entry.hasUnresolvedAllocation) continue
-    const error = taskIdError(entry.taskId || '')
-    if (error) throw new Error(error)
-  }
   const XLSX = await import('xlsx')
   const XLSXStyle = await import('xlsx-js-style').then(m => m.default).catch(() => XLSX)
   
