@@ -40,18 +40,18 @@ export function ProtectedRoute({ children, adminOnly = false, moduleKey }: Props
 
   // Module-level RBAC check (works for any role with permission)
   if (moduleKey && !canView(moduleKey)) {
-    return <Navigate to={ROUTES.qalyAiEngine401} replace />
+    return <Navigate to={ROUTES.qalyAiEngine404} replace />
   }
 
   // Admin-only routes (legacy support)
   if (adminOnly && role !== 'admin' && role !== 'super_admin') {
-    return <Navigate to={ROUTES.qalyAiEngine401} replace />
+    return <Navigate to={ROUTES.qalyAiEngine404} replace />
   }
 
   // Module-level RBAC check from route path (incl. nested e.g. /project-hub/:id)
   const routeModuleKey = resolveModuleKey(location.pathname)
   if (routeModuleKey && role !== 'admin' && role !== 'super_admin' && !canView(routeModuleKey)) {
-    return <Navigate to={ROUTES.qalyAiEngine401} replace />
+    return <Navigate to={ROUTES.qalyAiEngine404} replace />
   }
 
   return <>{children}</>

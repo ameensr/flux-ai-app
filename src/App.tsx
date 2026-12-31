@@ -74,7 +74,6 @@ const AINews = lazy(() => import('@/pages/AINews').then(m => ({ default: m.AINew
 const MaintenancePage = lazy(() => import('@/pages/MaintenancePage').then(m => ({ default: m.MaintenancePage })))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const QalyAiEngine404 = lazy(() => import('@/pages/qalyaiengine404/App'))
-const QalyAiEngine401 = lazy(() => import('@/pages/qalyaiengine401/App'))
 
 const AuthReadyContext = React.createContext<boolean>(false)
 
@@ -86,8 +85,7 @@ function hasFastPublicSkip(): boolean {
       path === ROUTES.landing ||
       path === ROUTES.login ||
       path === ROUTES.signup ||
-      path === ROUTES.qalyAiEngine404 ||
-      path === ROUTES.qalyAiEngine401
+      path === ROUTES.qalyAiEngine404
     if (!isPublic) return false
     const hasAuthCallback =
       window.location.hash.includes('access_token=') ||
@@ -485,7 +483,6 @@ export default function App() {
               <Route path={ROUTES.signup} element={<RedirectIfAuth><AuthPage /></RedirectIfAuth>} />
               <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
               <Route path={ROUTES.qalyAiEngine404} element={<QalyAiEngine404 />} />
-              <Route path={ROUTES.qalyAiEngine401} element={<QalyAiEngine401 />} />
 
               {/* Report Preview — standalone page, no sidebar */}
               <Route path={ROUTES.reportPreview} element={<RequireAuth><ProtectedRoute moduleKey="qa-report"><MaintenanceGuard><ReportPreviewWrapper /></MaintenanceGuard></ProtectedRoute></RequireAuth>} />

@@ -156,7 +156,7 @@ export function ProjectDropdownConfig() {
   }
 
   if (!canConfigure) {
-    navigate(ROUTES.qalyAiEngine401, { replace: true })
+    navigate(ROUTES.qalyAiEngine404, { replace: true })
     return null
   }
 

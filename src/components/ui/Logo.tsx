@@ -2,6 +2,23 @@ import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { BRAND } from '@/lib/brand'
 import { cn } from '@/lib/utils'
+import { useTheme } from '@/context/ThemeContext'
+
+// Luminous transparent dark-mode tint via SVG alpha mask (no opaque backing box or CSS filter distortion).
+function getDarkLogoMaskStyle(position: 'left center' | 'center'): React.CSSProperties {
+  const maskUrl = `url(${LOGO_SRC})`
+  return {
+    background: 'linear-gradient(90deg, #F8FBFF 0%, #D6E4F5 15%, #EDF3FB 31%, #7FA8D4 35%, #94A3B8 41%, #94A3B8 100%)',
+    WebkitMaskImage: maskUrl,
+    maskImage: maskUrl,
+    WebkitMaskRepeat: 'no-repeat',
+    maskRepeat: 'no-repeat',
+    WebkitMaskSize: 'contain',
+    maskSize: 'contain',
+    WebkitMaskPosition: position,
+    maskPosition: position,
+  }
+}
 
 export type LogoSize = 'small' | 'medium' | 'large' | 'sm' | 'md' | 'lg' | 'xl'
 
@@ -96,6 +113,8 @@ export const Logo: React.FC<LogoProps> = ({
   alt,
 }) => {
   const [loadFailed, setLoadFailed] = useState(false)
+  const { isDark } = useTheme()
+  const needsDarkTint = isDark && !dark
   const normalized = normalizeSize(size)
   const cfg = SIZE_CONFIG[normalized]
 
@@ -124,18 +143,29 @@ export const Logo: React.FC<LogoProps> = ({
       {!collapsed && <span>{suffix}</span>}
     </span>
   ) : (
-    <img
-      src={LOGO_SRC}
-      alt={label}
-      draggable={false}
-      decoding="async"
-      fetchPriority="low"
-      onError={() => setLoadFailed(true)}
-      className={cn(
-        'block object-contain object-left select-none shrink-0 bg-transparent',
-        collapsed ? cn(cfg.collapsedClass, 'object-center') : cfg.imgClass,
+    <span className="relative inline-flex items-center shrink-0">
+      <img
+        src={LOGO_SRC}
+        alt={label}
+        draggable={false}
+        decoding="async"
+        fetchPriority="low"
+        onError={() => setLoadFailed(true)}
+        className={cn(
+          'block object-contain object-left select-none shrink-0 bg-transparent',
+          collapsed ? cn(cfg.collapsedClass, 'object-center') : cfg.imgClass,
+          needsDarkTint && 'opacity-0',
+        )}
+      />
+      {needsDarkTint && (
+        <span
+          aria-hidden="true"
+          data-logo-tint="dark"
+          className="pointer-events-none absolute inset-0"
+          style={getDarkLogoMaskStyle(collapsed ? 'center' : 'left center')}
+        />
       )}
-    />
+    </span>
   )
 
   return (
@@ -171,11 +201,13 @@ export const QalyIcon: React.FC<{
   animate?: boolean
 }> = ({ size = 32, mono = false, dark = false, className, animate = false }) => {
   const [loadFailed, setLoadFailed] = useState(false)
+  const { isDark } = useTheme()
+  const needsDarkTint = isDark && !dark
   const fallbackColor = mono ? (dark ? '#111827' : '#ffffff') : undefined
 
   return (
     <motion.span
-      className={cn('inline-flex items-center justify-center shrink-0 select-none', className)}
+      className={cn('relative inline-flex items-center justify-center shrink-0 select-none', className)}
       style={{ width: size, height: size }}
       initial={animate ? { opacity: 0, scale: 0.85 } : false}
       animate={{ opacity: 1, scale: 1 }}
@@ -191,14 +223,24 @@ export const QalyIcon: React.FC<{
           Q
         </span>
       ) : (
-        <img
-          src={LOGO_SRC}
-          alt={BRAND.fullName}
-          draggable={false}
-          fetchPriority="low"
-          onError={() => setLoadFailed(true)}
-          className="w-full h-full object-contain select-none bg-transparent"
-        />
+        <>
+          <img
+            src={LOGO_SRC}
+            alt={BRAND.fullName}
+            draggable={false}
+            fetchPriority="low"
+            onError={() => setLoadFailed(true)}
+            className={cn('w-full h-full object-contain select-none bg-transparent', needsDarkTint && 'opacity-0')}
+          />
+          {needsDarkTint && (
+            <span
+              aria-hidden="true"
+              data-logo-tint="dark"
+              className="pointer-events-none absolute inset-0"
+              style={getDarkLogoMaskStyle('center')}
+            />
+          )}
+        </>
       )}
     </motion.span>
   )

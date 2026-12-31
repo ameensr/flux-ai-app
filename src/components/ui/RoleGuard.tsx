@@ -47,6 +47,6 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({
   if (allowed) return <>{children}</>
   if (fallback) return <>{fallback}</>
 
-  // Redirect to 401 Unauthorized page
-  return <Navigate to={ROUTES.qalyAiEngine401} replace />
+  // Redirect to 404 page
+  return <Navigate to={ROUTES.qalyAiEngine404} replace />
 }
